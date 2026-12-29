@@ -234,7 +234,8 @@ pub fn run(host: Host, sample: bool) -> Arc<Host> {
     let _ = std::thread::Builder::new().name("track".into()).spawn(move || {
         let mut meters = 0.0;
         let mut next = Instant::now();
-        let mut buffer = vec![0i16; 9600];
+        let mixer = given.clone();
+        let sound = paceborne_desk::sound::Sound::new(Arc::new(move |out| mixer.fill(out)));
         loop {
             next += Duration::from_secs(1);
             std::thread::sleep(next.saturating_duration_since(Instant::now()));
@@ -254,10 +255,7 @@ pub fn run(host: Host, sample: bool) -> Arc<Host> {
                 given.sensor(ms, Input::Heart(if chased { 162 } else { 138 + (meters / 90.0).sin() as u8 }));
             }
             let orders = given.tick(ms);
-            // Until this platform has its sound, the story keeps its pace without being heard.
-            for _ in 0..10 {
-                given.fill(&mut buffer);
-            }
+            sound.want(given.wants_sound());
             if orders.contains(&Order::Close) {
                 break;
             }

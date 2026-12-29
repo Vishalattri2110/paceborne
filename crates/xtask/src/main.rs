@@ -6,6 +6,7 @@ mod assets;
 mod check;
 mod icon;
 mod images;
+mod package;
 
 use std::{
     env,
@@ -23,7 +24,7 @@ const HELP: &str = "Usage: cargo xtask <command>
   assets                  Fetch the files listed in assets.toml into generated/
   icons [DIR]             Draw the app icon as PNG, ICO and ICNS (default dist/icons)
   package TARGET          Build a release package for one target:
-                            android, android-emulator
+                            android, android-emulator, linux, windows, macos, ios, ios-sim
 
 The version of a package comes from PACEBORNE_VERSION, or from Cargo.toml.";
 
@@ -36,6 +37,9 @@ fn main() -> ExitCode {
         (Some("icons"), dir) => images::write_all(Path::new(dir.unwrap_or("dist/icons"))),
         (Some("package"), Some("android")) => show(android::package(false)),
         (Some("package"), Some("android-emulator")) => show(android::package(true)),
+        (Some("package"), Some(target)) => {
+            package::package(target).map(|all| all.iter().for_each(|p| println!("{}", p.display())))
+        }
         _ => {
             println!("{HELP}");
             Ok(())

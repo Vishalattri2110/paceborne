@@ -21,7 +21,33 @@ pub fn run() {
         println!("paceborne {}", version());
         return;
     }
+    if paceborne_setup::handle(version()) {
+        return;
+    }
+    if let Err(e) = unpack_voices(&options.data_dir.clone().unwrap_or_else(system::data_dir)) {
+        eprintln!("The recorded voices could not be unpacked: {e}");
+    }
     app::launch(options);
+}
+
+include!(concat!(env!("OUT_DIR"), "/packs.rs"));
+
+/// Writes the voices that come with this version to where downloaded ones are too. On Android the
+/// recording service does this.
+fn unpack_voices(dir: &std::path::Path) -> std::io::Result<()> {
+    let dir = dir.join("voices");
+    let mark = dir.join("version");
+    if INSIDE.is_empty() || std::fs::read_to_string(&mark).is_ok_and(|v| v == version()) {
+        return Ok(());
+    }
+    std::fs::create_dir_all(&dir)?;
+    for (name, bytes) in INSIDE {
+        let part = dir.join(format!("{name}.part"));
+        std::fs::write(&part, bytes)?;
+        // Packs of the app come first in the order of names, downloaded ones win over them.
+        std::fs::rename(&part, dir.join(format!("0-{name}")))?;
+    }
+    std::fs::write(mark, version())
 }
 
 /// The version of the package, or of the source when it was built by hand.

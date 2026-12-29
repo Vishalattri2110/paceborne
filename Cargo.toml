@@ -19,11 +19,13 @@ paceborne-drive = { path = "crates/drive" }
 paceborne-food = { path = "crates/food" }
 paceborne-formats = { path = "crates/formats" }
 paceborne-diary = { path = "crates/diary" }
+paceborne-desk = { path = "crates/desk" }
 paceborne-device = { path = "crates/device" }
 paceborne-health = { path = "crates/health" }
 paceborne-map = { path = "crates/map" }
 paceborne-mind = { path = "crates/mind" }
 paceborne-session = { path = "crates/session" }
+paceborne-setup = { path = "crates/setup" }
 paceborne-store = { path = "crates/store" }
 paceborne-story = { path = "crates/story" }
 paceborne-tracker = { path = "crates/tracker" }
@@ -36,6 +38,9 @@ serde = { version = "1", features = ["derive"] }
 # Exact numbers, because recordings are replayed from their journal.
 serde_json = { version = "1", features = ["float_roundtrip"] }
 thiserror = "2"
+
+[patch.crates-io]
+libxdo = { path = "crates/noxdo" }
 
 [profile.release]
 opt-level = 3

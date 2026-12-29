@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "libxdo"
+version = "0.6.0"
+description = "Stands in for the library that sends key presses for native menus, which Paceborne does not have"
+edition.workspace = true
+license.workspace = true
+publish = false

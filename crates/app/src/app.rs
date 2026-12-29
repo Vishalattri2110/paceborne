@@ -56,9 +56,15 @@ pub fn launch(options: Options) {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         let (w, h) = options.size.unwrap_or((1180.0, 820.0));
-        config = config.with_menu(None).with_window(
+        // On a Mac the keys for copy and paste belong to the menu, so it stays there.
+        #[cfg(not(target_os = "macos"))]
+        {
+            config = config.with_menu(None);
+        }
+        config = config.with_window(
             shell::WindowBuilder::new()
                 .with_title("Paceborne")
+                .with_window_icon(icon())
                 .with_maximized(options.full)
                 .with_inner_size(shell::LogicalSize::new(w, h))
                 .with_min_inner_size(shell::LogicalSize::new(320.0, 480.0)),
@@ -69,6 +75,12 @@ pub fn launch(options: Options) {
         }
     }
     LaunchBuilder::new().with_cfg(config).with_context(options).launch(Root);
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn icon() -> Option<shell::tao::window::Icon> {
+    let pixels = include_bytes!(concat!(env!("OUT_DIR"), "/icon.rgba"));
+    shell::tao::window::Icon::from_rgba(pixels.to_vec(), 128, 128).ok()
 }
 
 fn theme_name(theme: Theme) -> &'static str {

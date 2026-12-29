@@ -1,0 +1,241 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Release packages for everything but Android. Nothing here needs a signing account.
+
+use crate::{assets, copy, dist, fresh, icon::Shape, images, root, target_dir, version, write, Result, ID};
+use std::{
+    env::consts::ARCH,
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+const SUMMARY: &str = "Health, activity and story running in one private app";
+
+pub fn package(target: &str) -> Result<Vec<PathBuf>> {
+    match target {
+        "linux" => linux(),
+        "windows" => windows().map(|p| vec![p]),
+        "macos" => macos().map(|p| vec![p]),
+        "ios" => ios(false).map(|p| vec![p]),
+        "ios-sim" => ios(true).map(|p| vec![p]),
+        other => Err(format!("unknown target {other}")),
+    }
+}
+
+/// Builds the program with its voices inside and returns its path.
+pub fn build(triple: Option<&str>) -> Result<PathBuf> {
+    assets::fetch()?;
+    let mut cargo = Command::new(env!("CARGO"));
+    cargo.current_dir(root()).env("PACEBORNE_VERSION", version());
+    cargo.args(["build", "--release", "--locked", "-p", "paceborne-app"]);
+    let mut dir = target_dir();
+    if let Some(t) = triple {
+        cargo.args(["--target", t]);
+        dir.push(t);
+    }
+    crate::run(&mut cargo)?;
+    Ok(dir.join("release").join(if cfg!(windows) { "paceborne.exe" } else { "paceborne" }))
+}
+
+fn make_executable(path: &Path) -> Result {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o755)).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
+    let _ = path;
+    Ok(())
+}
+
+fn linux() -> Result<Vec<PathBuf>> {
+    let program = build(None)?;
+    Ok(vec![app_image(&program)?, deb(&program)?])
+}
+
+fn desktop_entry() -> String {
+    format!(
+        "[Desktop Entry]\nType=Application\nName=Paceborne\nComment={SUMMARY}\nExec=paceborne\nIcon={ID}\nCategories=Sports;Utility;\nStartupWMClass=paceborne\nX-AppImage-Version={}\n",
+        version()
+    )
+}
+
+/// The program itself is the first part of the file, so it starts at once and needs no FUSE. The
+/// file system behind it holds what menus and file managers want to know. The web view and GTK
+/// are those of the system.
+fn app_image(program: &Path) -> Result<PathBuf> {
+    let tree = dist().join("appdir");
+    fresh(&tree)?;
+    let icon = images::png(256, Shape::Rounded);
+    write(&tree.join(format!("{ID}.desktop")), desktop_entry().as_bytes())?;
+    write(&tree.join(format!("{ID}.png")), &icon)?;
+    write(&tree.join(format!("usr/share/icons/hicolor/256x256/apps/{ID}.png")), &icon)?;
+    write(&tree.join(".DirIcon"), &icon)?;
+    copy(&root().join("LICENSE"), &tree.join("usr/share/doc/paceborne/copyright"))?;
+    copy(&root().join("NOTICE"), &tree.join("usr/share/doc/paceborne/NOTICE"))?;
+    write(&tree.join("AppRun"), b"#!/bin/sh\nexec \"$APPIMAGE\" \"$@\"\n")?;
+    make_executable(&tree.join("AppRun"))?;
+    let files = dist().join("appdir.squashfs");
+    let _ = fs::remove_file(&files);
+    let mut squash = Command::new("mksquashfs");
+    squash.arg(&tree).arg(&files).args(["-root-owned", "-noappend", "-no-progress", "-comp", "zstd"]);
+    // The same source gives the same file.
+    squash.args(["-mkfs-time", "0", "-all-time", "0"]);
+    crate::run(&mut squash)?;
+
+    let mut bytes = fs::read(program).map_err(|e| format!("{}: {e}", program.display()))?;
+    let end = elf_end(&bytes).ok_or("the program is not a 64-bit ELF file")?;
+    if end != bytes.len() {
+        return Err(format!("the program has {} bytes, but its headers end at {end}", bytes.len()));
+    }
+    // The mark of this kind of file, in bytes that the loader does not read.
+    bytes[8..11].copy_from_slice(b"AI\x02");
+    bytes.extend(fs::read(&files).map_err(|e| e.to_string())?);
+    let out = dist().join(format!("Paceborne-{}-linux-{ARCH}.AppImage", version()));
+    write(&out, &bytes)?;
+    make_executable(&out)?;
+    Ok(out)
+}
+
+/// Where the section headers end. Readers of the package look for the file system there.
+fn elf_end(elf: &[u8]) -> Option<usize> {
+    if elf.get(..5)? != b"\x7fELF\x02" {
+        return None;
+    }
+    let half = |at: usize| Some(usize::from(u16::from_le_bytes(elf.get(at..at + 2)?.try_into().ok()?)));
+    let start = u64::from_le_bytes(elf.get(0x28..0x30)?.try_into().ok()?) as usize;
+    Some(start + half(0x3A)? * half(0x3C)?)
+}
+
+fn deb(program: &Path) -> Result<PathBuf> {
+    let tree = dist().join("deb");
+    fresh(&tree)?;
+    copy(program, &tree.join("usr/bin/paceborne"))?;
+    write(&tree.join(format!("usr/share/applications/{ID}.desktop")), desktop_entry().as_bytes())?;
+    for size in [48, 128, 256, 512] {
+        let path = format!("usr/share/icons/hicolor/{size}x{size}/apps/{ID}.png");
+        write(&tree.join(path), &images::png(size, Shape::Rounded))?;
+    }
+    copy(&root().join("LICENSE"), &tree.join("usr/share/doc/paceborne/copyright"))?;
+    copy(&root().join("NOTICE"), &tree.join("usr/share/doc/paceborne/NOTICE"))?;
+    let arch = if ARCH == "aarch64" { "arm64" } else { "amd64" };
+    let size = fs::metadata(program).map_or(0, |m| m.len() / 1024);
+    let control = format!(
+        "Package: paceborne\nVersion: {}\nArchitecture: {arch}\nMaintainer: The Paceborne authors <noreply@github.com>\nInstalled-Size: {size}\nDepends: libwebkit2gtk-4.1-0, libgtk-3-0t64 | libgtk-3-0, libssl3t64 | libssl3, libasound2t64 | libasound2, libc6 (>= 2.35)\nSection: misc\nPriority: optional\nHomepage: {}\nDescription: {SUMMARY}\n Records runs, walks and rides, follows sleep and health, and turns a run into a story.\n All data stays on this computer.\n",
+        version(),
+        env!("CARGO_PKG_REPOSITORY"),
+    );
+    write(&tree.join("DEBIAN/control"), control.as_bytes())?;
+    let out = dist().join(format!("paceborne_{}_{arch}.deb", version()));
+    crate::run(Command::new("dpkg-deb").args(["--root-owner-group", "--build"]).arg(&tree).arg(&out))?;
+    Ok(out)
+}
+
+/// The program installs itself when its name contains `-setup`.
+fn windows() -> Result<PathBuf> {
+    let program = build(None)?;
+    let out = dist().join(format!("Paceborne-{}-windows-{ARCH}-setup.exe", version()));
+    copy(&program, &out)?;
+    Ok(out)
+}
+
+fn plist(entries: &str) -> String {
+    let version = version();
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>CFBundleName</key><string>Paceborne</string>\n<key>CFBundleDisplayName</key><string>Paceborne</string>\n<key>CFBundleExecutable</key><string>paceborne</string>\n<key>CFBundleIdentifier</key><string>{ID}</string>\n<key>CFBundlePackageType</key><string>APPL</string>\n<key>CFBundleShortVersionString</key><string>{version}</string>\n<key>CFBundleVersion</key><string>{version}</string>\n<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>\n<key>ITSAppUsesNonExemptEncryption</key><false/>\n<key>NSBluetoothAlwaysUsageDescription</key><string>To read your heart-rate strap, foot pod or other sensor while you record.</string>\n{entries}</dict></plist>\n"
+    )
+}
+
+/// The Mac app bundle, signed for this machine only.
+pub fn mac_app() -> Result<PathBuf> {
+    std::env::set_var("MACOSX_DEPLOYMENT_TARGET", "12.0");
+    let program = build(Some("aarch64-apple-darwin"))?;
+    let app = dist().join("Paceborne.app");
+    fresh(&app)?;
+    copy(&program, &app.join("Contents/MacOS/paceborne"))?;
+    write(&app.join("Contents/Resources/paceborne.icns"), &images::icns())?;
+    copy(&root().join("LICENSE"), &app.join("Contents/Resources/LICENSE"))?;
+    copy(&root().join("NOTICE"), &app.join("Contents/Resources/NOTICE"))?;
+    let info = plist(
+        "<key>CFBundleIconFile</key><string>paceborne</string>\n<key>LSMinimumSystemVersion</key><string>12.0</string>\n<key>LSApplicationCategoryType</key><string>public.app-category.healthcare-fitness</string>\n<key>NSHighResolutionCapable</key><true/>\n",
+    );
+    write(&app.join("Contents/Info.plist"), info.as_bytes())?;
+    crate::run(Command::new("codesign").args(["--force", "--deep", "--sign", "-"]).arg(&app))?;
+    Ok(app)
+}
+
+fn macos() -> Result<PathBuf> {
+    let app = mac_app()?;
+    let stage = dist().join("dmg");
+    fresh(&stage)?;
+    crate::run(Command::new("cp").arg("-R").arg(&app).arg(&stage))?;
+    crate::run(Command::new("ln").args(["-s", "/Applications"]).arg(stage.join("Applications")))?;
+    let dmg = dist().join(format!("Paceborne-{}-macos-aarch64.dmg", version()));
+    let mut image = Command::new("hdiutil");
+    image.args(["create", "-ov", "-format", "UDZO", "-volname", "Paceborne", "-srcfolder"]).arg(&stage).arg(&dmg);
+    crate::run(&mut image)?;
+    Ok(dmg)
+}
+
+/// The iPhone app bundle for a device or the simulator.
+pub fn ios_app(simulator: bool) -> Result<PathBuf> {
+    std::env::set_var("IPHONEOS_DEPLOYMENT_TARGET", "15.0");
+    let triple = if simulator { "aarch64-apple-ios-sim" } else { "aarch64-apple-ios" };
+    let program = build(Some(triple))?;
+    let app = dist().join(triple).join("Paceborne.app");
+    fresh(&app)?;
+    copy(&program, &app.join("paceborne"))?;
+    copy(&root().join("LICENSE"), &app.join("LICENSE"))?;
+    copy(&root().join("NOTICE"), &app.join("NOTICE"))?;
+    for (name, size) in [("Icon60@2x", 120), ("Icon60@3x", 180), ("Icon76@2x~ipad", 152), ("Icon83.5@2x~ipad", 167)] {
+        write(&app.join(format!("{name}.png")), &images::png(size, Shape::Full))?;
+    }
+    let platform = if simulator { "iPhoneSimulator" } else { "iPhoneOS" };
+    let info = plist(&format!(
+        "<key>LSRequiresIPhoneOS</key><true/>\n<key>MinimumOSVersion</key><string>15.0</string>\n<key>CFBundleSupportedPlatforms</key><array><string>{platform}</string></array>\n<key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\n<key>UILaunchScreen</key><dict/>\n<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>\n<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\n<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon60</string></array></dict></dict>\n<key>CFBundleIcons~ipad</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon60</string><string>Icon76</string><string>Icon83.5</string></array></dict></dict>\n"
+    ));
+    write(&app.join("Info.plist"), info.as_bytes())?;
+    if simulator {
+        crate::run(Command::new("codesign").args(["--force", "--sign", "-"]).arg(&app))?;
+    }
+    Ok(app)
+}
+
+fn ios(simulator: bool) -> Result<PathBuf> {
+    let app = ios_app(simulator)?;
+    let (folder, file, inside) = if simulator {
+        let name = format!("Paceborne-{}-ios-simulator-aarch64.zip", version());
+        (app.parent().unwrap().to_path_buf(), name, "Paceborne.app")
+    } else {
+        let payload = dist().join("ipa/Payload");
+        fresh(&payload)?;
+        crate::run(Command::new("cp").arg("-R").arg(&app).arg(&payload))?;
+        (dist().join("ipa"), format!("Paceborne-{}-ios-aarch64-unsigned.ipa", version()), "Payload")
+    };
+    let out = dist().join(file);
+    let _ = fs::remove_file(&out);
+    crate::run(Command::new("zip").current_dir(folder).args(["-qry"]).arg(&out).arg(inside))?;
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_the_end_of_a_program() {
+        let mut elf = vec![0u8; 64];
+        elf[..5].copy_from_slice(b"\x7fELF\x02");
+        elf[0x28..0x30].copy_from_slice(&1000u64.to_le_bytes());
+        elf[0x3A..0x3C].copy_from_slice(&64u16.to_le_bytes());
+        elf[0x3C..0x3E].copy_from_slice(&30u16.to_le_bytes());
+        assert_eq!(elf_end(&elf), Some(1000 + 64 * 30));
+        assert_eq!(elf_end(b"MZ"), None);
+    }
+
+    #[test]
+    fn the_description_of_the_app_is_whole() {
+        let text = plist("");
+        assert_eq!(text.matches("<key>").count(), text.matches("</key>").count());
+        assert!(text.contains(ID) && text.trim_end().ends_with("</plist>"));
+    }
+}
