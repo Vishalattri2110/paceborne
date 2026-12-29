@@ -368,3 +368,185 @@ Pattern 6 rotary, grey, two positions. Fitted in 1987, when the light became aut
 **07:31** Light off. Morning. (B. N.)
 
 *I. Reeve, keeper*
+
+## the-needle: How Loud Is She
+*R. Tucker, on the back of a chart*
+
+Quern gate: green. Pell Rock turn: yellow. The Widow: yellow, low. Harrow gate: low. Saint Ebb's: a hair over nothing. Cold Ness: Crane says he can feel it in his teeth, which is not a unit.
+
+What we lose each month: about a needle's width.
+
+Months: Cold Ness, 11. Saint Ebb's, 12, maybe. Harrow, 13. Quern itself, till it snaps.
+
+*Lowrie says to tell everybody that he is cleaning the heads twice a day. Somebody please tell him it isn't his fault.*
+
+## the-hat: What Was in the Hat
+Three hundred and ninety-six names. Forty-one that said "no". One pressed flower. One laundry ticket. One that said *"the lady who used to do the crossing by the school, sorry, I never asked."*
+
+Nine people had put in somebody whom they had quarrelled with.
+
+*Nobody was allowed to say which name was theirs. By supper everybody had.*
+
+## carols: The Low Harrow Carol Book, Kell Edition
+*Reconstructed from memory by N. Breen and T. Orrock, with some disagreement*
+
+"Good King Wenceslas went mad / on a plate of eel pie."
+
+"The holly and the ivy / when they are both in debt."
+
+"We three kings of Orrock's Garage."
+
+"God rest ye merry, gentlemen, / you've had enough of that."
+
+*Moira Kell, asked to confirm these, said that she had never heard anything so childish, and that it was "plaice", not "eel".*
+
+## complete-sentences: The Method
+1. Find out what they would be annoyed about.
+
+2. Get it wrong, exactly.
+
+3. Wait.
+
+*V. Pillai, first draft. Struck out: "warmth". Struck out: "love". Added, in the margin, by M. Kell: "And have a wall ready."*
+
+## the-sulk: Incident Report
+FORM 11. OBSTRUCTION OF A HUT.
+
+**Persons obstructing:** 31. **Persons obstructed:** 2.
+
+**Action taken:** Went outside.
+
+**Damage:** 1 plank. 1 biscuit.
+
+**Remarks:** They shut the door after them. I would like to draw attention to that. *I. Tull, S.W.*
+
+## the-blank: To Whom It May Concern
+*Label on a tape, Quern archive, shelf 900. The shelf is new.*
+
+ORAM, Mrs V. To her son. "The gate wants painting." 4 min.
+
+ORAM, Mrs V. To her son. "I've done the gate." 6 min.
+
+ORAM, Mrs V. To her son. "I've done it the wrong green." 22 min.
+
+## shepherds-count: Yan, Tan, Tethera
+An old way of counting sheep, still used on some hills: yan, tan, tethera, methera, pimp. You count to twenty, move a pebble to the other pocket, and begin again.
+
+Nobody learns it from a book. You get it from whoever is standing next to you at the wall.
+
+*Wren Dodd, 6, says that the one short is her. She used to hide behind the trough.*
+
+## shed-nine: Inventory
+*Dunmarrin, first week of December. A. Rao*
+
+Blankets, 1,140. Boots, 312 pairs (not "about"). Lamp glass, 60. Tents, 88, unopened. Tinned milk, 4,000. Umbrellas, 1, on a hook, labelled "Commissioner, spare".
+
+*Question to all heads of stores:* Who is it reserved for?
+
+*Answers received:* 0.
+
+## new-tally: The New Tally
+*J. Thwaite. In drawings.*
+
+A gate. A gate. A gate with a cow. A duck (road). A tunnel. A hut, with a horse in it (the horse is a man).
+
+*Underneath, in sheep:* Yan, tan, tethera, methera, pimp, and some more.
+
+## door-of-rules: The Door, Again
+RULES OF THE HOUSE, 1 to 6, as before, except:
+
+Rule 3, bread in the left hand. *(Mr Dodd says it is because you hold the dog with the right.)*
+
+Rule 4, do not call a name you know. *(?) (Ask about the kettle, the gate, the sheep.)*
+
+*Under number 6 there is a space. Nobody has yet agreed on what to put there. Somebody has hung a coat over it.*
+
+## third-floor: Spanish for Beginners
+EVENING CLASS 4B, SUMMER TERM. *Left to right:* D. Marsh, P. Ives, M. Kell (sombrero), Mrs Ito, J. Fell, C. Dunn (radiator).
+
+*On the back:* Mi tío ha perdido su paraguas.
+
+## driver-four: Driver Four
+FILE: MOSS, Stanley, "Captain". Age 58. Bus driver.
+
+**Lost:** reading.
+
+**Voice used:** B. Nairn, 11. Relation to patient: *none.*
+
+*I have crossed out "none".*
+
+It was my belief that only those who had been loved could be called. I have a list of a thousand people whom nobody has asked for. I had put them at the end of the table.
+
+New page one: *If there is no known voice, become one. Allow ten months.*
+
+*V. P.*
+
+## guarantee: Rourke & Co.
+*A card, hand printed. The old wording is still to be seen under the new.*
+
+*(Crossed out)* VOICES OF YOUR LOVED ONES. GUARANTEED.
+
+ATTICS SEARCHED. BOXES OPENED. TAPES FOUND, IF THERE ARE ANY. If there are not, I will tell you so, and have a cup of tea with you.
+
+*No clocks taken.*
+
+## west-gate: The Man at the West Gate
+We do not know his name. He is about forty. There was a pencil behind his ear, and it had not burned.
+
+He was asked to hold a gate, and he held it.
+
+*Second bed on the left. Visitors welcome. Please do not ask him to do anything.*
+
+## going-away: One Hat, Pale Blue
+*Found under a chair at the Belvedere, at the back. Kept by F. Okoro.*
+
+Net, slightly torn. Label: "For the train". Condition: historic.
+
+*G. says that I may have it. She says that she would never have worn it. She only wanted to be the sort of person who has a hat for leaving in.*
+
+## left-hands: Notes for the Morning Rota
+*In a large clear hand, pinned up at Saint Ebb's by G. Adeleke*
+
+Row 3, second along: violin. Please keep his gloves on.
+
+Row 5, on the end: bakes, or used to. Burn on the thumb, old.
+
+Row 9: something with nets.
+
+Row 12, first: never did a day's work. Lovely manners, though. He squeezed back.
+
+Row 14, on the left: *mine.*
+
+## shed-four: Shed Four
+Floor area: 6,200 sq. m. Floor: new. Stoves: 8. Beds: 1,100. Blankets: 2 each. Pillows: 1 each. Night lights: blue.
+
+Dentist: 1.
+
+*In a different hand, at the bottom of the plan:* Where do people sit, if they come to visit? *And next to it:* Good point!! A. R.
+
+## forty-words: Reply
+Dear Mr Rao,
+
+Thank you for your letter, and for the drawing of the beds.
+
+You asked for about forty words. I have only got two.
+
+Yours sincerely, D. Parry (Mrs)
+
+## the-no-reel: Shelf 901
+*Label, small and very neat*
+
+"NO".
+
+33 pieces. Sources: ferry times (Dunmarrin, 14 March). Hospital raffle ("supper", "a bed"). Library lift ("open", "the door"). Car park, level 2 ("please", nine takes, used the kindest).
+
+*Under it, rubbed out, and still to be read if you hold it to the lamp:* sorry sorry sorry
+
+## bay-nine: Round, Shed Four
+Bed 611, heel, clean, will heal. Bed 612, both heels. Bed 613, nail. Bed 614, he has a tattoo of a swallow. Bed 615, heel.
+
+Lips moving: 0.
+
+Bed 640 has put her pillow on the floor. *Somebody had put it back three times. I have written on the card: LEAVE IT THERE. She wants it there. It is the only thing that anyone in this room has asked for.*
+
+*V. P.*
