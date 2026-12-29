@@ -236,3 +236,135 @@ MESSAGE SET 4, EMERGENCY, COASTAL. Six recordings. Voice: Mrs D. Parry. Read in 
 INSTRUCTIONS TO THE OPERATOR. In normal use, this machine will run for one night. Do not leave the building until you have stopped it.
 
 *The duty log ends at 04:10 on 20 November:* "Told to go. Switched to automatic, so they are not left with nothing. Someone will be along."
+
+## the-truce: The Terms of Quern
+1. The machine shall be left as it is until midnight on the 19th of November.
+
+2. If before that hour one more person has come back, and has said so in the hearing of the Commissioner, then his Sentence shall be burnt, and he shall bring the matches.
+
+3. If not, not.
+
+4. The Harbour Board will pay for the fence.
+
+5. *(added in pencil)* No one is to blow into anything.
+
+*Signed C. Vane, C. Vane, C. Vane, C. Vane, C. Vane. For Quern: a small drawing of a kettle. Witnessed, F. Okoro, in the best ink available.*
+
+## nine-pages: Nine Pages
+*From the file HALE, Lowrie. Age 16. The summary, page nine.*
+
+It must be quiet. It must be close. It must be somebody. It must be about nothing much.
+
+I have spent two years looking for a substance. I asked this patient what it was that had reached him, through the whole of a winter, when nothing else did. I expected a word like "love". I would have written it down, although I do not know the dose.
+
+He said: "It was that my feet were cold, and she'd noticed."
+
+*V. P.*
+
+## quarry-row: The Kitchen Door at Quarry Row
+Pencil, on white paint, from the floor up.
+
+**Dean**, 6 ft and half an inch. *"Officially the tallest."*
+
+**Craig**, 5 ft 11. *"Was on tiptoe."*
+
+**Lee**, 5 ft 10. *"Was not."*
+
+**Jem**, 5 ft 6. *"But 100 yards in 12.4. Ask anybody. J.T."*
+
+And under that, in a rounder hand: *"Still not a reason to be late. Mum."*
+
+## the-door: What the Tape Is For
+*Slate, kitchen wall. Doctor Pillai's writing at the top, others below.*
+
+A VOICE OPENS THE DOOR. SOMEBODY LIVING MUST BE BEHIND IT.
+
+*What if they've nobody living?* (Bee)
+
+*Good question.* (V. P.)
+
+*That's not an answer.* (Bee)
+
+*No.* (V. P.)
+
+## cheese: A Theory of Cheese
+*C. Breen, as told to I. Reeve over the radio, 23 October, 21:40 to 21:52*
+
+Those who cut the rind off are careful people, and will ask where you got the cheese. Those who eat round it are romantics. Those who give it to somebody else want watching.
+
+*I asked him, which are you? The log says 21:52, no reply. I have left the line under it empty since then. I am filling it in now.*
+
+*21:52. He eats it. (N. B.)*
+
+## flat-g: Quern Generator, Service Notes
+*R. Tucker*
+
+Bearing: worn. Belt: worn. Me: worn. Fuel: half a drum, courtesy of a man who asked not to be thanked and then rang twice to see if he had been.
+
+Runs at a flat G. My assistant would like it to run at a G. I said that no one would notice. He said that he would.
+
+Assistant's hours: all of them. Assistant's rate: pickles.
+
+NOTE TO SELF. Playback level. Check against May.
+
+## front-room: How to Say It
+*A card found in a coat cupboard at the council offices, Port Sorrel*
+
+SPEAK CLEARLY. DO NOT RUSH. DO NOT SOUND ALARMED.
+
+THE LISTENER MUST FEEL THAT SOMEBODY IS IN CHARGE.
+
+*Underneath, in blue ink:* Mam's front room. Sunday. Clock. Nobody has to do the washing up yet.
+
+## tuesday-list: Tuesday
+*In the pocket of a grey coat. The ink has run.*
+
+Stamps. Milk. Return library book. New ribbon for the machine. Umbrella!! Ask Mr V. re: leave in March (Portugal). Do NOT let him say he will think about it.
+
+## tally-two: The Tally of J. Thwaite, Continued
+*In another hand, because the owner has asked for help*
+
+Gates: he says "a lot".
+
+Breakfasts owed: N. Breen says four. J. T. says, "Is that many?"
+
+Races against the new one: *see earlier pages. The owner disputes this.*
+
+Things he was first at: coming back to Harrow.
+
+*He asked me to write "one, two, three" at the bottom, so that he could look at it.*
+
+One. Two. Three.
+
+## eighteen-lamps: Eighteen Jars
+Fourteen jam, two pickle, one mustard, and one that had held a goldfish.
+
+*They burned until ten past four. Then the oil was finished. Nobody blew them out.*
+
+*T. Orrock, lamp book*
+
+## the-switch: The Switch
+Pattern 6 rotary, grey, two positions. Fitted in 1987, when the light became automatic, "to be used by authorised persons for maintenance only".
+
+*Written on the wall above it, small, in pencil, some time in the first winter:* DON'T.
+
+*And under that, this November, in a rounder hand:* unless it is morning and you are staying.
+
+## one-on-every-step: The Night of the Nineteenth
+*Station log, Harrow Light*
+
+**18:00** Wind SW 10. Lamp lit.
+
+**20:40** Wire down, south. They came to us.
+
+**21:10** I did not put the light out.
+
+**21:20** Door opened. (B. Nairn's suggestion.)
+
+**21:50** *Resolute* in the lee of the head. All safe.
+
+**22:00 to 07:30** Three hundred and eleven guests. 172 on the stair, one to a step. 139 in the kitchen, the net loft, the workshop, and T. Orrock's bed. Two hundred and six buttons done up. All the soup.
+
+**07:31** Light off. Morning. (B. N.)
+
+*I. Reeve, keeper*

@@ -78,6 +78,14 @@ Before that night the coast had about 9,000 people. About 3,500 left by sea. Abo
 
 **Can they come back?** Some. It takes a voice they knew, close by, warm and patient, saying ordinary things. Shouting a name only quickens them. What is for tea works better. Those who come back have lost something: speech, or years, or the wish to be thanked.
 
+**What is the turn?** When one reel ends and the other begins there is a gap of a few breaths. The drifted hear nothing at all, and look up, like people who have come into a room and forgotten why. That is when another voice can get in. Whoever stands at the machine can hold the lever and make the gap as long as it takes to boil an egg. Longer than that, and they begin to stand. Dilys calls it slack water. In the warm barn (s01m14) the wire was cut, so there was no order to drown out: that is why two people spoke. Harrow had four days of silence and spent them mending it.
+
+**What does a voice do?** It opens the door. Somebody living must be behind it. A recording of the dead calls people to a place that is gone, and they slip again (s01m32). A stranger can become a known voice by saying good morning for two years.
+
+**What do they lose?** Each loses one thing for good. Lowrie, speech. Jem, numbers. Moira, tunes. Grace, faces. Cathal, hunger. Miss Aldridge, patience.
+
+**Why can it not go on for ever?** Tape wears. Each time the reel goes round there is a little less of the voice on it. When it is gone, everybody stands still. Nobody had thought of this before the last night of season 1.
+
 **What happens if the machine is switched off?** They stand where they are. In good weather that is a mercy. In winter they die of it within days. The order that keeps them from coming home is also what keeps them moving, sheltered at night and alive.
 
 **What happens if somebody changes the message?** They would do what it says. This is the most dangerous thing on the coast, and by the end of season 1 three groups know it.
@@ -100,11 +108,11 @@ No group is wicked. Every group is wrong about one thing that matters.
 
 Each has about 40 missions.
 
-**Season 1, Somebody Answers** (March to November). The courier brings oil to Harrow, and Quern answers. The Line is mended light by light, southwards. Wire is taken from a storm horn, and a tide stands still in the rain. Jem Thwaite goes ahead alone and slips. Iona tells the truth about the forty minutes. At Quern (m28) the courier finds the machine, the voice and the boy who came back. Missions 29 to 40: whether to switch it off, Jem called back by the people who loved him, and the second anniversary, when the Board comes for the station.
+**Season 1, Somebody Answers** (March to November). The courier brings oil to Harrow, and Quern answers. The Line is mended light by light, southwards. Wire is taken from a storm horn, and a tide stands still in the rain. Jem Thwaite goes ahead alone and slips. Iona tells the truth about the forty minutes. At Quern (m28) the courier finds the machine, the voice and the boy who came back. Vane grants a truce until the anniversary: one more person brought back, or he sends them all into the sea. A tape of Jem's mother calls him to an empty house. Miss Aldridge asks whether that is everything. Jem comes back to correct a wrong number, and cannot count past two. On 19 November the Board's ship steers by Harrow in a gale, the wire is down, and the drifted come up the hill to the light again. This time nobody switches it off. They open the door, and there is one on every step.
 
-**Season 2, Voices by Hand** (winter to summer). To call somebody back you need a voice they knew. Couriers now carry recordings: answering machines, wedding tapes, a man counting sheep to his daughter. Each success costs somebody else a hope. Hester's people split. Not everybody who comes back is glad. The Board takes Quern without a blow, by having the better plan for winter. At the end the machine stops in the north.
+**Season 2, Voices by Hand** (December to November). The tape is wearing out. To call somebody back you need a voice they knew, so couriers now carry recordings: choirs, answering machines, a man counting sheep to his daughter. Each success costs somebody else a hope. Moira comes back annoyed. Grace comes back and Tobi does not. Cathal comes back and is not glad: he had switched off his radio himself. Hester's people split over hope, and in the end it is her own voice that forty of them know. The Board has a new man, Anand Rao, with blankets, beds and a better plan for winter, and takes Quern without a blow. Dilys will not record the order again, so Lowrie cuts a new one out of her old words, and eleven hundred people walk into warm sheds because she said something she never said. In November the old reel breaks. Dilys reads the order live, all night, to keep the north moving while everybody brings people indoors. At dawn her voice is gone, and the north stands still.
 
-**Season 3, The Standing Winter**. A thousand people stand still in the snow. The lights must take them in or watch. Barns, soup, quarrels, who sleeps where. Doctor Pillai goes under for eleven days and is called back by the person she trusts least. Tull leaves the Board. In midwinter Far Skerry lights up.
+**Season 3, The Standing Winter** (the winter after). A thousand people stand still in the snow. The lights must take them in or watch. Barns, soup, quarrels, who sleeps where. Doctor Pillai goes under for eleven days and is called back by the person she trusts least. Tull leaves the Board. In midwinter Far Skerry lights up.
 
 **Season 4, The Boats** (spring to autumn). Those who left by sea are alive, on an island port three days out. They have heard Harrow every night for years and voted, each winter, not to answer. Roz gets her reply, and it is no. A courier's work at sea and on somebody else's roads. What happened to the crew of the *Margaret Fell*, and what Bee's father did with his place in the lifeboat.
 
@@ -137,7 +145,12 @@ Each has about 40 missions.
 | Vane | to finish what he began, decently | that nobody is left inside them |
 | Tull | to do a job properly | who she is doing it for |
 | Idris | his sister to ring first | that there is time to wait for it |
-| Lowrie | to be answered | that he must hide what he was |
+| Lowrie | to be answered | that he must hide what he was, and later that a kind lie is safe in his hands |
+| Miss Aldridge | to be asked, for once | that being needed is the same as being seen |
+| Moira | everything where she left it | that she does not mind about the music |
+| Grace | Tobi | that she would have been the one to stay |
+| Cathal | to be let alone | that nobody noticed he was tired |
+| Rao | nobody cold this winter | that people are a quantity |
 
 ## How they talk
 
@@ -173,7 +186,7 @@ The list is kept in the order of the missions. Add yours when you add one.
 |---|---|---|
 | `causeway-clear` | s01m01 | got over the causeway untouched (not used yet) |
 | `causeway-held` | s01m01 | was held by the sleeve on the causeway (not used yet) |
-| `glove-lost` | s01m01 | left a glove at the gate (not used yet) |
+| `glove-lost` | s01m01 | left a glove at the gate |
 | `low-harrow-clear` | s01m02 | out of Low Harrow with every bottle (not used yet) |
 | `yellow-a` | s01m02 | chose: Free her |
 | `yellow-b` | s01m02 | chose: Go by (not used yet) |
@@ -213,7 +226,7 @@ The list is kept in the order of the missions. Add yours when you add one.
 | `hallin-all-in` | s01m10 | all of Hallin came up the hill together (not used yet) |
 | `jem-went-back` | s01m10 | Jem went back for the last man (not used yet) |
 | `vane-whole` | s01m11 | Vane came through untouched (not used yet) |
-| `vane-umbrella` | s01m11 | Miss Aldridge has the umbrella (not used yet) |
+| `vane-umbrella` | s01m11 | Miss Aldridge has the umbrella |
 | `wire-a` | s01m12 | chose: The whole run |
 | `wire-b` | s01m12 | chose: Only what's loose (not used yet) |
 | `washing-saved` | s01m12 | the cart missed the washing (not used yet) |
@@ -227,7 +240,7 @@ The list is kept in the order of the missions. Add yours when you add one.
 | `barn-puddle` | s01m14 | sat in a puddle until they let go (not used yet) |
 | `splice-clean` | s01m15 | the joint is a peach (not used yet) |
 | `splice-ugly` | s01m15 | the joint is ugly; Roz burned her thumb (not used yet) |
-| `egg-won` | s01m16 | won the egg race (not used yet) |
+| `egg-won` | s01m16 | won the egg race |
 | `jem-cheated` | s01m16 | Jem used a thumb (not used yet) |
 | `barrel-won` | s01m16 | Harrow kept the barrel (not used yet) |
 | `barrel-lost` | s01m16 | Saint Ebb's kept the barrel (not used yet) |
@@ -271,6 +284,39 @@ The list is kept in the order of the missions. Add yours when you add one.
 | `quern-granny` | s01m27 | the story made them let go (not used yet) |
 | `vane-outside` | s01m28 | Vane is outside the bolted door (not used yet) |
 | `vane-inside` | s01m28 | Vane is inside Quern |
+| `board-men-safe` | s01m29 | brought the three men of the Board away from the lorry (not used yet) |
+| `dennis-jacket` | s01m29 | Dennis lost his jacket (not used yet) |
+| `key-a` | s01m29 | chose: Give him the key |
+| `key-b` | s01m29 | chose: Keep it (not used yet) |
+| `turn-clear` | s01m30 | got clear when the turn was held too long (not used yet) |
+| `turn-held` | s01m30 | was held, and the machine told him to walk on (not used yet) |
+| `carol-safe` | s01m31 | the tape of Jem's mother came home untouched (not used yet) |
+| `thwaite-brother` | s01m31 | was held by one of Jem's brothers |
+| `doorframe-a` | s01m31 | chose: Fetch the piece of the door |
+| `doorframe-b` | s01m31 | chose: Leave it in the house (not used yet) |
+| `jem-followed` | s01m32 | kept up with Jem on his way home (not used yet) |
+| `jem-lost-a-while` | s01m32 | lost Jem and found him at Skellow hill (not used yet) |
+| `generator-kept` | s01m34 | the generator at Quern never stopped (not used yet) |
+| `generator-died` | s01m34 | the generator stopped for fifty minutes; Femi met Mister Bright |
+| `seated-a` | s01m35 | chose: Open the barns |
+| `seated-b` | s01m35 | chose: Let them go on (not used yet) |
+| `vane-came-away` | s01m36 | brought Vane away from Miss Aldridge (not used yet) |
+| `vane-signed` | s01m36 | Vane signed on her sleeve (not used yet) |
+| `secret-a` | s01m36 | chose: Tell Iona (not used yet) |
+| `secret-b` | s01m36 | chose: Carry it for him |
+| `iona-told` | s01m36 | Iona knows that Miss Aldridge spoke |
+| `stile-courier` | s01m37 | won the race that woke Jem (not used yet) |
+| `stile-jem` | s01m37 | Jem won the race that woke him (not used yet) |
+| `lamps-eighteen` | s01m38 | all eighteen lamps are lit |
+| `wray-in-window` | s01m38 | Wray's lamp stands by the radio (not used yet) |
+| `gate-clear` | s01m39 | in at the gate with Roz (not used yet) |
+| `gate-pliers` | s01m39 | one of the drifted has the good pliers (not used yet) |
+| `oil-first-time` | s01m39 | brought the oil up (not used yet) |
+| `oil-by-window` | s01m39 | passed the oil in at the window (not used yet) |
+| `cable-clean` | s01m40 | laid the cable (not used yet) |
+| `cable-held-up` | s01m40 | one of the drifted held up the cable (not used yet) |
+| `resolute-warm` | s01m40 | met the ship with blankets (not used yet) |
+| `tull-shared` | s01m40 | Tull shared her blanket (not used yet) |
 | `goat-respect` | side01 | outran the goat |
 | `goat-pocket` | side01 | the goat ate a pocket (not used yet) |
 | `shoes-all` | side02 | all the right shoes came home (not used yet) |
@@ -282,6 +328,6 @@ The list is kept in the order of the missions. Add yours when you add one.
 | `chair-whole` | side05 | Crane's second chair has its cushion (not used yet) |
 | `chair-no-cushion` | side05 | the cushion blew away |
 | `kettle-on-post` | side06 | Moira Kell's kettle stands on a gatepost, where she can touch it (not used yet) |
-| `piano-peace` | side07 | Dilys and Idris are speaking again (not used yet) |
+| `piano-peace` | side07 | Dilys and Idris are speaking again |
 | `bell-delivered` | side08 | Tull has her bell back (not used yet) |
 | `bell-tull-rescue` | side08 | Tull talked them into letting go (not used yet) |

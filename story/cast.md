@@ -104,6 +104,18 @@ voice woman, 80, Irish, slow and tender
 sound Cracked, close, a fire somewhere near. Tells a story to one child, with all the time in the world.
 about Somebody's grandmother, recorded in her kitchen for the archive. The label has come off.
 
+## thwaite: Jem's Mother
+role A voice on an answering machine
+voice woman, 44, northern English, brisk and funny
+sound Recorded in a noisy hall on a cheap machine, a little too close. Talks while doing something else. Shouts over her shoulder without moving the telephone.
+about Four sons and one bathroom. She recorded the greeting in one go, because somebody needed the stairs.
+
+## aldridge: Miss Aldridge
+role Private secretary to the Commissioner, for sixteen years
+voice woman, 61, RP English, crisp and dry
+sound Light, narrow, exact, each word filed where it belongs. At first very faint, as if from another room. Later with an edge on it.
+about Joan Aldridge typed the order on the Night of the Boats and then went out in the rain without an umbrella. She has walked ever since. She was never once asked what she thought.
+
 ## lowrie: Lowrie Hale
 role Somebody at Quern
 voice boy, 16, Scottish, hoarse and hesitant
