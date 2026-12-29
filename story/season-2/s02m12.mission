@@ -17,7 +17,7 @@ scene start
   BEE: Courier, we've got the hat today. One in every ten, that was the deal. It's "Captain Toast". I put him in. Everybody laughed, and then the doctor asked who'd known him, and nobody put their hand up. So nobody's laughing now.
   sfx radio-off
 
-scene 14%
+scene 12%
   sfx footsteps
   BEE: I did research. I looked in his hat, in December, when he was on the stairs. There's a label. It says "Skellow Motors, Driver Four". So he isn't a captain. He drove the bus.
   BEE: I went to ask Idris. He said there was a man on the early bus who was very quiet. He'd open the doors, and he'd wait for you if you were running. That's all. There's no wife, and there's no children. There's nobody who's cross with him, or anything.
@@ -25,7 +25,7 @@ scene 14%
   BEE: His name was Stanley Moss. I like Captain Toast better. I'm going to ask him which.
   sfx radio-off
 
-scene 28%
+scene 24%
   sfx radio-on
   LOWRIE (radio): Bee? I looked. All the way. Through. He's not. On anything. There's a tape. Of the bus station. You can hear. His doors.
   BEE: What do they sound like?
@@ -36,7 +36,7 @@ scene 28%
   PILLAI: I have had two ideas in my life that were not stupid, and I was embarrassed by them both.
   sfx radio-off
 
-scene 41%
+scene 35%
   sfx drift-far
   BEE: That's them. They come round by the man being told off, and along the wall. I've done this every morning since last June. Even when I was in trouble. I hang out of the net loft, and I say it.
   BEE: We've got to be in front of them. We've got to be at the corner, before he is, or it isn't like it normally is. We're a bit late. You talk too much. I mean, I do.
@@ -55,7 +55,7 @@ scene 41%
   end
   sfx radio-off
 
-scene 54%
+scene 49%
   sfx static
   pause 2
   BEE (whisper): That's the turn. That's him. Don't look at him as if it was a special day.
@@ -69,7 +69,7 @@ scene 54%
   BEE (whisper): He's stopped. Courier. He's taken his hat off.
   sfx radio-off
 
-scene 62%
+scene 58%
   sfx heartbeat
   BEE: He says... wait. I can't hear. Say it again?
   pause 2
@@ -85,7 +85,7 @@ scene 62%
   BEE: I'm not crying. I'm only wet. It's started.
   sfx radio-off
 
-scene 76%
+scene 74%
   sfx rain
   sfx footsteps
   BEE: He's walking with us. He walks on the outside, by the road. I asked him which name he'd like, and he had a think, and he said he'd never been promoted before, so he'd keep it.

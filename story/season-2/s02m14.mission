@@ -18,7 +18,7 @@ scene start
   DILYS: There's a megaphone in the boat shed. I've seen it. Don't anybody say anything. Get your boots on, courier, I'm bringing the bicycle.
   sfx radio-off
 
-scene 14%
+scene 12%
   sfx footsteps
   DILYS: I said I'd never do it. I said it in front of everybody. I said it in a hat.
   pause 1.5
@@ -27,7 +27,7 @@ scene 14%
   DILYS: You go on in front, at whatever you can keep up. I'm seventy-two, I'm on a doctor's bicycle, and I can taste it from here.
   sfx radio-off
 
-scene 28%
+scene 23%
   sfx radio-on
   TAM: I've got you both from the Candle hill. I came round by the back. It's over the ridge, and it's in the allotments. It'll be at the almshouses in a quarter of an hour. There's a wind getting up under it.
   TAM: They're in the square. They've gone in, like they always do. They're stood there in rows, and the ash is coming down on them, and there's not one of them so much as coughing.
@@ -36,7 +36,7 @@ scene 28%
   TAM: The river. Only the river. Down Fish Street, on to the quay, and along by the water.
   sfx radio-off
 
-scene 40%
+scene 33%
   sfx static
   DILYS (shout): Good afternoon! Good afternoon, everybody! May I have your attention, please!
   pause 2
@@ -63,7 +63,7 @@ scene 40%
   end
   sfx radio-off
 
-scene 56%
+scene 51%
   sfx waves
   DILYS: Three hundred and ninety... I can't count. Tam, you count. I've no voice left.
   TAM: That's all of them, I'd say. It's burned itself out, down at the almshouses. It's stopped at the herring.
@@ -75,7 +75,7 @@ scene 56%
   TAM: The West Gate. There's a man stood there. He's holding it open.
   sfx radio-off
 
-scene 69%
+scene 65%
   sfx footsteps
   DILYS: I said it. When we came in. I'd forgotten. There was a big iron gate, and it kept on swinging to, and I said to the first one that I saw, "Would you hold that, please."
   pause 3
@@ -88,7 +88,7 @@ scene 69%
   DILYS: I never said he could stop.
   sfx radio-off
 
-scene 82%
+scene 80%
   sfx radio-on
   PILLAI: I have him on the table in the ferry hall. It is both of the palms. It is clean, and he will keep his fingers. He does not seem to feel it. I would give a great deal, today, for him to complain.
   pause 1.5

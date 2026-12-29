@@ -40,22 +40,19 @@ scene 27%
 
 scene 41%
   sfx radio-on
-  LOWRIE (radio): Courier. There's. A thing. The wind's got up. There's a sheet. Of the roof. Going bang. And there's. A company. Asleep. In the yard.
-  sfx crash
-  sfx drift-near
-  RAO: Oh, my goodness. That's forty. That's forty-three. They're between you and the door. Come round by my fence! I've mended it! There's a gate in it now, it's got a very good latch! At the double, please! Well, at the one and a quarter!
-  chase mended-fence 50
-  win
-    RAO: Click! Did you hear that latch? That's brass. I'm so pleased with that latch.
-    set latch
-  lose
-    RAO: They've got you against my fence! It'll hold, it'll hold, I put the posts in myself! Lowrie, what do I do?
-    LOWRIE (radio): Tell them. A story.
-    RAO: I don't know any! I know the tonnage of... very well. Once upon a time there was a warehouse...
-    pause 2
-    RAO: They've gone to sleep. I'm not sure how I feel about that.
-    set warehouse-story
-  end
+  LOWRIE (radio): Courier. There's. A company. Asleep. In the yard. Come round. By the fence. Go soft.
+  RAO (whisper): My fence! I've mended it. There's a gate in it now, and it's got a very good latch. Try it. Try it slowly.
+  sfx gate
+  RAO (whisper): Did you hear that? No! You didn't! That's brass. I'm so pleased with that latch.
+  pause 2
+  RAO (whisper): There are forty-three of them. One of them's got his eyes open. He's looking at me. Lowrie, what do I do?
+  LOWRIE (whisper): Tell him. A story.
+  RAO (whisper): I don't know any! I know the tonnage of... very well. Once upon a time, there was a warehouse. And it was very big, and it was very dry. And everything that was in it had a place.
+  pause 3
+  RAO (whisper): And nobody ever came to collect any of it.
+  pause 3
+  RAO (whisper): He's gone back to sleep. I'm not sure how I feel about that.
+  set warehouse-story
   sfx radio-off
 
 scene 56%

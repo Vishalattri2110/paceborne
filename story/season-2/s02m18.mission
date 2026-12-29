@@ -18,7 +18,7 @@ scene start
   DILYS: Put your best foot forward, then, the pair of you. If I stop, I'll read it again.
   sfx radio-off
 
-scene 13%
+scene 15%
   sfx footsteps
   DILYS: "Dear Mrs Parry. I hope you are keeping well." He's got a nice hand. "I write to ask if you would consider making one new recording, of about forty words." About! He'll have counted them. "I enclose a plan of the beds."
   pause 1.5
@@ -30,7 +30,7 @@ scene 13%
   DILYS: I know it isn't, Id. That's what's the matter with it.
   sfx radio-off
 
-scene 27%
+scene 32%
   sfx gulls
   IDRIS: I'd have thought you'd be glad. You'd be mending it.
   DILYS: Would I?
@@ -40,7 +40,7 @@ scene 27%
   DILYS: I went up to see that man. With the hands. He doesn't say anything. I said, "I'm so sorry, my love." And he put them out in front of him, in their bandages, in case I'd got something that I wanted held.
   sfx radio-off
 
-scene 41%
+scene 48%
   sfx drift-far
   DILYS (whisper): Here's some. We'll stand in by the wall.
   pause 3
@@ -65,7 +65,7 @@ scene 41%
   end
   sfx radio-off
 
-scene 57%
+scene 62%
   sfx rain
   IDRIS: It's coming on to rain. We could go under the tree.
   DILYS: I'd rather get wet.
@@ -77,7 +77,7 @@ scene 57%
   DILYS: I never once got as far as finding out what he'd have done.
   sfx radio-off
 
-scene 71%
+scene 74%
   sfx footsteps
   DILYS: I'll tell you what I think, and you can say if it's selfish. They could be warm. They could be fed. And they'd be lying there, with their eyes shut, as I'd said to, for the rest of their lives. And they'd be so easy to look after. Nobody would ever stand at a wall for forty nights to get one of them back.
   pause 2
@@ -90,7 +90,7 @@ scene 71%
   IDRIS: I couldn't do it. I couldn't say no to that. I'd have gone upstairs.
   sfx radio-off
 
-scene 85%
+scene 87%
   DILYS: Courier. You've not clicked once. I'll not ask you what you think. I'd like you to do one thing for me, as my hands are shaking. I've written him an answer. It's in the other pocket. It says no, thank you.
   DILYS: You could take it on to the post, now, at a run, before I've thought better of it. Or you could walk home with us, and I'll sleep on it, and I'll very likely send it in the morning.
   choice dilys-no 25 "Run with it now" "Let her sleep on it"

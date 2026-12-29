@@ -17,7 +17,7 @@ scene start
   MOIRA: Then you'll do grand. Off you go, and warm up, and somebody take that pie off her.
   sfx radio-off
 
-scene 14%
+scene 16%
   sfx footsteps
   NUALA: Do you want to know what I'm afraid of? You'll think I'm cracked. I'm afraid of his face. When he sees me, and I'm old.
   pause 1.5
@@ -26,7 +26,7 @@ scene 14%
   NUALA: And I'm afraid that he'll ask me what I did, when they told me. That he'd gone. I went and got the bread out. It was burning. I took it out, and I cut the black bits off it. I've never been able to get past that.
   sfx radio-off
 
-scene 28%
+scene 32%
   sfx drift-far
   sfx radio-on
   MOIRA: It's coming up to the turn. That's you in the right place, by the long rocks. He's used to it there.
@@ -41,7 +41,7 @@ scene 28%
   NUALA (whisper): He's turned his face away.
   sfx radio-off
 
-scene 40%
+scene 45%
   sfx radio-on
   MOIRA: Try him again. Something small.
   NUALA: I'm trying! It's all small! Cathal, pet, look, I've got the coat brushed, it was always a good coat, and you'd leave it lying, and I'd say, who's going to pick that up...
@@ -50,7 +50,6 @@ scene 40%
   pause 3
   MOIRA: Nuala. Stop a minute.
   NUALA: I can't stop! There's only the four minutes!
-  sfx gulls
   sfx drift-near
   MOIRA: You were loud, love. You were loud, and you've set off the ones at the back. Courier, get in between, and take them off along the tide line, before they're all on top of the pair of them! Good and lively, and hold it!
   chase tide-line 45
@@ -63,7 +62,7 @@ scene 40%
   end
   sfx radio-off
 
-scene 53%
+scene 57%
   sfx radio-on
   NUALA (sad): He won't look at me. He knows that it's me. He knows rightly. And he won't look at me.
   pause 3
@@ -81,7 +80,7 @@ scene 53%
   IONA: Harrow to courier. It's twenty-one fifty-two. It's a nice clear night. You never said, what do you do with it? The rind?
   sfx radio-off
 
-scene 63%
+scene 66%
   pause 4
   CATHAL (whisper): I eat it.
   pause 4
@@ -96,7 +95,7 @@ scene 63%
   CATHAL: Mam? What're you doing out here in your slippers?
   sfx radio-off
 
-scene 76%
+scene 78%
   sfx footsteps
   sfx radio-on
   MOIRA: That's it holding. He's walking up with you, on his own steam? Keep him clear of the horn by the gate. Talk to him, Nuala.

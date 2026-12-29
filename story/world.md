@@ -361,7 +361,6 @@ The list is kept in the order of the missions. Add yours when you add one.
 | `grace-in-step` | s02m15 | Grace was walking in step when Tobi opened his hand (not used yet) |
 | `hands-drawn-off` | s02m16 | drew them away from Grace (not used yet) |
 | `hands-held` | s02m16 | was held while Grace went along the row (not used yet) |
-| `latch` | s02m17 | Rao's latch held (not used yet) |
 | `warehouse-story` | s02m17 | Rao told them a story about a warehouse (not used yet) |
 | `dilys-over` | s02m18 | Idris gave away his jacket (not used yet) |
 | `dilys-asked` | s02m18 | Dilys asked them to let her brother go (not used yet) |
@@ -387,8 +386,6 @@ The list is kept in the order of the missions. Add yours when you add one.
 | `regatta-trifle` | s02m25 | the Tennessee finished in the tea tent (not used yet) |
 | `kite-up` | s02m26 | kept the kite in the air (not used yet) |
 | `bee-kite` | s02m26 | Bee was the kite (not used yet) |
-| `page-six-saved` | s02m27 | page six came back from the gull (not used yet) |
-| `page-six-filed` | s02m27 | one of the drifted has filed page six (not used yet) |
 | `tam-signs-a` | s02m27 | chose: Fetch the pen (not used yet) |
 | `tam-signs-b` | s02m27 | chose: Give him time (not used yet) |
 | `dennis-reversed` | s02m28 | reversed Dennis out of the gateway (not used yet) |
@@ -405,8 +402,8 @@ The list is kept in the order of the missions. Add yours when you add one.
 | `pritchard-socks` | s02m33 | Pritchard came out in his socks (not used yet) |
 | `slip-geese` | s02m34 | drove forty up the slip (not used yet) |
 | `miss-finch` | s02m34 | Miss Finch let go when Hester said so (not used yet) |
-| `hut-cleared` | s02m35 | left Jem his three brothers (not used yet) |
-| `hut-split` | s02m35 | was held while Jem spoke to his brothers (not used yet) |
+| `dean-beaten` | s02m35 | beat Dean twice round the hut (not used yet) |
+| `dean-got-a-sock` | s02m35 | Dean caught Jem and took a sock back (not used yet) |
 | `roof-caught` | s02m36 | brought back the south corner (not used yet) |
 | `roof-ballast` | s02m36 | they held the roof down (not used yet) |
 | `line-held` | s02m37 | they stopped at the yellow line (not used yet) |

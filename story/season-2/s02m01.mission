@@ -22,7 +22,7 @@ scene start
   LOWRIE (radio): There's. A hole. In the tape. The size of. A pea.
   sfx radio-off
 
-scene 13%
+scene 11%
   sfx radio-on
   ROZ: Hey, courier. It's Roz. That thing on your belt with the needle, that's a meter. I want you to do a walk for me, all the way up from Quern, and stop at a pole every so often, and clip on. The needle tells me how loud she is by the time she gets that far.
   ROZ: So we know the tape's wearing. What I don't know is who runs out first. Clip on to that one. Is the needle up in the green?
@@ -31,7 +31,7 @@ scene 13%
   give copper 1
   sfx radio-off
 
-scene 27%
+scene 22%
   sfx wind
   sfx radio-on
   IONA: Courier, it's your landlady. You've been away nine days, and Nuala's given your egg to Jem. I thought I'd better say so before he does.
@@ -40,7 +40,7 @@ scene 27%
   IONA: And then the wire was mended, and it was morning, and they said thank you to nobody, and got up, and went out.
   sfx radio-off
 
-scene 40%
+scene 33%
   sfx drift-far
   sfx radio-on
   LOWRIE (radio): Courier. There's a. Lane. With walls. You'll be. Behind them. I've got. My hand on. The reel. The hole's. Coming round.
@@ -62,7 +62,7 @@ scene 40%
   end
   sfx radio-off
 
-scene 55%
+scene 50%
   sfx radio-on
   ROZ: Next one's by the Pell Rock turn. Clip her on. Is that still in the green?
   sfx static
@@ -74,7 +74,7 @@ scene 55%
   ROZ: You remember, on the nineteenth, he said one more winter? He's sixteen, he was being nice. I've had that reel in my hands. It's brown on the one side, like it ought to be, and on the other, you could read the paper through it.
   sfx radio-off
 
-scene 69%
+scene 65%
   sfx radio-on
   DILYS: Courier, are you anywhere near a pole, lovely? I'm told that you've a gadget.
   DILYS: What do I sound like, up at this end?
@@ -90,7 +90,7 @@ scene 69%
   DILYS: Well. I've had reviews like that before.
   sfx radio-off
 
-scene 84%
+scene 82%
   sfx radio-on
   ROZ: So here's how it goes. It's a long wire, and she gets quieter all the way along it. The folks near Quern'll hear her till the tape drops off the spool. The folks up by Crane'll lose her first. They'll stop at Cold Ness, and then at Saint Ebb's, and then here. From the top down.
   IONA: When?

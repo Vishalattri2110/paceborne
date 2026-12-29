@@ -43,22 +43,14 @@ scene 41%
   CRANE (radio): I'll sign it. It's coal. Will you hold it up to the camera, up there on the... no, that's the rain gauge. I'll do you a thumb. Send it up in the post, I'll put a thumb on it. Tell them I said that it's fine.
   pause 1.5
   CRANE (radio): It isn't fine, is it? I've got a lot better at telling.
-  sfx gulls
-  RAO: Oh, look out, my friend! Your page! Page six! It's that gull!
-  ALDRIDGE: Which gull?
-  RAO: He's got the pension clause! It's his nest, he's lining his nest with it! They're all asleep, below there, on the grass, he's going to drop it right in the middle of the...
-  sfx drift-near
-  ALDRIDGE: For heaven's sake! That's my only copy! Get it back, courier, and don't dawdle! At once, and faster than that!
-  chase page-six 45
-  win
-    RAO: Page six! A little chewed! The goat's safe!
-    set page-six-saved
-  lose
-    RAO: They're holding on to you, and that lady has page six. She's reading it. No, no. She's put it in her sleeve.
-    pause 2
-    ALDRIDGE: She's in the profession. I can tell by the fold. Let her keep it, I know it by heart.
-    set page-six-filed
-  end
+  RAO: Mr Crane, have you been well?
+  CRANE (radio): Do you want it for the form?
+  RAO: No. I was only asking.
+  pause 2
+  CRANE (radio): Oh. I don't get that very often. I've a bit of a knee.
+  pause 2
+  ALDRIDGE: Mister Rao, there isn't a clause for his knee.
+  RAO: There's room at the bottom of page six.
   sfx radio-off
 
 scene 57%

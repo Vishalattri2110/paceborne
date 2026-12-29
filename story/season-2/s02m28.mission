@@ -16,7 +16,7 @@ scene start
   FEMI (radio): He's in with the machine. He was up all night, he's been writing out cards. There's one for each of them. "Tall man, no onions." I've told him you're on the road. He looked at the door. That's more than I've had since Wednesday.
   sfx radio-off
 
-scene 13%
+scene 15%
   sfx waves
   sfx radio-on
   FEMI (radio): I've been thinking what one says. I was here for thirteen months. It's the longest that I have lived anywhere, without somebody getting married.
@@ -26,7 +26,7 @@ scene 13%
   FEMI (radio): I asked him to come home with me. I had a speech. He listened to it all. And he wrote it on the pad. "Who'd hear the end?"
   sfx radio-off
 
-scene 27%
+scene 32%
   sfx engine
   sfx radio-on
   TULL: Morning, courier. We've stopped at the Cross. I've got Dennis here, he's in charge of the unloading. He's a corporal now.
@@ -35,7 +35,7 @@ scene 27%
   TULL: I don't know why I feel like this. We're bringing coal. I've got a form for it that says "Gift."
   sfx radio-off
 
-scene 39%
+scene 46%
   sfx drift-far
   sfx radio-on
   FEMI (radio): Here they come, along the rope. It's all very correct. That young man, with the ears, has got a scaffold pole that's twice as long as he is. He's coming round the corner with it. He hasn't seen that there's a window.
@@ -56,7 +56,7 @@ scene 39%
   end
   sfx radio-off
 
-scene 54%
+scene 59%
   sfx door
   FEMI: Come in, colleague. Sit on the wedding marches, for old times' sake.
   pause 2
@@ -80,7 +80,7 @@ scene 54%
   FEMI: He wants me to have to bring it back.
   sfx radio-off
 
-scene 68%
+scene 72%
   sfx footsteps
   RAO: Mister Okoro. Courier. I won't come any further in, until you've gone. I know what it is, when somebody comes in with a tape measure.
   pause 1.5
@@ -93,7 +93,7 @@ scene 68%
   RAO: Thank you. That's what it was.
   sfx radio-off
 
-scene 81%
+scene 83%
   sfx wind
   FEMI: Don't let's look round, till we're at the shelter. Keep a good step. I'm carrying a teapot, and I'm not going to be able to wipe my face.
   pause 3

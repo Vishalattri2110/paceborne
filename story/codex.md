@@ -562,7 +562,7 @@ ORDER NO. 9, continued.
 
 *Under this somebody has drawn a small wedge of cheese, and somebody else has drawn a box round it, and written: LEAVE THE REST OF THE PAGE. THERE IS MORE.*
 
-## eleven-dinners: Bill of Fare
+## nine-dinners: Bill of Fare
 *For one*
 
 Pie. The other pie. Stew (barley). Stew (no barley). Fish. Egg, boiled. Egg, not boiled. Bread and butter pudding. The thing with the cabbage. Toast. Toast, cut into soldiers, "in case".

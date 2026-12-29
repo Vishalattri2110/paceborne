@@ -54,18 +54,8 @@ scene 40%
   end
   pause 2
   JEM (whisper): I'm going to go round to the front. I've got to do it so as I'm there. The doctor says. I've got to be standing behind it.
-  sfx crash
-  JEM: That's the hut door! That's the wind!
-  sfx drift-near
-  JEM: They're all up! There's thirty, I can't talk to thirty! Take the rest of them round the hut, will you? You're good at it! I need a bit of room! Go like you did for that stile, and better!
-  chase shooting-hut 50
-  win
-    JEM: That's them round the back! You've left me my three! You're a star, you are, I'm putting that in!
-    set hut-cleared
-  lose
-    JEM: You're stuck, aren't you. It's all right. Hang on to them. You have that lot, and I'll have this lot. It's what our Dean'd call a fair split.
-    set hut-split
-  end
+  pause 1.5
+  JEM (whisper): You stop with the rest of them, will you? You needn't do owt. Just stand there, and be somebody. I don't want them to feel left out.
   sfx radio-off
 
 scene 55%
@@ -93,6 +83,16 @@ scene 65%
   JEM: He says, "You've got my socks on."
   pause 2
   JEM: I have! I have, I've got your socks on, they were folded! Come on, then! Come and have them off me!
+  sfx footsteps
+  JEM: He's coming! Oh, heck, he's coming! He's not run in three years, and he's after me for a pair of socks! New one, get in front, he'll have yours an' all! Twice round the hut, and quicker than you came up that hill!
+  chase dean-socks 45
+  win
+    JEM: You beat him! You beat our Dean! He's got to sit down! I never beat him in my life! He says, who the heck's that?
+    set dean-beaten
+  lose
+    JEM: He's got me! He's sat on me! He's got one off! Get off, you big lump! New one, help! It's no good looking at me like that! Get off, I can't breathe for laughing!
+    set dean-got-a-sock
+  end
   pause 3
   JEM: Lee? Craig?
   pause 4

@@ -17,7 +17,7 @@ scene start
   ALDRIDGE: Courier, you're to run on in front, and knock. By the time that we've got there, they'll have finished being surprised. It saves four minutes a house. Off you go! Lightly, to begin with!
   sfx radio-off
 
-scene 13%
+scene 15%
   sfx door
   VANE: Good morning. My name's Conrad Vane. I dare say that you... yes. Yes, that's me. I do beg your pardon.
   pause 2
@@ -28,7 +28,7 @@ scene 13%
   ALDRIDGE: One. Good. I'll put him down for one. Next!
   sfx radio-off
 
-scene 26%
+scene 31%
   sfx radio-on
   IONA: How's it going? I've got you on the Skellow road. It's reached Saint Ebb's, now. Hester's had two stops this morning, and one of them was a whole minute. They've got the cloister full, they've got them in the chapel.
   ALDRIDGE: Forty-one houses. A hundred and three places. Put this down, please. The cobbler, two, if they don't mind the smell. The Misses Tarn, six, they've a ballroom, nobody knew. A Mister Stokes, who's in a caravan.
@@ -41,11 +41,11 @@ scene 26%
   end
   sfx radio-off
 
-scene 39%
+scene 46%
   sfx wind
   VANE: There's a farm, up at the top there. Pritchard's. He's got the biggest barn on the hill, and his gate's chained. He's put up a notice. "No Room."
   ALDRIDGE: He's got forty cows. I can hear them.
-  sfx crash
+  sfx gate
   VANE: That's a gate. That's somebody pushing on that gate. It's... Joan, it's a whole company. They've stopped, out there in his lane. They're trying to get out of the wind.
   sfx drift-near
   ALDRIDGE: They've woken. They'll go through that wall! Courier, get round by the field, and get to that farmer before they do, and tell him! Knock! Go on, as hard as you've gone all morning, and then harder!
@@ -63,7 +63,7 @@ scene 39%
   end
   sfx radio-off
 
-scene 54%
+scene 59%
   VANE: Mister Pritchard? I'm not going to explain. I only want to ask, how many?
   pause 3
   VANE: He says that he can't. He says that his wife's in there. No. He says that his wife is out there. She's in that lane. She goes by, every day, and he can't look.
@@ -77,7 +77,7 @@ scene 54%
   ALDRIDGE: Mister Vane, he's taken the chain off.
   sfx radio-off
 
-scene 68%
+scene 72%
   sfx footsteps
   VANE: Sixty-five. He's moved the cows.
   pause 2
@@ -87,7 +87,7 @@ scene 68%
   VANE: Have I? Leave it, would you?
   sfx radio-off
 
-scene 82%
+scene 84%
   sfx door
   VANE: This one's the last. It's a very small house. There's a light on.
   pause 2

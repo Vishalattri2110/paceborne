@@ -16,14 +16,14 @@ scene start
   TAM: We'll walk round by the bank as far as we can. Then I'll row you over. You'll go up, and I'll stay in the boat, and be sarcastic.
   sfx radio-off
 
-scene 14%
+scene 16%
   sfx footsteps
   TAM: I was in that choir, did you know that? For the one winter. I was asked to stand at the back, and then I was asked to stand outside.
   pause 1.5
   TAM: She was at the end of the row. Thin woman, with a face like a shut door. And you'd have your eyes on your book, and you'd hear it, just under everybody else. "Good King Wenceslas went mad, on a plate of eel pie." And she'd be looking straight ahead of her. The vicar thought it was the boys.
   sfx radio-off
 
-scene 27%
+scene 30%
   sfx waves
   sfx door
   TAM: There's a window there, under the clock. In you go, feet first. I'll hold her steady.
@@ -37,7 +37,7 @@ scene 27%
   TAM: That was more than your shoulder.
   sfx radio-off
 
-scene 41%
+scene 46%
   sfx radio-on
   NUALA: Is it all tapes? Has he the years on them? He would. He was a very tidy man, he alphabetised the flowers.
   NUALA: I'd say take the last one. She got worse, as she went on. Is it there? The last Christmas?
@@ -60,7 +60,7 @@ scene 41%
   end
   sfx radio-off
 
-scene 56%
+scene 60%
   sfx radio-on
   NUALA: Have you got your breath? Put it in the machine. Go on. I want to be sure that it's her, before the doctor gets her hopes up. She's been ironing.
   sfx static
@@ -74,7 +74,7 @@ scene 56%
   NUALA (laughing): That's her! Oh, that's her! I'd forgotten that one!
   sfx radio-off
 
-scene 71%
+scene 73%
   sfx footsteps
   TAM: I'll walk the last part with you. The boat'll keep.
   pause 1.5

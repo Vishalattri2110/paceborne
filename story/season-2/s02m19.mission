@@ -64,9 +64,8 @@ scene 38%
 scene 50%
   sfx radio-on
   IONA: Courier, I need you at Dunmarrin. If there's a door, I want to know what's behind it. I don't know what I think. I'm not thinking yet. There's a stretch there by the harbour wall that's all...
-  sfx crash
   sfx drift-near
-  TAM: That's the rear of them! They've not all gone in! There's stragglers, all down the harbour road, and somebody's dropped a shutter!
+  TAM: That's the rear of them! They've not all gone in! There's stragglers, all down the harbour road, and they've picked up their feet! They can smell the soup!
   IONA: They're between you and the light! Come up on the inside, by the wall, and don't slack! It's a door, so it's got to shut some time! Quicker than you came down!
   chase harbour-road 60
   win

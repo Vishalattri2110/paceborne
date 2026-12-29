@@ -21,7 +21,7 @@ scene start
   DILYS: Off we go, courier. At whatever you like. We've got till Thursday.
   sfx radio-off
 
-scene 13%
+scene 15%
   sfx wind
   IDRIS: How many of them are still going? Do you know?
   DILYS: It's got as far down as the Widow. Everything above that's stopped. There's just Sorrel, and Pell Rock, and the ones round Quern. Roz said you can see it on the needle. It comes down a bit more every night. It's like the lights going off in a house.
@@ -30,7 +30,7 @@ scene 13%
   DILYS: I'd rather have been a bus driver. I'd have liked to say, "Hold tight," and then make it true.
   sfx radio-off
 
-scene 27%
+scene 32%
   sfx door
   DILYS: Here we are. North Slip. They've taken the roof off it. It's for the barn. I told them they could. Look at it. You can see the sky.
   pause 2
@@ -42,7 +42,7 @@ scene 27%
   DILYS: It's very hard not to, isn't it? You feel that something'd go off.
   sfx radio-off
 
-scene 40%
+scene 47%
   sfx radio-on
   ROZ: Dilys? Is that you in the terminal? Listen, that panel's still got a battery on it. Don't press number four.
   DILYS: I wasn't going to. I was going to press number one.
@@ -66,7 +66,7 @@ scene 40%
   end
   sfx radio-off
 
-scene 54%
+scene 59%
   sfx footsteps
   DILYS: Can I ask you both something? If there was somebody who'd do exactly what you told them. One thing. And it'd be the very last thing that anyone'd ever tell them. What'd you say?
   pause 2
@@ -81,7 +81,7 @@ scene 54%
   DILYS: I've got a drawer full of them. I've been at it since last November. "This is Dilys. You can stop now." And I think, stop what? Standing up? Breathing? They'd do it, you see. They'd do it so nicely.
   sfx radio-off
 
-scene 68%
+scene 72%
   sfx waves
   sfx radio-on
   LOWRIE (radio): Hello. It's. Quern. Is there. A lady. Coming?
@@ -99,7 +99,7 @@ scene 68%
   DILYS: Thank you. I'll mind the step.
   sfx radio-off
 
-scene 82%
+scene 84%
   sfx wind
   IDRIS: Are you going to forgive him?
   DILYS: I did that months ago. I'm just not talking to him.

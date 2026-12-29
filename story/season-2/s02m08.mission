@@ -16,7 +16,7 @@ scene start
   RAO: It's three hundred blankets, Miss Reeve! Grey, wool, one hundred and forty by two hundred. They were in shed nine. They have been in shed nine for two years, in alphabetical order. I asked what they were for, and I was told that they were the reserve. I said, my friends, what do you think it is outside?
   sfx radio-off
 
-scene 14%
+scene 12%
   RAO: May I ask you things? You can click. I like it, it's very efficient, I wish that my staff had it. How many are you now, at Harrow? More than ninety?
   sfx static
   RAO: And stoves? Four?
@@ -29,7 +29,7 @@ scene 14%
   RAO: I had the Commissioner's desk cleared. It was very sad. There was one sheet of paper, and he had taken that with him, and burnt it. So I had a completely empty desk. I thought, Anand, that's a gift.
   sfx radio-off
 
-scene 28%
+scene 24%
   sfx radio-on
   IONA: Mister Rao. What do you want for them?
   RAO: Nothing!
@@ -41,30 +41,30 @@ scene 28%
   IONA: I know you do. That's how I know he's good.
   sfx radio-off
 
-scene 42%
+scene 36%
   sfx drift-far
   RAO: Are those some of them, on the road there? We can go by quietly. I have the wheels greased. One hundred and ten, I'd say. One hundred and twelve.
   pause 2
   RAO (whisper): That one has only a shirt on. Do you see? Would they mind, if I... it's a blanket. It'll go round him, and there's a pin.
   pause 2
   RAO (whisper): There. And her. And that gentleman. It's quite simple, isn't it? You wouldn't need to know their names.
-  sfx crash
-  RAO: Oh! That's the tail board!
+  sfx gate
+  RAO: Oh. I let go of the brake. I needed both hands for the pin, and I let go of the brake. There she goes! She's going down the hill by herself! And they're turning to look at her!
   sfx drift-near
-  RAO: That was my fault, I should have tied it twice! What does one do? You run, I've read that you run! I'll take the front, and you push, we are not leaving the blankets! More power, my friend! More than that!
+  RAO: Three hundred blankets! After her, my friend! She's not fast yet, but she's thinking about it! More power than you've been giving me! I'll come behind, and shout!
   chase blankets 55
   win
-    RAO: Marvellous! Marvellous! Two hundred and ninety-one! We lost only the three that I gave away, and the six on the hedge!
+    RAO: You have her! You've got the rope! Marvellous! Two hundred and ninety-one! We've lost only the three that I gave away, and the six on the hedge!
     set blankets-kept
   lose
-    RAO: They are holding on to the cart! They aren't after us at all, look, they've got the blankets! They're pulling them round themselves!
+    RAO: She's stopped! They've stopped her! They were all in the road, and she just rolled in among them, like a cow! And look, they've got the blankets! They're pulling them round themselves!
     pause 2
     RAO: Let them, let them! That's what it's for! Forty, forty-one... I have never had a delivery go so well.
     set blankets-taken
   end
   sfx radio-off
 
-scene 58%
+scene 54%
   sfx footsteps
   RAO: You're very quiet. I mean, inside it. I think that you were surprised. I put a blanket on a man, and I didn't ask who he was.
   pause 1.5
@@ -73,7 +73,7 @@ scene 58%
   RAO: One can save people one at a time. It's very moving. Or one can buy a roof.
   sfx radio-off
 
-scene 73%
+scene 70%
   sfx radio-on
   HESTER (radio): Superintendent, I've been listening. I have a question. The man in the shirt. Did you look at his coat?
   RAO: He had no coat, Judge.

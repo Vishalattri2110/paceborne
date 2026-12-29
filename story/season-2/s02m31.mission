@@ -16,7 +16,7 @@ scene start
   MOIRA: There's nine of the Low Harrow choir still out there, in the one company. They go by the church every night. They stood next to each other, for thirty years. So we don't call one. We call the lot. We'll go down there and we'll do the carols, and we'll leave holes in it. And we'll see who can't stand a hole.
   sfx radio-off
 
-scene 14%
+scene 16%
   sfx footsteps
   NUALA: How's she going to lead it? She can't hear it. She told me it's like listening to people pass plates.
   pause 1.5
@@ -25,7 +25,7 @@ scene 14%
   NUALA: I asked her does she miss it. She said, "Do you miss your appendix?"
   sfx radio-off
 
-scene 28%
+scene 32%
   sfx waves
   sfx radio-on
   MOIRA: That's the church. Come round to the bank, all of you. Courier, you've the lamp. Hold it up here by my face, I want them to be able to see the beat.
@@ -34,7 +34,7 @@ scene 28%
   MOIRA: I'll know. I'll see it in your ears.
   sfx radio-off
 
-scene 41%
+scene 47%
   sfx drift-far
   sfx static
   pause 2
@@ -64,7 +64,7 @@ scene 41%
   end
   sfx radio-off
 
-scene 57%
+scene 61%
   sfx radio-on
   NUALA: One of them's crying. It's the vicar. He's got no book, he's looking for his book.
   MOIRA: Give him mine. No. No, don't. Listen. I mean, somebody listen for me. Are they together?
@@ -81,7 +81,7 @@ scene 57%
   NUALA: He says, "Mrs Kell. Was that you?"
   sfx radio-off
 
-scene 71%
+scene 74%
   sfx radio-on
   MOIRA: "It was always you," he says! Twenty years, he thought that it was the boys! He's kept them in at Easter for it!
   NUALA: That's the four of them! There's Teague, there's the vicar, there's Mrs Ivey, and that one's... who are you, love? He says he's not in the choir. He says he only came in about the damp.
@@ -92,7 +92,7 @@ scene 71%
   MOIRA: Four in a night. That's more than all of September.
   sfx radio-off
 
-scene 84%
+scene 86%
   sfx footsteps
   TAM: They're singing, up in front there. They're doing the whole book. Can you see it?
   MOIRA: I see that Teague's got her head on one side. That'll be the descant.

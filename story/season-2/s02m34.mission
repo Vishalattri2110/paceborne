@@ -16,7 +16,7 @@ scene start
   IDRIS: She's not said anything since. Hester. She's walking up and down the aisle. Would you walk with her? She might do it for you. She likes that you don't want anything.
   sfx radio-off
 
-scene 14%
+scene 12%
   sfx footsteps
   HESTER: Good morning. You're wet. You came over at the ebb.
   pause 2
@@ -25,7 +25,7 @@ scene 14%
   HESTER: Doctor Pillai was on the radio at six. She says that there's no order in their ears, now, and no turn, and no hurry. She says that they will hear whatever they hear. And that they'll starve, in about nine days, if they hear nothing.
   sfx radio-off
 
-scene 27%
+scene 24%
   HESTER: Idris has drawn up a list. He's gone round everyone, to see which of them's got family. There's a brother at the boat shed. There's a wife. He's got to thirty-one. And then there's a hundred and seventy, with a line under them.
   pause 2
   HESTER: "No known voice." He showed it to me, and he looked at me, and he had such an odd expression. And he said, "Well, Hester?"
@@ -33,7 +33,7 @@ scene 27%
   HESTER: I said, "Well, what?"
   sfx radio-off
 
-scene 40%
+scene 35%
   sfx radio-on
   IDRIS: She's not seeing it. I can't tell her. If I tell her, she'll say it's kind of me. Courier, there's forty of the northern lot still outside, by the slip. They stopped short. The tide's on its way in, and it's coming up round their ankles.
   HESTER: Then why are we standing about! Get the rope!
@@ -54,7 +54,7 @@ scene 40%
   end
   sfx radio-off
 
-scene 54%
+scene 50%
   sfx waves
   HESTER: What did I call them?
   IDRIS: Arthur. And Miss Finch.
@@ -67,7 +67,7 @@ scene 54%
   HESTER: I told everybody that they couldn't hear us. I had it painted on a door.
   sfx radio-off
 
-scene 66%
+scene 63%
   sfx door
   sfx footsteps
   HESTER (whisper): Come with me, would you? As far as the front. My knees aren't what I'd like.
@@ -83,7 +83,7 @@ scene 66%
   HESTER (whisper): She's looking at me. Courier, she's lifted up her chin, for me to do her scarf.
   sfx radio-off
 
-scene 79%
+scene 77%
   IDRIS (whisper): She's gone all along the first row. She's on the second. She's not calling them, look, she's just doing what she does. She's telling them that it's Tuesday.
   pause 3
   IDRIS (whisper): That's three. That one said, "Thank you." That one's asked her what time it is. Oh, look at that, he's trying to do up hers!

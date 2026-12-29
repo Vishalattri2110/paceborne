@@ -14,7 +14,7 @@ scene start
   IDRIS: Bring your tin of paint over the sands to us, and don't hurry it. I'd like to have somebody here who hasn't got a side.
   sfx radio-off
 
-scene 13%
+scene 15%
   sfx gulls
   sfx radio-on
   HESTER: Courier, good morning. I gather that Idris has given you his account. I shall give you mine, and you'll find that they agree. That's what's so tiresome about it.
@@ -23,7 +23,7 @@ scene 13%
   HESTER: They're both quite right. I've been sitting here since five, being of no use to anyone.
   sfx radio-off
 
-scene 27%
+scene 30%
   sfx door
   sfx radio-on
   IDRIS: Come in, come in, there's the door, look. That's all of the rules, one to seven. And you see that somebody's been at the last one. It's scratched, and it's been painted over, and then it's scratched again.
@@ -37,7 +37,7 @@ scene 27%
   HESTER: One finds things out, about oneself. It was the only honest thing I'd done all week.
   sfx radio-off
 
-scene 40%
+scene 45%
   sfx drift-far
   sfx radio-on
   IDRIS: It's getting on for the turn, and we've brought the child over. Little Wren. She's got a hot water bottle down her coat. It's the thirty-ninth night that Hester's stood at that wall with Mister Dodd.
@@ -60,7 +60,7 @@ scene 40%
   end
   sfx radio-off
 
-scene 53%
+scene 57%
   sfx static
   pause 2
   HESTER (whisper): It's the turn. He's at the wall. Yan. Tan. Tethera.
@@ -79,7 +79,7 @@ scene 53%
   music hope
   sfx radio-off
 
-scene 69%
+scene 72%
   sfx radio-on
   IDRIS: He says she's grown. He says, who's been feeding her? Oh dear. I've got to blow my nose.
   pause 2
@@ -92,7 +92,7 @@ scene 69%
   HESTER: She was six miles away. I could have asked.
   sfx radio-off
 
-scene 82%
+scene 84%
   sfx radio-on
   HESTER: Courier, you've still got the paint. I've changed my mind so often about that door, that I'd like it done by somebody with a steady hand.
   HESTER: You could paint out number seven, and be done with it. Do it quickly, and I'll hear the brush from here. Or you could walk by it, and leave it as it is, scratches and all, so that people can see that we've been arguing. There's something to be said for either. I've said it.

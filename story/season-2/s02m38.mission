@@ -18,7 +18,7 @@ scene start
   DILYS: I've gone all wobbly. Is it this one? I thought it'd be bigger. It looks like a waterworks. Walk me in, you two. Not too slow, or I'll turn round.
   sfx radio-off
 
-scene 13%
+scene 11%
   sfx door
   FEMI: This is the hall, Mrs Parry. That's the ring.
   pause 3
@@ -31,7 +31,7 @@ scene 13%
   DILYS: You're ever so young. Have you eaten?
   sfx radio-off
 
-scene 26%
+scene 22%
   sfx footsteps
   FEMI: Up this stair. He's in there. He's had a haircut. He did it himself, so please be ready.
   pause 3
@@ -49,7 +49,7 @@ scene 26%
   DILYS: Budge up. Show me how it goes.
   sfx radio-off
 
-scene 40%
+scene 34%
   sfx static
   DILYS (radio): Please. Leave. Home. And go. Walk. Do not. Run.
   pause 2
@@ -74,7 +74,7 @@ scene 40%
   end
   sfx radio-off
 
-scene 55%
+scene 50%
   sfx radio-on
   IONA (radio): Quern, this is Harrow. I need to know how long. I've got it snowing sideways. There's four hundred on the Sorrel road, on their way back in. There's a hundred and ten at Pell. If she holds until morning, then they'll have got to the town, and we've got the hall there open, we've got stoves lit. If she stops now, then they're out on the bare road, in the dark.
   pause 2
@@ -82,7 +82,7 @@ scene 55%
   PILLAI (radio): And in the north there are seven hundred still in the open. They have been standing for three days. I cannot carry them. We have not enough arms.
   sfx radio-off
 
-scene 68%
+scene 65%
   sfx static
   DILYS (radio): Please. Go. Go. Go. Go.
   sfx crash
@@ -96,7 +96,7 @@ scene 68%
   RAO: Mrs Parry. I'm not going to ask you. I promised. There's a new tape on that spool. If you said it, once, to that, it'd go round for another three years. I'm not asking. I'm only telling you that it's there.
   sfx radio-off
 
-scene 79%
+scene 77%
   sfx heartbeat
   DILYS: What's that one? With the red light?
   LOWRIE: That's. For live.
