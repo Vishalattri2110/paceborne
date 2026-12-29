@@ -4,6 +4,7 @@
 use crate::{
     atlas::Atlas,
     model::{App, Screen},
+    screens::daily::Daily,
     system,
     ui::{
         icons::{Glyph, Icon},
@@ -17,7 +18,7 @@ use paceborne_files::{
     take::{take, Report},
     Error,
 };
-use paceborne_store::{Store, Take};
+use paceborne_store::{Part, Store, Take};
 use paceborne_tracker::link::now_ms;
 use serde_json::json;
 use std::{
@@ -62,6 +63,7 @@ pub struct Data {
     /// The files were asked for as routes, not as activities.
     routes: Signal<bool>,
     atlas: Atlas,
+    pub daily: Daily,
 }
 
 enum News {
@@ -72,6 +74,7 @@ enum News {
 type Tell<'a> = &'a dyn Fn(Doing) -> bool;
 
 pub fn provide(app: App, atlas: Atlas) -> Data {
+    let daily = use_context::<Daily>();
     use_context_provider(|| Data {
         app,
         doing: Signal::new(Doing::Nothing),
@@ -79,6 +82,7 @@ pub fn provide(app: App, atlas: Atlas) -> Data {
         locked: Signal::new(None),
         routes: Signal::new(false),
         atlas,
+        daily,
     })
 }
 
@@ -100,6 +104,13 @@ fn count(n: usize, one: &str, many: &str) -> String {
     } else {
         format!("{n} {many}")
     }
+}
+
+/// Minutes east of Greenwich at a time, where this device is.
+pub fn zone(ms: i64) -> i32 {
+    use chrono::TimeZone as _;
+    let at = chrono::Local.timestamp_millis_opt(ms).earliest();
+    at.map_or(0, |t| t.offset().local_minus_utc() / 60)
 }
 
 /// The name without the number that Android puts before it.
@@ -154,9 +165,25 @@ impl Data {
         });
     }
 
-    fn end(mut self, end: Doing) {
+    /// The same without following it, for work that nobody waits for.
+    pub fn is_working(self) -> bool {
+        matches!(*self.doing.peek(), Doing::Busy(..))
+    }
+
+    fn fresh(self) {
         self.app.reload();
+        self.daily.reload();
         self.atlas.book.reload();
+    }
+
+    /// Something was read apart from this page.
+    pub fn came_in(self, report: &Report) {
+        self.fresh();
+        self.atlas.book.add(&report.courses);
+    }
+
+    fn end(mut self, end: Doing) {
+        self.fresh();
         if let Doing::Taken(report) = &end {
             self.atlas.book.add(&report.courses);
         }
@@ -207,11 +234,6 @@ impl Data {
                 };
                 let mut progress = progress;
                 progress(&Report::default());
-                let zone = |ms: i64| {
-                    use chrono::TimeZone as _;
-                    let at = chrono::Local.timestamp_millis_opt(ms).earliest();
-                    at.map_or(0, |t| t.offset().local_minus_utc() / 60)
-                };
                 let got = File::open(path)
                     .map_err(Error::from)
                     .and_then(|f| take(store, &name, BufReader::new(f), &zone, &mut progress));
@@ -287,6 +309,46 @@ impl Data {
             }))
         });
     }
+
+    fn forget(self, part: Part) {
+        self.run("Deleting", move |store, _| {
+            store.forget(part)?;
+            Ok(Doing::Done(format!("{}: deleted.", part.name())))
+        });
+    }
+
+    /// Everything on this device. The app cannot go on with the old values in its memory, so it closes.
+    fn erase(self) {
+        if system::IS_ANDROID {
+            // The system empties the folder of the app, takes the permissions back and ends the app.
+            system::act("erase");
+            return;
+        }
+        let dir = self.app.dir();
+        let sample = *self.app.sample.peek();
+        self.run("Deleting", move |store, _| {
+            store.wipe()?;
+            if !sample {
+                clear(&dir);
+                system::act("quit");
+            }
+            Ok(Doing::Done("Everything is deleted.".into()))
+        });
+    }
+}
+
+const OWN_FILES: [&str; 7] =
+    ["live.json", "glance.json", "launch.json", "spoken", "run.journal", "run.sock", "chat-key"];
+
+/// What the app has put into its folder beside the database. The folder may be one that somebody
+/// chose, so nothing else in it is touched.
+fn clear(dir: &Path) {
+    for name in ["maps", "voices", "webview", "exports"] {
+        let _ = std::fs::remove_dir_all(dir.join(name));
+    }
+    for name in OWN_FILES {
+        let _ = std::fs::remove_file(dir.join(name));
+    }
 }
 
 #[component]
@@ -316,6 +378,7 @@ pub fn YourData() -> Element {
                     button { class: "button", disabled: busy, onclick: choose, Glyph { icon: Icon::Plus, size: 20 } "Choose files" }
                     p { class: "fine", "The files are read on this device. Nothing is sent." }
                 }
+                if !system::IS_PHONE { crate::folder::Setting {} }
                 section { class: "card data",
                     h2 { "Take everything out" }
                     p { "An archive with your activities as FIT files, and tables of your measured values, your nights and your diary." }
@@ -334,10 +397,63 @@ pub fn YourData() -> Element {
                 div { class: "rows",
                     Row { icon: Icon::Trash, title: "Deleted activities", text: "Kept for 30 days", onclick: move |()| app.open(Screen::Bin) }
                 }
+                Forget { off: busy || running, running, onbackup: move |()| backing.set(true) }
             }
         }
         if *backing.read() { NewPassword { onclose: move |()| backing.set(false) } }
         if let Some(file) = data.locked.read().clone() { Unlock { file, running } }
+    }
+}
+
+/// Deleting for good, by kind or all at once.
+#[component]
+fn Forget(off: bool, running: bool, onbackup: EventHandler<()>) -> Element {
+    let data = use_context::<Data>();
+    let app = use_context::<App>();
+    let mut asked = use_signal(|| None::<Part>);
+    let mut all = use_signal(|| false);
+    let counts: Vec<(Part, u64)> = {
+        // Counts again after each piece of work.
+        data.doing.read();
+        let store = app.store();
+        let store = store.borrow();
+        Part::ALL.iter().map(|p| (*p, store.count(*p).unwrap_or(0))).filter(|c| c.1 > 0).collect()
+    };
+    rsx! {
+        section { class: "card data",
+            h2 { "Delete for good" }
+            p { "This cannot be taken back. What you shared over a server, and what other apps have, stays there." }
+            if running { p { class: "fine", "Finish the recording first." } }
+            div { class: "forget",
+                for (part, n) in counts {
+                    button { key: "{part.name()}", class: "row", disabled: off, onclick: move |_| asked.set(Some(part)),
+                        span { class: "row-text", b { "{part.name()}" } }
+                        span { class: "row-value", {paceborne_core::units::count(i64::try_from(n).unwrap_or(i64::MAX))} }
+                        Glyph { icon: Icon::Next, size: 18 }
+                    }
+                }
+            }
+            button { class: "button bad", disabled: off, onclick: move |_| all.set(true), Glyph { icon: Icon::Trash, size: 20 } "Delete everything" }
+        }
+        if let Some(part) = *asked.read() {
+            Sheet { title: format!("Delete: {}", part.name()), onclose: move |()| asked.set(None),
+                div { class: "form",
+                    p { "{part.about()}." }
+                    button { class: "button bad", onclick: move |_| { asked.set(None); data.forget(part) }, "Yes, delete for good" }
+                    button { class: "button second", onclick: move |_| asked.set(None), "Keep it" }
+                }
+            }
+        }
+        if *all.read() {
+            Sheet { title: "Delete everything", onclose: move |()| all.set(false),
+                div { class: "form",
+                    p { "All activities, health values, the diary, the story, friends and settings on this device go, and Paceborne closes. Only a backup could bring them back." }
+                    button { class: "button", onclick: move |_| { all.set(false); onbackup.call(()) }, Glyph { icon: Icon::Lock, size: 20 } "Make a backup first" }
+                    button { class: "button bad", onclick: move |_| { all.set(false); data.erase() }, "Yes, delete everything" }
+                    button { class: "button second", onclick: move |_| all.set(false), "Keep it" }
+                }
+            }
+        }
     }
 }
 
@@ -363,7 +479,7 @@ fn Progress() -> Element {
                 section { class: "card data", role: "status",
                     h2 { "{name}" }
                     p { "{text}" }
-                    button { class: "button", onclick: move |_| { system::ask(json!({ "do": "save", "name": file, "type": media })); }, "Save the file" }
+                    button { class: "button", onclick: move |_| { system::ask(json!({ "do": "save", "name": file, "type": media })); }, if system::IS_IPHONE { "Save or send the file" } else { "Save the file" } }
                     if system::IS_ANDROID {
                         button { class: "button second", onclick: move |_| { system::ask(json!({ "do": "share", "name": name, "type": media })); }, "Send it to another app" }
                     }

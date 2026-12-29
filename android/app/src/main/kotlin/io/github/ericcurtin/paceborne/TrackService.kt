@@ -112,7 +112,10 @@ class TrackService : Service(), LocationListener, SensorEventListener {
         val launch = JSONObject(Native.launch(filesDir.path))
         sound = Sound(this, handler, launch.optString("other_sound", "lower"))
         talk = Talk(this, File(filesDir, "spoken"), JSONArray(Native.unrecorded()))
-        sensors = Sensors(this, handler).also { all ->
+        sensors = Sensors(this, handler, object : Sensors.Out {
+            override fun state(address: String, name: String, state: Int) = Native.device(address, name, state)
+            override fun value(address: String, number: Int, bytes: ByteArray) = Native.bytes(address, number, bytes)
+        }).also { all ->
             val devices = launch.optJSONArray("devices") ?: JSONArray()
             for (i in 0 until devices.length()) {
                 val device = devices.getJSONObject(i)
@@ -148,7 +151,7 @@ class TrackService : Service(), LocationListener, SensorEventListener {
             for (i in 0 until orders.length()) {
                 when (val order = orders.get(i)) {
                     "close" -> return finish()
-                    is JSONObject -> buzz(order.optString("buzz"))
+                    is JSONObject -> order.optJSONObject("write")?.let(::write) ?: buzz(order.optString("buzz"))
                 }
             }
             show(now)
@@ -189,6 +192,11 @@ class TrackService : Service(), LocationListener, SensorEventListener {
     private fun command(action: String) = PendingIntent.getForegroundService(
         this, action.hashCode(), intent(this, action), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
+
+    private fun write(order: JSONObject) {
+        val bytes = order.getJSONArray("bytes")
+        sensors?.write(order.getString("address"), order.getInt("number"), ByteArray(bytes.length()) { bytes.getInt(it).toByte() })
+    }
 
     private fun buzz(kind: String) {
         @Suppress("DEPRECATION")

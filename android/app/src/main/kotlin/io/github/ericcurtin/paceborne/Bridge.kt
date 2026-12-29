@@ -3,6 +3,8 @@ package io.github.ericcurtin.paceborne
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.ActivityManager
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanCallback
@@ -17,12 +19,15 @@ import android.content.res.Configuration
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelUuid
 import android.os.PowerManager
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.view.WindowManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.content.FileProvider
@@ -89,11 +94,21 @@ object Bridge {
                 activity.runOnUiThread { activity.save(name, type) }
             }
             "pick" -> activity.runOnUiThread { activity.pick(arrayOf("*/*")) }
+            "meters" -> meters(activity, ask.getJSONArray("devices"))
             "scan" -> scan(activity, ask.getBoolean("on"))
             "bars" -> bars(ask.getBoolean("dark"))
             "awake" -> activity.runOnUiThread { activity.window.decorView.keepScreenOn = ask.getBoolean("on") }
             "say" -> Speech.say(activity, ask.getString("text"))
             "remind" -> Remind.set(activity.applicationContext, ask.getJSONArray("list"))
+            "glance" -> Widgets.draw(activity.applicationContext)
+            "lock-state" -> out.put("secure", activity.getSystemService(KeyguardManager::class.java).isDeviceSecure)
+            "unlock" -> activity.runOnUiThread { activity.unlock() }
+            "secure" -> {
+                val flag = if (ask.getBoolean("on")) WindowManager.LayoutParams.FLAG_SECURE else 0
+                activity.runOnUiThread { activity.window.setFlags(flag, WindowManager.LayoutParams.FLAG_SECURE) }
+            }
+            // The system deletes the folder of the app, ends its alarms and jobs, and then the app.
+            "erase" -> activity.getSystemService(ActivityManager::class.java).clearApplicationUserData()
             "leave" -> activity.runOnUiThread { activity.moveTaskToBack(true) }
             else -> error("unknown request $what")
         }
@@ -282,6 +297,34 @@ object Bridge {
 
         override fun onScanFailed(errorCode: Int) {
             Native.event(JSONObject().put("scan_failed", errorCode).toString())
+        }
+    }
+
+    private var meters: Sensors? = null
+
+    /** Listens to scales, cuffs and meters until it is called with none. */
+    private fun meters(activity: MainActivity, devices: JSONArray) {
+        meters?.close()
+        meters = null
+        if (devices.length() == 0 || Build.VERSION.SDK_INT >= 31 && !activity.has(Manifest.permission.BLUETOOTH_CONNECT)) return
+        val out = object : Sensors.Out {
+            override fun state(address: String, name: String, state: Int) {
+                val meter = JSONObject().put("address", address).put("state", state)
+                Native.event(JSONObject().put("meter", meter).toString())
+            }
+
+            override fun value(address: String, number: Int, bytes: ByteArray) {
+                val list = JSONArray()
+                bytes.forEach { list.put(it.toInt() and 0xff) }
+                val sent = JSONObject().put("address", address).put("number", number).put("bytes", list)
+                Native.event(JSONObject().put("sent", sent).toString())
+            }
+        }
+        meters = Sensors(activity.applicationContext, Handler(Looper.getMainLooper()), out).also { all ->
+            for (i in 0 until devices.length()) {
+                val device = devices.getJSONObject(i)
+                all.connect(device.getString("address"), device.optString("name"))
+            }
         }
     }
 

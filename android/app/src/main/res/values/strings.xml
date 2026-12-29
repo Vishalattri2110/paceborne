@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today">Today</string>
+    <string name="widget_today_about">Steps, sleep, readiness, water, your week and what comes next</string>
+    <string name="widget_start">Start and log</string>
+    <string name="widget_start_about">Start a recording or a mission, and log water or weight</string>
+    <string name="tile_start">Start</string>
+</resources>

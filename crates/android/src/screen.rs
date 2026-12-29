@@ -55,6 +55,28 @@ extern "system" fn Java_io_github_ericcurtin_paceborne_Native_health<'a>(
     jboolean::from(stored)
 }
 
+/// Brings the numbers of the widgets up to date.
+#[no_mangle]
+extern "system" fn Java_io_github_ericcurtin_paceborne_Native_glance<'a>(
+    mut env: JNIEnv<'a>,
+    _: JClass<'a>,
+    dir: JString<'a>,
+) -> jboolean {
+    let dir = text(&mut env, &dir);
+    jboolean::from(safe(false, || paceborne_app::glance::refresh(Path::new(&dir))))
+}
+
+/// Writes down a glass of water.
+#[no_mangle]
+extern "system" fn Java_io_github_ericcurtin_paceborne_Native_drink<'a>(
+    mut env: JNIEnv<'a>,
+    _: JClass<'a>,
+    dir: JString<'a>,
+) -> jboolean {
+    let dir = text(&mut env, &dir);
+    jboolean::from(safe(false, || paceborne_app::glance::drink(Path::new(&dir))))
+}
+
 /// Asks Kotlin for something. Both sides speak JSON.
 fn call(ask: &str) -> Option<String> {
     let (vm, class) = BRIDGE.get()?;

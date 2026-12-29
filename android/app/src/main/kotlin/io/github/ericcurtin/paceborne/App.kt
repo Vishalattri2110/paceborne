@@ -10,6 +10,7 @@ import java.io.File
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        if (getProcessName() == packageName) Widgets.shortcuts(this)
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(TRACK, "Recording", NotificationManager.IMPORTANCE_LOW).apply {

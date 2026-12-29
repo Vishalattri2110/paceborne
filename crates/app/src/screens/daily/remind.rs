@@ -151,13 +151,14 @@ pub fn follow(app: App, daily: Daily) {
         if !system::IS_ANDROID || *app.sample.read() || daily.known.read().is_none() {
             return;
         }
+        let plain = app.profile.read().plain_notices;
         let days = today().iter_days().take(AHEAD as usize);
         let list: Vec<_> = days
             .flat_map(|day| on(app, daily, day).into_iter().map(move |r| (day, r)))
             .map(|(day, r)| {
                 // After midnight it is the next day.
                 let day = day + Days::new(u64::from(r.minute / 1440));
-                json!({ "day": day.to_string(), "minute": r.minute % 1440, "title": r.kind.title(), "text": r.text, "open": screen(r.kind) })
+                json!({ "day": day.to_string(), "minute": r.minute % 1440, "title": if plain { "Paceborne" } else { r.kind.title() }, "text": if plain { "A reminder" } else { &r.text }, "open": screen(r.kind) })
             })
             .collect();
         let text = json!(list).to_string();

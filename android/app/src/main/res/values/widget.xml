@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The colours of the widgets, the same as in the app. -->
+    <color name="card">#FFFFFF</color>
+    <color name="sunk">#ECEAE4</color>
+    <color name="ink">#171C23</color>
+    <color name="soft">#545C66</color>
+    <color name="lamp">#F2A33A</color>
+    <color name="lamp_ink">#2A1A02</color>
+    <color name="lamp_text">#8A5200</color>
+    <style name="Big">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+    <style name="Small">
+        <item name="android:textColor">@color/soft</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+</resources>

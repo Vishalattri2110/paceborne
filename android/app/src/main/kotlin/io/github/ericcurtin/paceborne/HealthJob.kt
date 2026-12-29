@@ -11,7 +11,10 @@ import android.content.Context
 /** Reads new health records about once an hour, when somebody has allowed it. */
 class HealthJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
-        Health.read(applicationContext, false) { jobFinished(params, false) }
+        Health.read(applicationContext, false) {
+            Widgets.refresh(applicationContext)
+            jobFinished(params, false)
+        }
         return true
     }
 

@@ -17,6 +17,12 @@ object Native {
     /** Health records that were read, as JSON. True when they were stored. */
     @JvmStatic external fun health(dir: String, json: String): Boolean
 
+    /** Brings glance.json, the numbers of the widgets, up to date. */
+    @JvmStatic external fun glance(dir: String): Boolean
+
+    /** Writes down a glass of water, and the numbers of the widgets anew. */
+    @JvmStatic external fun drink(dir: String): Boolean
+
     // The process of the recording.
 
     /** Begins the run that the screen has written to the data folder. */

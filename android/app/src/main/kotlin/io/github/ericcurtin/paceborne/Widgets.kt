@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: Apache-2.0
+package io.github.ericcurtin.paceborne
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Icon
+import android.os.Build
+import android.service.quicksettings.Tile
+import android.service.quicksettings.TileService
+import android.view.View
+import android.widget.RemoteViews
+import android.widget.Toast
+import java.io.File
+import java.time.LocalDate
+import org.json.JSONException
+import org.json.JSONObject
+
+/** Draws the widgets from glance.json, which the Rust side writes. */
+object Widgets {
+    private fun glance(context: Context): JSONObject? = try {
+        val file = File(context.filesDir, "glance.json")
+        // The numbers of another day are not shown as those of today.
+        if (file.isFile) JSONObject(file.readText()).takeIf { it.optString("day") == LocalDate.now().toString() } else null
+    } catch (_: JSONException) {
+        null
+    }
+
+    private fun JSONObject.text(name: String) = if (isNull(name)) null else getString(name)
+
+    /** Reads the numbers again and draws. Not for the main thread. */
+    fun refresh(context: Context) {
+        if (!any(context)) return
+        Native.glance(context.filesDir.path)
+        draw(context)
+    }
+
+    private fun ids(context: Context, widget: Class<*>): IntArray =
+        AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, widget))
+
+    private fun any(context: Context) = ids(context, TodayWidget::class.java).isNotEmpty()
+
+    fun draw(context: Context) {
+        val manager = AppWidgetManager.getInstance(context) ?: return
+        manager.updateAppWidget(ids(context, TodayWidget::class.java), today(context, glance(context)))
+        manager.updateAppWidget(ids(context, StartWidget::class.java), start(context))
+    }
+
+    private fun today(context: Context, glance: JSONObject?): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_today)
+        val open = glance != null && !glance.optBoolean("locked")
+        val seen = if (open) View.VISIBLE else View.GONE
+        views.setViewVisibility(R.id.values, seen)
+        views.setViewVisibility(R.id.week_box, seen)
+        val one = { box: Int, id: Int, key: String, name: String, screen: String ->
+            val value = glance?.text(key)
+            views.setTextViewText(id, value ?: "–")
+            views.setContentDescription(box, "$name: ${value ?: "no value yet"}")
+            views.setOnClickPendingIntent(box, TrackService.open(context, screen))
+        }
+        if (open) {
+            one(R.id.steps_box, R.id.steps, "steps", "Steps", "health")
+            one(R.id.sleep_box, R.id.sleep, "sleep", "Sleep", "sleep")
+            one(R.id.readiness_box, R.id.readiness, "readiness", "Readiness", "health")
+            one(R.id.water_box, R.id.water, "water", "Water", "daily:water")
+            views.setTextViewText(R.id.week, "Week: ${glance.text("week").orEmpty()}")
+            views.setProgressBar(R.id.week_bar, 100, glance.optInt("week_part"), false)
+            views.setOnClickPendingIntent(R.id.week_box, TrackService.open(context, "today"))
+        }
+        val next = glance?.takeIf { open }?.let { it.optJSONObject("session") ?: it.optJSONObject("mission") }
+        views.setTextViewText(R.id.next, next?.text("title") ?: "Start a recording")
+        views.setTextViewText(R.id.next_text, next?.text("text") ?: if (open) glance?.text("sport").orEmpty() else "Paceborne")
+        views.setOnClickPendingIntent(R.id.next_box, TrackService.open(context, next?.text("open") ?: "start"))
+        views.setOnClickPendingIntent(android.R.id.background, TrackService.open(context, "today"))
+        return views
+    }
+
+    private fun start(context: Context): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_start)
+        views.setOnClickPendingIntent(R.id.go, TrackService.open(context, "start"))
+        views.setOnClickPendingIntent(R.id.mission, TrackService.open(context, "story"))
+        views.setOnClickPendingIntent(R.id.weigh, TrackService.open(context, "daily:weight"))
+        val drink = Intent(context, DrinkReceiver::class.java)
+        views.setOnClickPendingIntent(R.id.drink, PendingIntent.getBroadcast(context, 0, drink, PendingIntent.FLAG_IMMUTABLE))
+        return views
+    }
+
+    /**
+     * What a long press on the icon offers. Shortcuts from a file would close the open screen first,
+     * so they are set here.
+     */
+    fun shortcuts(context: Context) {
+        val manager = context.getSystemService(ShortcutManager::class.java) ?: return
+        val one = { screen: String, name: String, icon: Int ->
+            ShortcutInfo.Builder(context, screen)
+                .setShortLabel(name)
+                .setIcon(round(context, icon))
+                .setIntent(
+                    Intent(context, MainActivity::class.java).setAction(Intent.ACTION_MAIN).putExtra("open", screen)
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                )
+                .build()
+        }
+        try {
+            manager.dynamicShortcuts = listOf(
+                one("start", "Start", R.drawable.ic_go),
+                one("story", "Next mission", R.drawable.ic_story),
+                one("daily:water", "Log water", R.drawable.ic_water),
+                one("daily:weight", "Log weight", R.drawable.ic_scale),
+            )
+        } catch (_: RuntimeException) {
+            // The phone is not unlocked yet, or allows no more. The next start tries again.
+        }
+    }
+
+    private fun round(context: Context, icon: Int): Icon {
+        val size = 216
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(context.getColor(R.color.lamp))
+        context.getDrawable(icon)?.mutate()?.apply {
+            setTint(context.getColor(R.color.lamp_ink))
+            // A system may cut away everything but the middle.
+            setBounds(size * 3 / 10, size * 3 / 10, size * 7 / 10, size * 7 / 10)
+            draw(canvas)
+        }
+        return Icon.createWithAdaptiveBitmap(bitmap)
+    }
+}
+
+/** Does work that is too slow for the main thread, while the system keeps the process. */
+private fun BroadcastReceiver.later(work: () -> Unit) {
+    val pending = goAsync()
+    Thread {
+        try {
+            work()
+        } finally {
+            pending.finish()
+        }
+    }.start()
+}
+
+class TodayWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val app = context.applicationContext
+        later { Widgets.refresh(app) }
+    }
+}
+
+class StartWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = Widgets.draw(context)
+}
+
+/** One tap, one glass. */
+class DrinkReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val app = context.applicationContext
+        later {
+            val saved = Native.drink(app.filesDir.path)
+            Widgets.draw(app)
+            app.mainExecutor.execute {
+                val text = if (saved) "250 ml of water written down" else "The water could not be written down"
+                Toast.makeText(app, text, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+}
+
+/** The button in the quick settings. */
+class StartTile : TileService() {
+    private fun running() = File(filesDir, "run.journal").isFile
+
+    override fun onStartListening() {
+        val tile = qsTile ?: return
+        val on = running()
+        tile.label = if (on) "Recording" else "Start"
+        if (Build.VERSION.SDK_INT >= 29) tile.subtitle = "Paceborne"
+        tile.state = if (on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        tile.updateTile()
+    }
+
+    @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
+    override fun onClick() = unlockAndRun {
+        val screen = if (running()) "live" else "start"
+        if (Build.VERSION.SDK_INT >= 34) {
+            startActivityAndCollapse(TrackService.open(this, screen))
+        } else {
+            startActivityAndCollapse(
+                Intent(this, MainActivity::class.java).putExtra("open", screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
+}

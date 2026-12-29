@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="card">#171D24</color>
+    <color name="sunk">#232B34</color>
+    <color name="ink">#EEF1F4</color>
+    <color name="soft">#A9B2BC</color>
+    <color name="lamp">#F5AD4B</color>
+    <color name="lamp_ink">#241602</color>
+    <color name="lamp_text">#F5AD4B</color>
+</resources>

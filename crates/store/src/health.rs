@@ -47,7 +47,7 @@ impl Store {
             tx.execute("DELETE FROM sleep WHERE record = ?1", [record])?;
             tx.execute(
                 "UPDATE activity SET deleted = 1, deleted_ms = CAST(strftime('%s', 'now') AS INTEGER) * 1000
-                 WHERE id = 'hc-' || ?1 AND deleted = 0",
+                 WHERE id IN ('hc-' || ?1, 'hk-' || ?1) AND deleted = 0",
                 [record],
             )?;
         }

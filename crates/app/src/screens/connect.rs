@@ -42,6 +42,9 @@ const READ: [&str; 22] = [
 const MORE: [&str; 2] = ["READ_HEALTH_DATA_HISTORY", "READ_HEALTH_DATA_IN_BACKGROUND"];
 const WRITE: [&str; 3] = ["WRITE_EXERCISE", "WRITE_EXERCISE_ROUTE", "WRITE_DISTANCE"];
 
+/// When HealthKit was read last, in the store.
+pub const LAST: &str = "healthkit-read";
+
 fn full(names: &[&str]) -> Vec<String> {
     names.iter().map(|n| format!("{PREFIX}{n}")).collect()
 }
@@ -57,6 +60,10 @@ fn ask_for(names: &[&str]) {
 
 /// Reads what is new, when anything may be read.
 pub fn refresh(mut app: App) {
+    if system::IS_IPHONE && !*app.sample.peek() && !*app.reading.peek() && last(app).is_some() {
+        app.reading.set(true);
+        system::act("health-read");
+    }
     if system::IS_ANDROID && !*app.sample.peek() && !*app.reading.peek() && granted(&READ) > 0 {
         app.reading.set(true);
         system::act("health-read");
@@ -66,8 +73,50 @@ pub fn refresh(mut app: App) {
     }
 }
 
+fn last(app: App) -> Option<i64> {
+    app.store().borrow().get::<i64>(LAST).ok().filter(|ms| *ms > 0)
+}
+
+/// An iPhone keeps the choice to itself, so the page tells what was read and not what may be read.
+#[component]
+fn OnIPhone() -> Element {
+    let mut app = use_context::<App>();
+    let ready = use_hook(|| system::ask(json!({ "do": "health-state" }))["state"] == "ready");
+    let reading = *app.reading.read();
+    let last = last(app).map(crate::model::ago);
+    rsx! {
+        Head { title: "Trackers and watches" }
+        section { class: "card",
+            div { class: "hero",
+                span { class: "badge heart", Glyph { icon: Icon::Pulse, size: 22 } }
+                div { h2 { "Health data of the iPhone" }
+                    p { class: "muted", if reading { "Reading" } else if let Some(ago) = last.as_ref() { "Read {ago}" } else { "Not connected" } }
+                }
+            }
+            if ready {
+                p { class: "muted", "The iPhone keeps the values of your watch, tracker, ring or scale in one place. Paceborne copies them from there: steps, heart rate, sleep, workouts and more. Nothing leaves the phone, and nothing is written back." }
+                button { class: "button lamp full", disabled: reading, onclick: move |_| { app.reading.set(true); system::act("health-ask"); },
+                    if reading { "Reading" } else if last.is_some() { "Read now" } else { "Choose what Paceborne may read" }
+                }
+                p { class: "fine", "The iPhone does not tell Paceborne what you allowed. When a value is missing here, look in its settings under Privacy, Health. It gives the variability of the heart rate by another formula (SDNN) than most trackers (RMSSD), so compare it only with itself. Routes of workouts are not read." }
+            } else {
+                p { class: "muted", "This device has no store for health data. You can write values down by hand, or bring files in." }
+            }
+        }
+        Broadcast {}
+    }
+}
+
 #[component]
 pub fn Connect() -> Element {
+    if system::IS_IPHONE {
+        return rsx! { OnIPhone {} };
+    }
+    rsx! { OnAndroid {} }
+}
+
+#[component]
+fn OnAndroid() -> Element {
     let mut app = use_context::<App>();
     let ready = use_hook(|| system::ask(json!({ "do": "health-state" }))["state"] == "ready");
     let mut may = use_signal(|| granted(&READ));

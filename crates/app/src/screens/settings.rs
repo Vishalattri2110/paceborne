@@ -79,15 +79,23 @@ pub fn SettingsPage() -> Element {
                         chosen: match p.theme { Theme::System => 0, Theme::Light => 1, Theme::Dark => 2 },
                         onchange: move |i| app.set(|p| p.theme = [Theme::System, Theme::Light, Theme::Dark][i]) }
                 }
-                div { class: "rows", super::maps::SettingsRow {} }
+                div { class: "rows", super::maps::SettingsRow {} super::weather::Setting {} }
                 div { class: "rows",
                     Row { icon: Icon::People, title: "Friends and clubs", text: "Over a server that you choose, off until then", onclick: move |()| app.open(Screen::Friends(super::friends::Page::Home)) }
-                    Row { icon: Icon::Lock, title: "Your data", text: "Files in and out, encrypted backups", onclick: move |()| app.open(Screen::Data) }
+                    Row { icon: Icon::Share, title: "Your data", text: "Files in and out, backups, deleting", onclick: move |()| app.open(Screen::Data) }
+                }
+                div { class: "rows",
+                    crate::lock::Setting {}
+                    if system::IS_ANDROID {
+                        Switch { title: "Plain notifications", text: "Without values, names or what they are about", on: p.plain_notices, onchange: move |on| app.set(|p| p.plain_notices = on) }
+                    }
                 }
                 if system::IS_ANDROID {
                     div { class: "rows",
                         Row { icon: Icon::Pulse, tone: "heart", title: "Trackers and Health Connect", text: "Watches, bands, rings and scales", onclick: move |()| app.open(Screen::Connect) }
                         Row { icon: Icon::Bluetooth, title: "Sensors", text: "Heart-rate straps and more, during a run", onclick: move |()| app.open(Screen::Sensors) }
+                        Row { icon: Icon::Scale, title: "Scales, cuffs and meters", text: "Take a result from the device", onclick: move |()| app.open(Screen::Meters) }
+                        Row { icon: Icon::Lap, title: "Values during a run", text: "Which numbers you see, and their order", onclick: move |()| app.open(Screen::Values) }
                         Row { icon: Icon::Battery, tone: "lamp", title: "Keep recording", text: "Battery settings of this phone", onclick: move |()| app.open(Screen::KeepAlive) }
                     }
                 }
@@ -96,7 +104,7 @@ pub fn SettingsPage() -> Element {
                 section { class: "card",
                     h2 { "The coach's voice" }
                     div { class: "field", span { if p.units == Units::Metric { "How often it speaks: kilometres or minutes" } else { "How often it speaks: miles or minutes" } }
-                        div { class: "chips",
+                        div { class: "chips wrap",
                             for (name, every) in PACES {
                                 button { key: "{name}", class: "chip", style: "padding-left:1rem", "aria-pressed": "{cues.every == every}", onclick: move |_| app.set(|p| p.cues.every = every), "{name}" }
                             }
@@ -146,17 +154,44 @@ pub fn SettingsPage() -> Element {
 
 #[component]
 pub fn About() -> Element {
+    let app = use_context::<App>();
     rsx! {
         Head { title: "About", sub: format!("Version {}", crate::version()) }
         section { class: "card prose",
             p { "Paceborne is free software under the Apache licence, version 2.0. Its source is at github.com/ericcurtin/paceborne." }
             p { "It is not a medical device and gives no diagnosis. If something about your health worries you, see a doctor." }
-            p { "All data stays in the app's own folder on this device. Nothing is sent anywhere." }
+            p { "All data stays in the app's own folder on this device. Nothing leaves it by itself. Some parts use the internet after you switch them on: maps, the weather, more voices, the search for packaged food, an assistant that you connect, and a server for friends. Each one says what it sends." }
             p { "The people, places and events of the story are invented. The voices are made by a computer. The music and effects are made by the app's own code." }
         }
         section { class: "card prose",
             h2 { "Made with" }
             p { "Dioxus, wry and tao (MIT or Apache-2.0), SQLite (public domain), rusqlite (MIT), chrono, serde and tokio (MIT or Apache-2.0), opus-decoder (MIT or Apache-2.0), and the smaller libraries they use." }
+            button { class: "button second", onclick: move |_| app.open(Screen::Licences), "Their licences" }
+        }
+    }
+}
+
+/// Names and texts, gathered when the package was built.
+static LICENCES: &str = include_str!(concat!(env!("OUT_DIR"), "/licences.txt"));
+
+#[component]
+pub fn Licences() -> Element {
+    let mut open = use_signal(|| None::<usize>);
+    let parts = LICENCES.split('\u{1e}').filter_map(|p| p.split_once('\n'));
+    rsx! {
+        Head { title: "Licences", sub: "Of the libraries inside Paceborne" }
+        section { class: "card prose",
+            if LICENCES.is_empty() {
+                p { "This is a build for development. The packages for download list every library with its licence here." }
+            } else {
+                p { "Libraries with a choice of licences are used under the text shown here. Paceborne itself has the Apache licence 2.0." }
+            }
+        }
+        for (i, (names, text)) in parts.enumerate() {
+            section { key: "{i}", class: "card licence",
+                button { class: "licence-names", aria_expanded: open() == Some(i), onclick: move |_| open.set(if open() == Some(i) { None } else { Some(i) }), "{names}" }
+                if open() == Some(i) { pre { "{text}" } }
+            }
         }
     }
 }

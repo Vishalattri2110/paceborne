@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_card"
+    android:baselineAligned="false"
+    android:clipToOutline="true"
+    android:padding="8dp">
+    <LinearLayout
+        android:id="@+id/go"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@drawable/widget_lamp"
+        android:contentDescription="Start a recording"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:orientation="vertical">
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_go"
+            android:tint="@color/lamp_ink" />
+        <TextView
+            style="@style/Small"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Start"
+            android:textColor="@color/lamp_ink" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/mission"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_sunk"
+        android:contentDescription="The next mission"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:orientation="vertical">
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_story"
+            android:tint="@color/ink" />
+        <TextView
+            style="@style/Small"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Mission"
+            android:textColor="@color/ink" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/drink"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_sunk"
+        android:contentDescription="Log 250 ml of water"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:orientation="vertical">
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_water"
+            android:tint="@color/ink" />
+        <TextView
+            style="@style/Small"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="250 ml"
+            android:textColor="@color/ink" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/weigh"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_sunk"
+        android:contentDescription="Log your weight"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:orientation="vertical">
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_scale"
+            android:tint="@color/ink" />
+        <TextView
+            style="@style/Small"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Weight"
+            android:textColor="@color/ink" />
+    </LinearLayout>
+</LinearLayout>

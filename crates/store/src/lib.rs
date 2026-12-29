@@ -9,11 +9,13 @@ mod migrate;
 mod photos;
 pub mod profile;
 pub mod progress;
+mod wipe;
 
 pub use copy::Take;
 pub use photos::Photo;
 pub use profile::Profile;
 pub use progress::{MissionDone as MissionProgress, StoryProgress};
+pub use wipe::Part;
 
 use paceborne_core::{
     track::{pack, unpack, Activity, Point},

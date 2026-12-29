@@ -55,6 +55,23 @@ pub struct HealthRead {
     pub failed: Vec<Value>,
 }
 
+/// What a scale, cuff or meter sent.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Sent {
+    pub address: String,
+    pub number: u16,
+    pub bytes: Vec<u8>,
+}
+
+/// 0 searching, 1 connected, 2 gone again.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Meter {
+    pub address: String,
+    pub state: u8,
+}
+
 /// Exactly one of these is there.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default)]
@@ -65,8 +82,14 @@ pub struct Event {
     pub resumed: Option<bool>,
     pub device: Option<Found>,
     pub scan_failed: Option<i32>,
+    pub meter: Option<Meter>,
+    pub sent: Option<Sent>,
     pub picked: Option<Vec<Option<String>>>,
+    /// To be watched for new files.
+    pub folder: Option<PathBuf>,
     pub saved: Option<bool>,
+    /// The answer of the phone's own lock.
+    pub unlocked: Option<bool>,
     pub health_read: Option<HealthRead>,
     pub health_written: Option<Value>,
 }
@@ -108,6 +131,7 @@ pub fn act(what: &str) {
 }
 
 pub const IS_ANDROID: bool = cfg!(target_os = "android");
+pub const IS_IPHONE: bool = cfg!(target_os = "ios");
 pub const IS_PHONE: bool = cfg!(any(target_os = "android", target_os = "ios"));
 
 pub const LOCATION: &str = "android.permission.ACCESS_FINE_LOCATION";
@@ -118,7 +142,7 @@ pub const SCAN: &str = "android.permission.BLUETOOTH_SCAN";
 pub const CONNECT: &str = "android.permission.BLUETOOTH_CONNECT";
 
 pub fn has(permission: &str) -> bool {
-    if !IS_ANDROID {
+    if !IS_PHONE {
         return true;
     }
     ask(json!({ "do": "permissions", "names": [permission] }))[permission].as_bool().unwrap_or(false)

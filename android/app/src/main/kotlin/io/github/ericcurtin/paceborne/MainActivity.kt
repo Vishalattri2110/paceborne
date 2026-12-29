@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.ericcurtin.paceborne
 
+import android.annotation.SuppressLint
+import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.hardware.biometrics.BiometricManager.Authenticators
+import android.hardware.biometrics.BiometricPrompt
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.Process
 import android.webkit.WebView
+import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
@@ -39,6 +46,10 @@ class MainActivity : WryActivity() {
         saving?.let { name -> if (to != null) Bridge.save(this, name, to) }
     }
 
+    private val code = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        unlocked(result.resultCode == RESULT_OK)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         App.unpackVoices(this)
         Bridge.activity = this
@@ -52,6 +63,13 @@ class MainActivity : WryActivity() {
     }
 
     override fun onWebViewCreate(webView: WebView) {
+        // From Android 16 on, Back no longer comes as a key.
+        onBackPressedDispatcher.addCallback(this) {
+            if (webView.canGoBack()) return@addCallback webView.goBack()
+            isEnabled = false
+            onBackPressedDispatcher.onBackPressed()
+            isEnabled = true
+        }
         webView.setBackgroundColor(Color.TRANSPARENT)
         webView.isVerticalScrollBarEnabled = false
         webView.overScrollMode = WebView.OVER_SCROLL_NEVER
@@ -126,6 +144,30 @@ class MainActivity : WryActivity() {
         Bridge.activity = null
         // The web view cannot start twice in one process. The recording has a process of its own.
         if (isFinishing) Process.killProcess(Process.myPid())
+    }
+
+    private fun unlocked(good: Boolean) = Native.event("{\"unlocked\":$good}")
+
+    /** Asks for the fingerprint, the face or the code that opens the phone. */
+    @SuppressLint("MissingPermission")
+    fun unlock() {
+        val keys = getSystemService(KeyguardManager::class.java)
+        // Somebody took the lock off the phone, which only its owner can do.
+        if (!keys.isDeviceSecure) return unlocked(true)
+        if (Build.VERSION.SDK_INT < 30) {
+            @Suppress("DEPRECATION")
+            return code.launch(keys.createConfirmDeviceCredentialIntent("Paceborne", null))
+        }
+        BiometricPrompt.Builder(this)
+            .setTitle("Unlock Paceborne")
+            .setAllowedAuthenticators(Authenticators.BIOMETRIC_WEAK or Authenticators.DEVICE_CREDENTIAL)
+            .setConfirmationRequired(false)
+            .build()
+            .authenticate(CancellationSignal(), mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = unlocked(true)
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) = unlocked(false)
+            })
     }
 
     fun ask(names: Array<String>) = permissions.launch(names)

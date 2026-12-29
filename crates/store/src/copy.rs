@@ -14,7 +14,7 @@ pub enum Take {
     Add,
 }
 
-fn tables(db: &Connection, of: &str) -> Result<Vec<String>> {
+pub(crate) fn tables(db: &Connection, of: &str) -> Result<Vec<String>> {
     let mut query = db.prepare(&format!(
         "SELECT name FROM {of}.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY rowid"
     ))?;
