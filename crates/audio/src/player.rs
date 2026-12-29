@@ -1,0 +1,319 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Mixes the story, the coach and the sounds of a chase. The host asks for samples when it is
+//! ready to play them and keeps its sound device closed while there are none.
+
+use crate::{effects, music, synth::RATE, Voices};
+use paceborne_story::director::Sound;
+use std::{
+    collections::{HashMap, VecDeque},
+    sync::Arc,
+};
+
+type Shared = Arc<Vec<f32>>;
+
+struct Layer {
+    sound: Shared,
+    /// Place of the next sample.
+    at: usize,
+    gain: f32,
+    /// What `gain` moves to.
+    to: f32,
+}
+
+enum Voice {
+    /// One channel.
+    Clip {
+        sound: Vec<f32>,
+        at: usize,
+    },
+    Wait(usize),
+}
+
+struct Batch {
+    /// Nothing for the coach.
+    number: Option<u32>,
+    sounds: VecDeque<Sound>,
+    index: usize,
+}
+
+pub struct Player {
+    voices: Voices,
+    batches: VecDeque<Batch>,
+    voice: Option<Voice>,
+    layers: Vec<Layer>,
+    effects: HashMap<String, (Shared, f32)>,
+    pieces: HashMap<String, Shared>,
+    pursuit: Option<Shared>,
+    near: Option<f32>,
+    near_gain: f32,
+    near_at: usize,
+    done: Vec<u32>,
+    held: bool,
+    pub voice_gain: f32,
+    pub effect_gain: f32,
+    pub music_gain: f32,
+}
+
+/// Quiet between two lines of a talk.
+const GAP: f32 = 0.22;
+/// Clips of the coach follow each other almost at once.
+const CUE_GAP: f32 = 0.05;
+/// How fast volumes move, for each frame.
+const EASE: f32 = 1.0 / (0.25 * RATE);
+
+fn frames(seconds: f32) -> usize {
+    (seconds * RATE) as usize
+}
+
+impl Player {
+    pub fn new(voices: Voices) -> Player {
+        Player {
+            voices,
+            batches: VecDeque::new(),
+            voice: None,
+            layers: Vec::new(),
+            effects: HashMap::new(),
+            pieces: HashMap::new(),
+            pursuit: None,
+            near: None,
+            near_gain: 0.0,
+            near_at: 0,
+            done: Vec::new(),
+            held: false,
+            voice_gain: 1.0,
+            effect_gain: 1.0,
+            music_gain: 1.0,
+        }
+    }
+
+    pub fn voices(&mut self) -> &mut Voices {
+        &mut self.voices
+    }
+
+    /// Plays these after what is already waiting. The number is given back by `take_done`.
+    pub fn story(&mut self, number: u32, sounds: Vec<Sound>) {
+        self.batches.push_back(Batch { number: Some(number), sounds: sounds.into(), index: 0 });
+    }
+
+    pub fn cue(&mut self, clips: &[String]) {
+        let voice = |id: &String| Sound::Voice {
+            clip: format!("cue-{id}"),
+            who: "coach".into(),
+            style: String::new(),
+            text: String::new(),
+        };
+        self.batches.push_back(Batch { number: None, sounds: clips.iter().map(voice).collect(), index: 0 });
+    }
+
+    /// The nearness of pursuers, 0 to 1.
+    pub fn near(&mut self, near: Option<f32>) {
+        self.near = near;
+    }
+
+    /// Stands still, for a phone call or pulled headphones.
+    pub fn hold(&mut self, held: bool) {
+        self.held = held;
+    }
+
+    /// Forgets everything. What was waiting counts as played.
+    pub fn stop(&mut self) {
+        self.done.extend(self.batches.drain(..).filter_map(|b| b.number));
+        self.voice = None;
+        self.layers.clear();
+        self.near = None;
+        self.near_gain = 0.0;
+    }
+
+    pub fn take_done(&mut self) -> Vec<u32> {
+        std::mem::take(&mut self.done)
+    }
+
+    /// The story batch and the place in it that is heard now.
+    pub fn now(&self) -> Option<(u32, usize)> {
+        let batch = self.batches.front()?;
+        Some((batch.number?, batch.index.saturating_sub(1)))
+    }
+
+    /// True when `fill` has something to give.
+    pub fn is_active(&self) -> bool {
+        !self.held
+            && (!self.batches.is_empty()
+                || self.voice.is_some()
+                || !self.layers.is_empty()
+                || self.near.is_some()
+                || self.near_gain > 0.001)
+    }
+
+    fn effect(&mut self, name: &str) -> Option<(Shared, f32)> {
+        if !self.effects.contains_key(name) {
+            let made = effects::make(name)?;
+            self.effects.insert(name.into(), (Arc::new(made.sound), made.then));
+        }
+        self.effects.get(name).cloned()
+    }
+
+    fn piece(&mut self, name: &str) -> Option<Shared> {
+        if !self.pieces.contains_key(name) {
+            self.pieces.insert(name.into(), Arc::new(music::make(name)?));
+        }
+        self.pieces.get(name).cloned()
+    }
+
+    /// Takes the next sound of the first batch.
+    fn next(&mut self) {
+        while self.voice.is_none() {
+            let Some(batch) = self.batches.front_mut() else { return };
+            let is_story = batch.number.is_some();
+            batch.index += 1;
+            let Some(sound) = batch.sounds.pop_front() else {
+                self.done.extend(batch.number);
+                self.batches.pop_front();
+                // Music ends with its scene.
+                self.layers.iter_mut().for_each(|l| l.to = if l.sound.len() > frames(9.0) * 2 { 0.0 } else { l.to });
+                continue;
+            };
+            match sound {
+                Sound::Voice { clip, .. } => {
+                    let gap = if is_story { GAP } else { CUE_GAP };
+                    if let Some(mut sound) = self.voices.load(&clip) {
+                        sound.resize(sound.len() + frames(gap), 0.0);
+                        self.voice = Some(Voice::Clip { sound, at: 0 });
+                    }
+                }
+                Sound::Pause(seconds) => self.voice = Some(Voice::Wait(frames(seconds.clamp(0.0, 30.0)))),
+                Sound::Sfx(name) => {
+                    if let Some((sound, then)) = self.effect(&name) {
+                        self.layers.push(Layer { sound, at: 0, gain: self.effect_gain, to: self.effect_gain });
+                        self.voice = Some(Voice::Wait(frames(then)));
+                    }
+                }
+                Sound::Music(name) => {
+                    if let Some(sound) = self.piece(&name) {
+                        self.layers.push(Layer { sound, at: 0, gain: self.music_gain, to: self.music_gain });
+                        self.voice = Some(Voice::Wait(frames(1.6)));
+                    }
+                }
+            }
+        }
+    }
+
+    /// Fills the buffer, left and right in turn. False when it is all silence and nothing follows.
+    pub fn fill(&mut self, out: &mut [i16]) -> bool {
+        out.fill(0);
+        if !self.is_active() {
+            return false;
+        }
+        if self.near.is_some() && self.pursuit.is_none() {
+            self.pursuit = Some(Arc::new(effects::pursuit()));
+        }
+        for frame in out.chunks_exact_mut(2) {
+            if self.voice.is_none() {
+                self.next();
+            }
+            let mut talk = 0.0;
+            match &mut self.voice {
+                Some(Voice::Clip { sound, at }) => {
+                    talk = sound.get(*at).copied().unwrap_or(0.0) * self.voice_gain;
+                    *at += 1;
+                    if *at >= sound.len() {
+                        self.voice = None;
+                    }
+                }
+                Some(Voice::Wait(left)) => {
+                    *left = left.saturating_sub(1);
+                    if *left == 0 {
+                        self.voice = None;
+                    }
+                }
+                None => {}
+            }
+            let (mut l, mut r) = (talk, talk);
+            // Effects and music step back while somebody speaks.
+            let under = if matches!(self.voice, Some(Voice::Clip { .. })) { 0.45 } else { 1.0 };
+            for layer in &mut self.layers {
+                let want = layer.to * under;
+                layer.gain += (want - layer.gain).clamp(-EASE * 1.5, EASE);
+                if let Some(pair) = layer.sound.get(layer.at..layer.at + 2) {
+                    l += pair[0] * layer.gain;
+                    r += pair[1] * layer.gain;
+                }
+                layer.at += 2;
+            }
+            let near = self.near.map_or(0.0, |n| (0.08 + 0.92 * n * n) * self.effect_gain) * under;
+            self.near_gain += (near - self.near_gain).clamp(-EASE, EASE);
+            if let Some(sound) = self.pursuit.as_ref().filter(|_| self.near_gain > 0.001) {
+                l += sound[self.near_at] * self.near_gain;
+                r += sound[self.near_at + 1] * self.near_gain;
+                self.near_at = (self.near_at + 2) % sound.len();
+            }
+            // Soft at the top, so that several sounds at once never crackle.
+            let soft =
+                |x: f32| if x.abs() < 0.7 { x } else { x.signum() * (0.7 + 0.3 * ((x.abs() - 0.7) / 0.3).tanh()) };
+            frame[0] = (soft(l) * 32_000.0) as i16;
+            frame[1] = (soft(r) * 32_000.0) as i16;
+        }
+        self.layers.retain(|l| l.at < l.sound.len() && !(l.to == 0.0 && l.gain <= 0.0));
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn play(player: &mut Player, seconds: f32) -> Vec<i16> {
+        let mut all = Vec::new();
+        let mut buffer = vec![0; 1920];
+        for _ in 0..(seconds * RATE / 960.0) as usize {
+            player.fill(&mut buffer);
+            all.extend(&buffer);
+        }
+        all
+    }
+
+    #[test]
+    fn plays_a_scene_and_reports_its_end() {
+        let mut p = Player::new(Voices::default());
+        assert!(!p.is_active() && !p.fill(&mut [0; 64]));
+        let line = Sound::Voice { clip: "x".into(), who: "iona".into(), style: String::new(), text: "Hi".into() };
+        // A clip that is missing is left out, and the scene still ends.
+        p.story(4, vec![Sound::Sfx("radio-on".into()), line, Sound::Pause(1.0), Sound::Music("calm".into())]);
+        assert!(p.is_active());
+        play(&mut p, 0.2);
+        assert_eq!((p.now(), p.take_done()), (Some((4, 0)), vec![]));
+        let sound = play(&mut p, 3.5);
+        assert_eq!(p.take_done(), [4]);
+        assert!(sound.iter().any(|x| x.abs() > 1500));
+        play(&mut p, 1.0);
+        assert!(!p.is_active(), "music fades out with the scene");
+    }
+
+    #[test]
+    fn pursuers_get_louder_and_go() {
+        let mut p = Player::new(Voices::default());
+        let power = |s: &[i16]| s.iter().map(|x| f64::from(*x).powi(2)).sum::<f64>() / s.len() as f64;
+        p.near(Some(0.1));
+        let far = power(&play(&mut p, 3.0));
+        p.near(Some(1.0));
+        let close = power(&play(&mut p, 3.0));
+        assert!(close > far * 8.0, "{far} {close}");
+        p.near(None);
+        play(&mut p, 1.0);
+        assert!(!p.is_active());
+    }
+
+    #[test]
+    fn holds_and_goes_on() {
+        let mut p = Player::new(Voices::default());
+        p.story(1, vec![Sound::Pause(1.0)]);
+        p.hold(true);
+        play(&mut p, 5.0);
+        assert!(p.take_done().is_empty() && !p.is_active());
+        p.hold(false);
+        play(&mut p, 1.2);
+        assert_eq!(p.take_done(), [1]);
+        p.story(2, vec![Sound::Pause(9.0)]);
+        p.stop();
+        assert_eq!(p.take_done(), [2]);
+    }
+}
