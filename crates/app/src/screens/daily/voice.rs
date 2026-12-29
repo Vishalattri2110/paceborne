@@ -42,6 +42,11 @@ pub fn beep(high: bool) {
     document::eval(&format!("{AUDIO}tone({f},.16,{})", if high { ".5" } else { ".16" }));
 }
 
+/// A long or a short vibration, where the device can.
+pub fn buzz(long: bool) {
+    document::eval(&format!("navigator.vibrate?.({})", if long { 220 } else { 70 }));
+}
+
 /// Keeps the screen on while something runs.
 pub fn awake(on: bool) {
     system::ask(json!({ "do": "awake", "on": on }));

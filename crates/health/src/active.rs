@@ -113,10 +113,12 @@ pub fn active(
         let walking = near.iter().sum::<f64>() / near.len() as f64 >= 20.0;
         let by_heart = heart[m].filter(|_| walking).and_then(|(h, o)| Some((intensity_of_heart(athlete, h)?, o)));
         let (found, origin) = match by_heart {
+            // A brisk walk is moderate, also for a fit heart that stays calm.
+            Some((Intensity::Light, _)) if *count >= 100.0 => (Intensity::Moderate, None),
             Some((i, o)) => (i, Some(o)),
             None => (intensity_of_cadence(*count), None),
         };
-        let mut minutes = IntensityMinutes { without_heart: origin.is_none(), ..IntensityMinutes::default() };
+        let mut minutes = IntensityMinutes { without_heart: by_heart.is_none(), ..IntensityMinutes::default() };
         match found {
             Intensity::Light => continue,
             Intensity::Moderate => minutes.moderate = 1.0,
@@ -233,6 +235,9 @@ mod tests {
         let a = day(&all, &[]);
         assert_eq!((a.figure.value, a.from_heart, a.from_steps), (Some(30.0), 30.0, 0.0));
         assert_eq!(a.figure.origins, ["band"]);
+        let mut calm = minutes(Kind::Heart, 9 * HOUR, 30, 85.0, "band");
+        calm.extend(minutes(Kind::Steps, 9 * HOUR, 30, 110.0, "band"));
+        assert_eq!(day(&calm, &[]).minutes.moderate, 30.0);
     }
 
     #[test]

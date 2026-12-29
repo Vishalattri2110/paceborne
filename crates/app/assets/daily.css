@@ -2,9 +2,10 @@
 /* Daily health */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .section-head.sub { margin: .25rem .25rem .625rem; align-items: center; }
-.big.mid { font-size: 2rem; }
+.big.mid { font-size: 2rem; padding-bottom: .25rem; }
 .big.mid small { font-size: .5em; }
 .screen section > .fine.after { padding: .625rem .25rem 0; }
+.screen section > .card + .card { margin-top: 1rem; }
 .day-pick { display: flex; align-items: center; justify-content: space-between; margin: -.25rem 0; }
 .day-pick button:disabled { visibility: hidden; }
 .day-pick h2 { text-align: center; }
@@ -128,12 +129,15 @@ label.pick { display: flex; align-items: center; justify-content: center; cursor
 .shares { display: flex; gap: 2px; height: 1rem; border-radius: 5px; overflow: hidden; }
 .shares i { min-width: 3px; background: var(--good); }
 .shares .below { background: var(--bad); } .shares .above { background: var(--lamp); }
-.more summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.more summary { min-height: 2.75rem; display: flex; align-items: center; gap: .625rem; font-weight: 600; cursor: pointer; list-style: none; }
+.more summary::after { content: ""; flex: none; width: .4375rem; height: .4375rem; margin-top: -.25rem; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.more[open] > summary::after { margin-top: .125rem; transform: rotate(-135deg); }
+.sheet > * { flex: none; }
 .month-head { display: flex; align-items: center; justify-content: space-between; }
 .month-head output { min-width: .5rem; }
 .month { display: grid; grid-template-columns: repeat(7, 1fr); gap: .1875rem; }
 .month > span { text-align: center; font-size: .75rem; color: var(--soft); padding-bottom: .125rem; }
-.month .day { min-height: 2.75rem; border-radius: 12px; font-variant-numeric: tabular-nums; border: 1.5px solid transparent; position: relative; }
+.month .day { min-height: 2.75rem; text-align: center; border-radius: 12px; font-variant-numeric: tabular-nums; border: 1.5px solid transparent; position: relative; }
 .month .day:disabled { color: var(--soft); opacity: 1; }
 .month .other { color: var(--faint); }
 .month .flow { background: var(--heart); color: var(--card); font-weight: 640; }

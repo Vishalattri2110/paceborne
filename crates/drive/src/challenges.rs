@@ -163,7 +163,15 @@ impl Challenge {
 
     pub fn progress_text(&self, s: &Standing, units: Units) -> String {
         match self.rule {
-            Rule::Sum(what, _) => format!("{} of {}", what.text(s.done, units), what.text(s.target, units)),
+            Rule::Sum(what, _) => {
+                let (done, all) = (what.text(s.done, units), what.text(s.target, units));
+                // The unit once: `3 of 50 km`.
+                let unit = |t: &str| t.split_once(' ').map(|(_, unit)| unit.to_string());
+                match done.split_once(' ') {
+                    Some((n, u)) if unit(&all).as_deref() == Some(u) => format!("{n} of {all}"),
+                    _ => format!("{done} of {all}"),
+                }
+            }
             Rule::Days(..) => format!("{} of {} days", s.done, s.target),
         }
     }
@@ -212,7 +220,7 @@ mod tests {
         let steps = find("week-steps").unwrap();
         let s = steps.standing(&f, date("2026-03-01"), date("2026-03-04"));
         assert_eq!((s.done, s.days_left, s.reached, s.lost), (36_000.0, 4, None, false));
-        assert_eq!(steps.progress_text(&s, Units::default()), "36,000 steps of 50,000 steps");
+        assert_eq!(steps.progress_text(&s, Units::default()), "36,000 of 50,000 steps");
         assert_eq!(steps.standing(&f, date("2026-03-01"), date("2026-03-20")).reached, Some(date("2026-03-06")));
         let stairs = find("stairs").unwrap();
         let s = stairs.standing(&f, date("2026-03-01"), date("2026-03-04"));

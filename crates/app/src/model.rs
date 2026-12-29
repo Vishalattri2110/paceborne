@@ -303,7 +303,9 @@ impl App {
     pub fn open(mut self, screen: Screen) {
         if Screen::TABS.contains(&screen) {
             self.path.set(vec![screen]);
+            document::eval("window.tops = [];");
         } else if self.path.peek().last() != Some(&screen) {
+            document::eval("(window.tops ||= []).push(document.querySelector('.page')?.scrollTop || 0);");
             self.path.write().push(screen);
         }
         scroll_up();
@@ -325,10 +327,12 @@ impl App {
     pub fn back(mut self) -> bool {
         if self.path.peek().len() > 1 {
             self.path.write().pop();
+            scroll_back();
             return true;
         }
         if self.path.peek()[0] != Screen::Today {
             self.path.set(vec![Screen::Today]);
+            scroll_up();
             return true;
         }
         false
@@ -465,6 +469,15 @@ impl App {
 
 pub fn scroll_up() {
     document::eval("document.querySelector('.page')?.scrollTo(0, 0);");
+}
+
+/// To where the screen below was left. A few frames long, because its content comes a moment later.
+fn scroll_back() {
+    document::eval(
+        "const top = (window.tops || []).pop() || 0; let left = 8;
+        const go = () => { document.querySelector('.page')?.scrollTo(0, top); if (left--) requestAnimationFrame(go); };
+        go();",
+    );
 }
 
 #[cfg(test)]

@@ -52,9 +52,9 @@ Seven levels of cycling power, from recovery to sprint.
 
 How much of your movement counts for the public health advice of at least 150 minutes a week.
 
-**How.** Every minute of moderate movement counts once, every vigorous minute counts twice. Heart rate decides. Without it, your speed on foot or the kind of sport decides, and that is marked.
+**How.** Every minute of moderate movement counts once, every vigorous minute counts twice. Heart rate decides. A brisk walk is moderate even when a fit heart stays calm, because of the energy it takes. Without a heart rate your speed on foot or the kind of sport decides, and that is marked.
 
-**Formula.** `minutes = moderate + 2 x vigorous; moderate from 40 % and vigorous from 60 % of the heart-rate reserve, or from 64 % and 77 % of the maximum`
+**Formula.** `minutes = moderate + 2 x vigorous; moderate from 40 % and vigorous from 60 % of the heart-rate reserve, or from 64 % and 77 % of the maximum; on foot moderate from 3 times the energy at rest`
 
 **Source.** Bull and others 2020, WHO guidelines on physical activity, Br J Sports Med 54:1451-1462. Limits: Garber and others 2011, ACSM position stand, Med Sci Sports Exerc 43:1334-1359.
 

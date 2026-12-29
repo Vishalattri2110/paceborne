@@ -50,7 +50,7 @@ impl Run {
         }
         if let Amount::Seconds(all) = set.amount {
             let spent = (t.spent(seconds()).round() as u32).min(all);
-            if spent < 3 {
+            if spent < 5 {
                 return;
             }
             set.amount = Amount::Seconds(spent);

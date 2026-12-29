@@ -55,11 +55,7 @@ pub fn MoodPage() -> Element {
                 if *what.read() == 0 {
                     section { class: "card form",
                         h2 { "How do you feel?" }
-                        div { class: "faces", role: "radiogroup", "aria-label": "Mood",
-                            for (i, w) in WORDS.iter().enumerate() {
-                                button { key: "{w}", role: "radio", "aria-checked": "{*feel.read() == Some(i)}", onclick: move |_| feel.set(Some(i)), Face { mood: i } "{w}" }
-                            }
-                        }
+                        Faces { chosen: *feel.read(), onchange: move |i| feel.set(Some(i)) }
                         h3 { "Tension" }
                         Choice { label: "Tension", options: STRESS.map(String::from).to_vec(), chosen: *stress.read(), onchange: move |i| { let v = if *stress.peek() == Some(i) { None } else { Some(i) }; stress.set(v); } }
                         h3 { "What was there" }
@@ -89,6 +85,18 @@ pub fn MoodPage() -> Element {
                         p { class: "fine", "That two things come together does not mean that one makes the other." }
                     }
                 }
+            }
+        }
+    }
+}
+
+/// Five faces to choose from, the lowest mood first.
+#[component]
+pub fn Faces(chosen: Option<usize>, onchange: EventHandler<usize>) -> Element {
+    rsx! {
+        div { class: "faces", role: "radiogroup", "aria-label": "Mood",
+            for (i, w) in WORDS.iter().enumerate() {
+                button { key: "{w}", role: "radio", "aria-checked": "{chosen == Some(i)}", onclick: move |_| onchange.call(i), Face { mood: i } "{w}" }
             }
         }
     }

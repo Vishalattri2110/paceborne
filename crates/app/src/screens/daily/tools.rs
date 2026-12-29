@@ -3,7 +3,7 @@
 //! questions for a doctor. What runs goes on when the page is left.
 
 use super::{
-    data::{clock_of, now, Daily},
+    data::{clock_of, day_inside, now, Daily},
     open,
     parts::Field,
     voice, Page,
@@ -201,7 +201,7 @@ pub fn FastPage() -> Element {
         Head { title: "Fasting timer" }
         section { class: "card",
             if let Some(start) = t.fast {
-                h2 { "Since {day_of(start)}, {hm(start)}" }
+                h2 { "Since {day_inside(at_place(start).date_naive())}, {hm(start)}" }
                 p { class: "tool-time", role: "timer", "{long(at - start)}" }
                 if at - start > 24 * HOUR { p { class: "warn-text", role: "status", "This is longer than a day. Please eat something, or do it only with the advice of a doctor." } }
                 button { class: "button lamp full", onclick: move |_| daily.set(|s| {

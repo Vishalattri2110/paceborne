@@ -76,11 +76,14 @@ pub fn one_of(food: &Food) -> Option<f64> {
     let all = || food.portions.iter();
     all()
         .find(|p| p.name.ends_with("medium"))
-        .or_else(|| all().find(|p| !spoon(p) && !cup(p)))
+        .or_else(|| all().find(|p| !spoon(p) && !cup(p) && !p.name.starts_with("extra")))
         .or_else(|| all().find(|p| if rich { spoon(p) } else { cup(p) }))
-        .or_else(|| all().next())
         .map(|p| p.grams)
+        // A table that only knows the cup of mustard.
+        .or(all().next().map(|p| if rich { SPOON } else { p.grams }))
 }
+
+const SPOON: f64 = 15.0;
 
 /// What most people mean when they say no more than this one word.
 const USUAL: [(&str, &str); 13] = [

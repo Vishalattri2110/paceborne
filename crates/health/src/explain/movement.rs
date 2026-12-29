@@ -6,7 +6,7 @@ pub const TOPICS: &[Topic] = &[
         key: "active-minutes",
         title: "Active minutes",
         meaning: "Minutes of the day that count for the public advice of 150 a week.",
-        method: "Moderate minutes count once, vigorous ones twice. In exercises the training part of the app decides. In the rest of the day the heart rate decides, but only while you walk, because coffee and worry lift it too. Without a heart rate the number of steps in a minute decides.",
+        method: "Moderate minutes count once, vigorous ones twice. In exercises the training part of the app decides. In the rest of the day the heart rate decides, but only while you walk, because coffee and worry lift it too. A brisk walk is moderate even when a fit heart stays calm. Without a heart rate the number of steps in a minute decides.",
         formula: "moderate from 40 % and vigorous from 60 % of the heart-rate reserve; by steps: moderate from 100 and vigorous from 130 in a minute",
         source: "Bull and others 2020, WHO guidelines on physical activity, Br J Sports Med 54:1451-1462. Limits: Garber and others 2011, Med Sci Sports Exerc 43:1334-1359. Steps: Tudor-Locke and others 2018, Br J Sports Med 52:776-788.",
         limits: "An estimate. Riding, swimming and lifting without a recording are not seen. It is our own count and differs from the zone minutes of your tracker, which its maker does not share.",

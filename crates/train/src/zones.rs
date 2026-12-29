@@ -205,11 +205,14 @@ pub fn intensity_minutes(athlete: &Athlete, sport: Sport, points: &[Point]) -> I
     for pair in points.windows(2) {
         let b = &pair[1];
         let by_heart = b.heart.and_then(|h| intensity_of_heart(athlete, f64::from(h)));
-        let found = by_heart.or_else(|| intensity_of_speed(sport, f64::from(b.speed?))).unwrap_or(level(
-            f64::from(sport.met()),
-            3.0,
-            6.0,
-        ));
+        let by_speed = b.speed.and_then(|v| intensity_of_speed(sport, f64::from(v)));
+        let found = match (by_heart, by_speed) {
+            // A brisk walk is moderate by the energy it takes, also for a fit heart that stays calm.
+            (Some(Intensity::Light), Some(Intensity::Moderate | Intensity::Vigorous)) => Intensity::Moderate,
+            (Some(heart), _) => heart,
+            (None, Some(speed)) => speed,
+            (None, None) => level(f64::from(sport.met()), 3.0, 6.0),
+        };
         let minutes = step_s(&pair[0], b) / 60.0;
         match found {
             Intensity::Light => continue,
@@ -284,6 +287,8 @@ mod tests {
         let stroll = intensity_minutes(&a, Sport::Walk, &steady(600, 0.8, None));
         let brisk = intensity_minutes(&a, Sport::Walk, &steady(600, 1.6, None));
         assert_eq!((stroll.total(), brisk.total().round(), brisk.without_heart), (0.0, 10.0, true));
+        let calm = intensity_minutes(&a, Sport::Walk, &steady(600, 1.6, Some(90)));
+        assert_eq!((calm.moderate.round(), calm.vigorous, calm.without_heart), (10.0, 0.0, false));
         assert_eq!(intensity_minutes_by_sport(Sport::Yoga, 3600.0, None).total(), 0.0);
         assert_eq!(intensity_minutes_by_sport(Sport::Hiit, 600.0, None).total(), 20.0);
     }

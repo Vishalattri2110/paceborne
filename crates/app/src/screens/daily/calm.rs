@@ -3,7 +3,7 @@
 
 use super::{
     data::{now, Daily},
-    diary::Entries,
+    diary::{mind::Faces, Entries},
     open, voice, Page,
 };
 use crate::{
@@ -15,7 +15,10 @@ use crate::{
 };
 use chrono::Days;
 use dioxus::prelude::*;
-use paceborne_diary::{mood::Calm, Item};
+use paceborne_diary::{
+    mood::{Calm, Mood},
+    Item,
+};
 use paceborne_mind::{
     breath::{self, Pattern, Phase},
     sessions::{self, Cue, SESSIONS},
@@ -112,14 +115,31 @@ fn keep(daily: Daily, seconds: f64, what: &str) -> bool {
 #[component]
 fn Done(seconds: f64, saved: bool) -> Element {
     let app = use_context::<App>();
+    let daily = use_context::<Daily>();
+    let mut feel = use_signal(|| None::<usize>);
     let m = (seconds / 60.0).floor();
+    let one = if m == 1.0 { "One minute for yourself".to_string() } else { format!("{m:.0} minutes for yourself") };
+    let leave = move |_| {
+        let chosen = *feel.peek();
+        let mood = chosen.map(|i| Mood { mood: i as u8 + 1, stress: None, tags: Vec::new() });
+        if mood.is_none_or(|m| daily.add(Item::Mood(m), now().0, "")) {
+            app.back();
+        }
+    };
     rsx! {
         section { class: "card finish",
             span { class: "empty-icon", Glyph { icon: Icon::Check, size: 32 } }
-            h2 { if saved { "{m:.0} minutes for yourself" } else { "Stopped early" } }
+            h2 { if saved { "{one}" } else { "Stopped early" } }
             p { class: "muted", if saved { "It is in your diary." } else { "Less than a minute is not written down." } }
-            button { class: "button lamp full", onclick: move |_| { app.back(); }, "Done" }
         }
+        if saved {
+            section { class: "card form",
+                h2 { "How do you feel now?" }
+                Faces { chosen: *feel.read(), onchange: move |i| feel.set(Some(i)) }
+                p { class: "fine", "It goes into your diary of moods. You can leave it out." }
+            }
+        }
+        button { class: "button lamp full", onclick: leave, "Done" }
     }
 }
 
@@ -208,6 +228,9 @@ pub fn BreathePage(kind: String) -> Element {
                     if daily.settings.peek().bells {
                         voice::beep(matches!(at.phase, Phase::In | Phase::More));
                     }
+                    if daily.settings.peek().buzz {
+                        voice::buzz(matches!(at.phase, Phase::In | Phase::More));
+                    }
                 }
                 let second = at.left.ceil() as u32 + (t as u32) * 100;
                 if *tick.peek() != second {
@@ -285,8 +308,13 @@ pub fn BreathePage(kind: String) -> Element {
 #[component]
 fn Bells() -> Element {
     let daily = use_context::<Daily>();
-    let on = daily.settings.read().bells;
-    rsx! { Switch { title: "Tones", text: "A soft tone at every change", on, onchange: move |on| daily.set(|s| s.bells = on) } }
+    let (on, buzz) = (daily.settings.read().bells, daily.settings.read().buzz);
+    rsx! {
+        Switch { title: "Tones", text: "A soft tone at every change", on, onchange: move |on| daily.set(|s| s.bells = on) }
+        if crate::system::IS_ANDROID {
+            Switch { title: "Vibration", text: "Long to breathe in, short to breathe out", on: buzz, onchange: move |on| daily.set(|s| s.buzz = on) }
+        }
+    }
 }
 
 #[component]

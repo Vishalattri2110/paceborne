@@ -277,7 +277,7 @@ How you felt, in your own words and on a scale from 1 to 5.
 
 Minutes of the day that count for the public advice of 150 a week.
 
-**How.** Moderate minutes count once, vigorous ones twice. In exercises the training part of the app decides. In the rest of the day the heart rate decides, but only while you walk, because coffee and worry lift it too. Without a heart rate the number of steps in a minute decides.
+**How.** Moderate minutes count once, vigorous ones twice. In exercises the training part of the app decides. In the rest of the day the heart rate decides, but only while you walk, because coffee and worry lift it too. A brisk walk is moderate even when a fit heart stays calm. Without a heart rate the number of steps in a minute decides.
 
 **Formula.** `moderate from 40 % and vigorous from 60 % of the heart-rate reserve; by steps: moderate from 100 and vigorous from 130 in a minute`
 

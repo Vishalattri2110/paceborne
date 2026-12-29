@@ -41,6 +41,8 @@ pub struct Settings {
     pub breath: [f64; 4],
     pub voice: bool,
     pub bells: bool,
+    /// Vibration at every change of a breathing exercise.
+    pub buzz: bool,
     pub tools: super::tools::Tools,
     pub tiles: super::tiles::Tiles,
     pub memory: super::talk::Memory,
@@ -72,6 +74,7 @@ impl Default for Settings {
             breath: [4.0, 0.0, 6.0, 0.0],
             voice: true,
             bells: true,
+            buzz: true,
             tools: super::tools::Tools::default(),
             tiles: super::tiles::Tiles::default(),
             memory: super::talk::Memory::default(),
