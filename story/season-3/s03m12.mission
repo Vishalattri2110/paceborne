@@ -54,7 +54,7 @@ scene 53%
   sfx static
   PILLAI: It is a child? No. It is one of them. He has walked out on it. He will have seen the lamp in the water. There are cracks running all the way to the bank.
   pause 1
-  PILLAI: I am the lighter of us, and I have the longer arms. I am going. Do not make that noise at me with the button. There is a ladder on the side of the mill. You will bring it, and you will lay it flat on the ice. You will be much, much quicker than we have been walking, please!
+  PILLAI: I am nearer to him, and I am light, and I have long arms. I am going. Do not make that noise at me with the button. There is a ladder on the side of the mill. You will bring it, and you will lay it flat on the ice. You will be much, much quicker than we have been walking, please!
   chase mill-dam 55
   win
     PILLAI: Flat. Push it out to me. Good. Now, sir. We are going to lie down on this, both of us, like two sardines, and the courier is going to pull.

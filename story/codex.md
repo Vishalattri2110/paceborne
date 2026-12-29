@@ -214,13 +214,6 @@ One carrot was ruled out of order and eaten.
 
 One late button was found in the pocket of Mr Douglas Hay. It was not counted. It was noted.
 
-## return-ticket: Valid for One Journey
-NORTH SLIP to MAINLAND. One adult, one bag. Valid for one journey. No date.
-
-*On the back, in blue ink:* Table 9. Aunties. Be nice. G. x
-
-*Pinned to the wall over F. Okoro's bed at Harrow, since September, with four pins.*
-
 ## long-strand: Crossing the Long Strand
 Go when the third post is dry. Turn back if the second is wet. If you are in the middle and neither post can be seen, you should have asked somebody.
 
@@ -1391,3 +1384,349 @@ S. Ellery, master. F. Quill. H. Rudd. E. Toller, second mate. B. Sallis, *whose 
 A tick.
 
 *T. Orrock. Witnessed, B. Nairn.*
+
+## nineteen-years: From the Blue Book
+**20 March. Low water 19:44. Height: minus 0.4.**
+
+*All the other figures on the page have a plus in front of them, and it is not printed, because it is never needed.*
+
+*In the margin, in three different inks:*
+
+Walked to the stumps. Got a row.
+
+Walked to the stumps. Took a flask.
+
+Did not go. My knee.
+
+*And in pencil, this winter:* Six hundred.
+
+## hundred-sixty: State of the Horns
+**Will carry:** 151. **Will not:** 9.
+
+**Found in them:** nests, 23. A glove. A tennis ball. One wasp, *retired*. A note, folded very small, pushed in between the plates from the front, by somebody who must have climbed up in the dark to do it:
+
+*PLEASE STOP. SHE IS SO TIRED.*
+
+*No date. R. T. has put it in her wallet, where the picture is.*
+
+## shoe-box: From the Bag Marked "Also No"
+"It's your turn to do the bins."
+
+"I sold the car. I'm sorry. I thought you'd want me to have a coat."
+
+"The dog's called Biscuit. You don't know him yet."
+
+"You were right about the wallpaper."
+
+"It is only the wind." *(underlined)*
+
+"I have had a perfectly good time, with a very nice man called Leonard, and I would like you to come back so that I can tell you about it."
+
+## survey: Results of the Survey
+**Asked:** 209. **What did you hear?**
+
+Something about food, 61. Something wrong, 44. My name, 2 *(did not like it)*. A joke, 19. A voice being sad and trying not to, 38. Don't know, 45.
+
+**And what happened just before?**
+
+*It went quiet, and somebody was still there:* **209.**
+
+*That is all of them. I checked it twice and Cathal checked it. B. N.*
+
+## teddy-marsh: The Table, Book 4, page 212
+*In three hands.*
+
+E. Marsh, announcer: **I read it 107 times. I timed it. I was pleased with the timing.**
+
+C. Vane: *Read back to him. He asked for one change, from "I was pleased" to "I am ashamed to say that I was pleased". Then he asked for it to be changed back.*
+
+D. Parry: *He had a cold sore that night. He was worried that it would show in the "P"s. It did not, Teddy. Not one.*
+
+## turnstile: Shed Four, Evening Sheet
+**Out:** 205 *(crossed through)*
+
+**In:** *(blank)*
+
+**Remarks.** Mrs Khan's brooch is a kingfisher. The tall man by the pillar hums. There is a couple in bay nine who go out separately and come in holding hands. I have been doing this sheet for thirteen months.
+
+L. Lowe, 100 yards, coal quay to customs steps. Time, *not taken. He says that next time he will bring his own man.*
+
+*Supper: had some. A. R.*
+
+## nine-of-nine: List of Lights, This Coast
+*Midwinter. In the hand of K. Bell.*
+
+Far Skerry, lit. Cold Ness, lit. Saint Ebb's, lit. Harrow, lit. The Widow, lit. The Candles, lit, lit. Pell Rock, lit. Quern, lit. Dunmarrin, lit.
+
+*"There were always nine on the list, and two of them are the Candles," says T. O., "so it is ten lamps and nine lights, and if you are going to be a keeper you had better be right."*
+
+**22:00.** I. Reeve and N. Wray not back. *Tide's fine. Weather's fine. Didn't ask.*
+
+## woman-who-kept: The Woman Who Kept the Wind
+*As told by Mary Hale. Wiped from the reel by her grandson.*
+
+*Now kept by:* I. Parry (all of it, with the pauses). B. Nairn (shorthand). K. Bell. C. Breen, who tells it slower. J. Aldridge (typed, 3 pp.). The children of Saint Ebb's, who have put in a goat. Averay, every house.
+
+*"I had it in a box," says L. H.*
+
+## forty-turns: How to Keep a Light
+*Dictated by T. Orrock. Taken down by B. Nairn, aged 13.*
+
+1. Forty turns. Not forty-one.
+2. Straight across, then take the corners off.
+3. Do not breathe on it.
+4. If you are frightened, check the oil.
+5. If you have checked it, check it again.
+6. It is not for you. You will not see it. You will only see the back of it.
+7. Somebody will see it. They will not write.
+8. *(He said that there was not an eight. Then he said:)* It's a good job.
+
+## about-three-weeks: Patient Record, T. Orrock
+**Complaint:** none. *("I've nothing to complain of. It was a good long go.")*
+
+**Treatment:** blanket; biscuit; high and low water, read aloud, twice daily, by B. Nairn.
+
+**Second opinion:** *asked for, from twelve people. None offered.*
+
+**Visitors:** all. **Visitors told to stop snivelling:** all.
+
+**Slept:** very well. *V. P. also. On the chair. He put his blanket over me. I shall have to speak to him about it.*
+
+## keeper: Lamp Book, Harrow Head
+**11 Feb.** Lit 17:12. *T. O.*
+
+**14 Feb.** Lit 17:18. Wick trimmed 22:00, 02:00. Oil, one can, by courier, from over the causeway.
+
+**03:10.** T. Orrock, keeper, 63 years. Low water was at 02:50. *It had turned.*
+
+Put out 07:21. Clear all night. Nobody was lost.
+
+*B. Nairn, keeper.*
+
+## saw-it: By the Wall
+**T. ORROCK**
+**KEEPER**
+
+*and, underneath, in the same letters that he used for everybody else's, which Bee copied:*
+
+**SEEN**
+
+*For the rest of that week there were letters pushed under the lamp room door. There were three hundred and twelve. They came from the Long Barn, and the coal boat, and Averay, and from a man in the hills who had never told anybody that he was there. They all began in the same way.*
+
+## the-dip: Sum
+**Out past the posts, 20 March:** 1 mile and a bit.
+
+**Speed of them:** slow. **Speed of it:** not slow. **The dip:** fills first. Up to there on Dad.
+
+**What I left out the first time:** wind; holding hands; the dark; not wanting to leave somebody.
+
+**What time they have to turn:** 19:10.
+
+**What makes them turn:** ?
+
+*He would say that a question mark is not a number. I know. I am leaving it in.*
+
+## six-bolts: Report to the Committee
+**Question:** Can they be kept in?
+
+**Answer:** Yes.
+
+**Recommended:** No.
+
+*G. Adeleke, engineer. Drawing not attached. I did one, and it was good, and I have put it on the fire.*
+
+*Ladies' glazier, for the attention of: 14 panes, 9 by 12. Leave out the bottom row. Miss Vi would like a cat flap, "only larger."*
+
+## sixty-three: Card Index, J. Aldridge
+**Pink** *(their own people)*, 288. **Blue** *(somebody who knew them a bit)*, 253. **White**, 63.
+
+**White, 1:** Boy, sixteen or so, blue jersey. *N. Breen.*
+
+**White, 9:** Bites. *F. Rourke. (Has been bitten. "We're getting on famously.")*
+
+**White, 14:** Woman, thirties, slip of paper. *C. Vane.*
+
+**White, 15 to 63:** *Averay.*
+
+**White, blank, at the back of the drawer:** *One more, in case. J. A.*
+
+## string: Fairlie Street, No. 9 to No. 12
+*A game by post, by peg, begun nine years before the grey week. Average, one move a day, not Sundays.*
+
+**Games:** 41. **Mrs Fairlie:** 20. **Mr Long:** 20. **Unfinished:** 1.
+
+*What she has lost:* the names of the pieces. "The horse. The pointy one. The lady."
+
+*What he has lost:* his stammer. *He had not told her that he had one. He thinks it is why he never called round.*
+
+## behind-the-line: Terms
+*D. Parry, to the Committee, in pencil, on the back of a ferry ticket.*
+
+1. I shall say it once.
+
+2. I shall not do the smile.
+
+3. Nobody is to tidy it up. *(L. H., that is you, dear.)* If I cough, it stays.
+
+4. I want to be told who wrote it.
+
+5. Egg.
+
+## fourteen-words: The Message
+~~This is the last message.~~ ~~Dear friends.~~ ~~Hello.~~ ~~Come in.~~ ~~We are sorry.~~ ~~Hello.~~ ~~It is not your fault.~~ ~~You can stop now.~~ ~~Hello, it's~~
+
+**This is Dilys. That's all from me. There's somebody at the door for you.**
+
+*In the margin, in green ink:* I should have liked to have written this one first.
+
+*In red pencil, at the bottom, with the date:* **No corrections.** *H. A.*
+
+## one-take: Reel 1 of 1
+**D. PARRY. FOR EVERYBODY.** Take: *one.*
+
+**00:00** "Is it on?" **00:04** "Oh, blast." **00:09** *paper* **00:14** Reads. **00:27** Ends. **00:27 to 02:00** *D. P., breathing. A clock. A goat.*
+
+*On the lid, in L. H.'s best capitals:* **DO NOT CUT.**
+
+*Stapled to it: one paper bag. One receipt, "Egg, w/ cress, paid in full."*
+
+## green-gate: By the Green Gate
+*A jar, painted green, with a night light in it. On the bottom, in the wet paint, with a hairpin:*
+
+**D. ORAM. 24.**
+**GAVE THE WRONG CHANGE.**
+
+*There is a queue at the gate, most mornings. People leave a penny on the post. Nobody has said why. Some of them take one.*
+
+## no-gap: Work Order, Hollin Wood
+**From:** the beech. **To:** the last oak. **Horn:** 1, Dunmarrin pattern, *repainted yellow, by me, in my own time.*
+
+**Notice to be fixed below the horn:**
+
+THIS IS FOR ONE NIGHT ONLY. IT WILL NOT TELL YOU TO DO ANYTHING.
+
+*Penalty for removing this notice: none. I should just be sad. I. R. (Mrs)*
+
+## muster: Card, White, Unnumbered
+*In B. Nairn's writing. It was put into the side pocket of the courier's bag, on the evening of the nineteenth of March.*
+
+**WHO THEY ARE:** The courier.
+
+**WHAT THEY LIKE:** *I don't know. I should have asked. You can't tell me, but I should have asked.*
+
+**WHO IS FOR THEM:** *B. Nairn. I will be up the tower, but I can see you. If you need somebody, look up.*
+
+## second-posts: At the Second Posts
+**In the row:** 599. **Coming:** 598.
+
+**Lamps:** jam jars, 511. Storm lanterns, 60. A candelabra. A bicycle lamp. A birthday candle, in a cupped hand. *(L. Finch, 6, who had been told that she was too young, and had walked out behind her grandmother.)*
+
+**Said, 18:55 to 19:10:** nothing.
+
+**Length of the row:** *you could not see either end of it from the middle. K. B. says that from the tower it looked like the edge of something.*
+
+## thirteen-seconds: Heard in the Row
+*Collected some time later. Nobody was asked. They came and said.*
+
+"That's not mine." "You waited." "Is that for me?" "Who are you when you're at home?" "You've got old." "Your lamp's gone out, love." "I know you. You're the one who says good morning." "Where's my other shoe?" "What time is it?" "Have I been long?"
+
+*(And from the ones in the row, nearly always, the same thing back:)* "No. No, you're all right."
+
+## by-the-string: Lamp Book, Harrow Head
+**20 March.** Lit 18:31.
+
+**19:10** Message sent. *Once.*
+
+**19:44** Low water. Height, minus 0.4. **As predicted. T. O.**
+
+**20:38** Last over the string: J. Aldridge, C. Vane, a lady, the courier.
+
+**20:50** Out on the sands: *0.*
+
+**02:09** High water. Over the shore road, over the wall, as far as the third step of the kitchen. It put out the stove. *It did not find anybody.* **B. N.**
+
+## the-map: Kitchen Wall, 21 March
+*The map has been turned to face the wall. On the back of it, on clean brown paper, in ink:*
+
+**342.** *See book.*
+
+**52.** *See book. All names known but six.*
+
+**204.** *Out. Back about four.*
+
+*There are no pins on this side. There is one tack, in the middle, with a bit of blue wool on it, and it does not point anywhere.*
+
+*J. Thwaite has written underneath:* **All of them.** *And D. Thwaite:* **Correct.**
+
+## delivered: By the Wall
+**CATHERINE WELLS**
+**DELIVERED**
+
+*The D is a little larger than the other letters. He started at the wrong end of the stone and had to be helped.*
+
+*In the Table, Book 7, under W, there is a page in his handwriting which nobody dictated. It begins:* I have remembered her voice. She asked if there was a canteen.
+
+## the-bench: On the Bench at the Slip
+*A brass plate, cut from a shell case by R. Tucker.*
+
+**FOR ANYBODY WHO IS WAITING FOR SOMEBODY,**
+**AND FOR ANYBODY WHO ISN'T.**
+
+*Under it, on a card, in I. Rourke's printing:* No limit. No return within one hour. Stay as long as you like.
+
+*Weather, chalked daily on the arm:* Fair. *O. C.* Really? *I. I.* Yes. *O. C.*
+
+## the-hall: QUERN SOUND ARCHIVE
+**Open Tuesdays and Saturdays. Ring the bell. If nobody comes, ring it again, he is only in the back.**
+
+*First week. Asked for, and found:* a brass band. A stoat. *Mr Dodd's father, counting.* A dog called Biscuit. The third floor. A bus station; you can hear his doors.
+
+*In the hall, on a stand, where the machine was:* a spoon.
+
+*Label:* **THIS HELD IT UP. L. HALE, KEEPER.**
+
+## two-thousand-eleven: Calling Log, R. Tucker
+Night 2,009. No reply.
+
+Night 2,010. No reply.
+
+Night 2,011. **Reply.** *Annie.*
+
+*Under it, in the same ink, but on another day:* She asked what I'd been doing. I said, not much. Fixing stuff. She said, "Five years?" I said, well, it was pretty broken.
+
+*And folded in at the page:* a drawing of a porch, from memory. *Annie says the steps are on the other side.*
+
+## return-ticket: Left on the Hook
+*One bus ticket, Skellow Motors, five and a half years old. SORREL TO THE BELVEDERE AND BACK. The outward half has been used.*
+
+*On the back, in violet ink:*
+
+Dear All. I find that I have no use for this. It is still good, Captain Moss says so. Would you keep it for me?
+
+I came because I was invited. I would like it to be known that I stayed for the same reason.
+
+*F. O.*
+
+## no-such-thing: Letter, 1. Delivered
+*On till roll, folded in four, much carried. On the back, that same afternoon, in felt pen, in capitals:*
+
+DEAR ROSE. MY MUM SAYS THANK YOU FOR PUSHING IN. LOVE FROM POPPY. AGE 8.
+
+*It is behind the counter, in a frame, between the licence and the price of a white tin loaf.*
+
+**I. Parry, postman.** Outstanding: *1 (blue, drain, Fairlie Street).* He is having the drain up on Monday.
+
+## put-out: Lamp Book, Harrow Head
+**19 June.** Lit 21:58. Wick trimmed 00:30. Oil, one can, by courier, over the causeway.
+
+Wind light. Clear all night. Nine lights seen.
+
+In: *the courier, 03:40.* Out: *C. Breen, 04:10, north road, letters.*
+
+**Put out 04:22, because it was morning.**
+
+*B. Nairn, keeper.*
+
+*(Underneath, in the space where it says REMARKS, where nobody at Harrow has ever been known to put anything:)*
+
+*Two eggs.*
