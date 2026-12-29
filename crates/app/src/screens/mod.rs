@@ -25,5 +25,6 @@ pub mod tags;
 pub mod today;
 pub mod train;
 pub mod training;
+pub mod voices;
 pub mod welcome;
 pub mod workouts;

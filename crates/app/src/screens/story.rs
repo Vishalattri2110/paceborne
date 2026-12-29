@@ -191,6 +191,7 @@ pub fn MissionPage(id: String) -> Element {
                 p { class: "muted", "First finish \u{201c}{before}\u{201d}." }
             }
         }
+        if !builder::is_own(&id) { super::voices::Unvoiced { mission: id.clone() } }
         if builder::is_own(&id) { builder::OwnActions { id: id.clone() } }
         if done || builder::is_own(&id) { Script { mission: mission.clone() } }
     }

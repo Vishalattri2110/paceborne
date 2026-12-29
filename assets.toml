@@ -8,4 +8,5 @@ what = "The coach and season 1, missions 1 to 3"
 release = "assets-1"
 sha256 = "6e599f7984393c0c5bfbf03274e757130d54c99a3039fd18359e94d2ec6aabe5"
 size = 3951492
+missions = ["s01m01", "s01m02", "s01m03"]
 inside = true

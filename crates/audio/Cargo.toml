@@ -13,5 +13,8 @@ publish = false
 [dependencies]
 paceborne-story.workspace = true
 opus-decoder = "0.1.1"
+serde.workspace = true
 serde_json.workspace = true
+sha2 = "0.11"
 thiserror.workspace = true
+toml = "1"

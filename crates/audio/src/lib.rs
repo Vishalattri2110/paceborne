@@ -7,6 +7,7 @@ pub mod music;
 pub mod ogg;
 pub mod pack;
 pub mod player;
+pub mod shelf;
 mod synth;
 mod wav;
 

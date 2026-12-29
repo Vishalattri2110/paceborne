@@ -18,6 +18,7 @@ mod sim;
 pub mod system;
 mod town;
 mod ui;
+mod voices;
 mod ways;
 
 /// Starts the app, and returns when it is closed.

@@ -122,6 +122,7 @@ fn Main(app: App) -> Element {
     screens::daily::provide(app);
     let data = screens::data::provide(app, atlas);
     use_future(move || listen(app, atlas, data));
+    crate::voices::provide();
     use_future(move || run::follow(app));
     use_effect(move || {
         let theme = app.profile.read().theme;
@@ -180,6 +181,7 @@ fn Main(app: App) -> Element {
                         Screen::Bin => rsx! { screens::edit::Bin {} },
                         Screen::Gear => rsx! { screens::edit::gear::GearPage {} },
                         Screen::Training(page) => rsx! { screens::training::TrainingPage { page } },
+                        Screen::Voices => rsx! { screens::voices::VoicesPage {} },
                         Screen::Map(page) => rsx! { screens::maps::MapScreen { page } },
                         Screen::Kind(kind) => rsx! { screens::daily::kind::KindPage { kind } },
                         Screen::Sleep => rsx! { screens::daily::sleep::SleepPage {} },

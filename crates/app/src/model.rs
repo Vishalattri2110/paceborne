@@ -39,6 +39,7 @@ pub enum Screen {
     NewActivity,
     Bin,
     Gear,
+    Voices,
     Map(crate::screens::maps::Page),
     Daily(crate::screens::daily::Page),
     Friends(crate::screens::friends::Page),
@@ -75,6 +76,7 @@ impl Screen {
             Screen::NewActivity => "add",
             Screen::Bin => "deleted",
             Screen::Gear => "gear",
+            Screen::Voices => "voices",
             Screen::Map(page) => page.name(),
             Screen::Daily(page) => page.name(),
             Screen::Friends(page) => page.name(),
@@ -104,6 +106,7 @@ impl Screen {
             "add" => Screen::NewActivity,
             "deleted" => Screen::Bin,
             "gear" => Screen::Gear,
+            "voices" => Screen::Voices,
             _ => {
                 if let Some(id) = name.strip_prefix("mission:") {
                     return Some(Screen::Mission(id.into()));
@@ -493,9 +496,16 @@ mod tests {
 
     #[test]
     fn screens_have_names_for_the_command_line() {
-        for name in
-            ["today", "settings", "mission:s01m01", "kind:steps", "connect", "daily:stress", "daily:explain:stress"]
-        {
+        for name in [
+            "today",
+            "settings",
+            "voices",
+            "mission:s01m01",
+            "kind:steps",
+            "connect",
+            "daily:stress",
+            "daily:explain:stress",
+        ] {
             assert!(Screen::from_name(name).is_some(), "{name}");
         }
         assert!(Screen::from_name("nowhere").is_none());

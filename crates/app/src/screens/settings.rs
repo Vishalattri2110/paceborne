@@ -125,6 +125,9 @@ pub fn SettingsPage() -> Element {
                     }
                 }
                 div { class: "rows",
+                    Row { icon: Icon::Voice, title: "Voices", text: "Load the voices of more missions", onclick: move |()| app.open(Screen::Voices) }
+                }
+                div { class: "rows",
                     Switch { title: "Chases", on: p.chase.on, onchange: move |on| app.set(|p| p.chase.on = on) }
                     Switch { title: "A higher pulse counts too", text: "In a chase, with a heart-rate sensor", on: p.chase.heart, onchange: move |on| app.set(|p| p.chase.heart = on) }
                     Switch { title: "Words on the screen", text: "Read along with what is said", on: p.captions, onchange: move |on| app.set(|p| p.captions = on) }
