@@ -48,17 +48,46 @@ pub enum Sound {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Action {
     /// Play these one after the other, then report `Director::played` with the number.
-    Play { number: u32, sounds: Vec<Sound> },
-    ChaseStarted { name: String, seconds: u32, target: f32 },
+    Play {
+        number: u32,
+        sounds: Vec<Sound>,
+    },
+    ChaseStarted {
+        name: String,
+        seconds: u32,
+        target: f32,
+    },
     /// Sent every second of a chase.
-    ChaseMoved { closeness: f32, gap: f32, left: f32 },
-    ChaseEnded { name: String, end: ChaseEnd },
-    ChoiceOpened { id: String, options: [String; 2], seconds: u32 },
-    ChoiceClosed { id: String, option: usize },
-    EffortStarted { effort: Effort, seconds: u32 },
+    ChaseMoved {
+        closeness: f32,
+        gap: f32,
+        left: f32,
+    },
+    ChaseEnded {
+        name: String,
+        end: ChaseEnd,
+    },
+    ChoiceOpened {
+        id: String,
+        options: [String; 2],
+        seconds: u32,
+    },
+    ChoiceClosed {
+        id: String,
+        option: usize,
+    },
+    EffortStarted {
+        effort: Effort,
+        seconds: u32,
+    },
     EffortEnded,
-    Found { item: String, count: u32 },
-    Lost { item: String },
+    Found {
+        item: String,
+        count: u32,
+    },
+    Lost {
+        item: String,
+    },
     Codex(String),
     SceneStarted(usize),
     Finished,

@@ -128,8 +128,9 @@ pub fn problems(mission: &Mission, library: &Library) -> Vec<String> {
             }
             Beat::Sfx(name) => (!SFX.contains(&name.as_str())).then(|| format!("there is no sound \"{name}\"")),
             Beat::Music(name) => (!MUSIC.contains(&name.as_str())).then(|| format!("there is no music \"{name}\"")),
-            Beat::Give { item, .. } => (!crate::base::ITEMS.iter().any(|i| i.id == item))
-                .then(|| format!("there is no item \"{item}\"")),
+            Beat::Give { item, .. } => {
+                (!crate::base::ITEMS.iter().any(|i| i.id == item)).then(|| format!("there is no item \"{item}\""))
+            }
             Beat::Codex(page) => {
                 (!library.codex.iter().any(|p| p.id == *page)).then(|| format!("there is no codex page \"{page}\""))
             }
