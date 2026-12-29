@@ -62,6 +62,11 @@ const STEPS: &[&str] = &[
     ) WITHOUT ROWID;
     CREATE TABLE food_cache (code TEXT PRIMARY KEY, read_ms INTEGER NOT NULL, json TEXT NOT NULL) WITHOUT ROWID;
 ",
+    // What was deleted before is given the full time in the bin.
+    "
+    ALTER TABLE activity ADD COLUMN deleted_ms INTEGER;
+    UPDATE activity SET deleted_ms = CAST(strftime('%s', 'now') AS INTEGER) * 1000 WHERE deleted = 1;
+",
 ];
 
 pub fn run(db: &mut Connection) -> Result {

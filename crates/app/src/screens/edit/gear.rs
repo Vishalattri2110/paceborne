@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: Apache-2.0
+use crate::{
+    model::App,
+    ui::{
+        icons::Icon,
+        parts::{Empty, Head, Row, Segments, Sheet, Switch},
+    },
+};
+use dioxus::prelude::*;
+use paceborne_core::Sport;
+use paceborne_diary::gear::{unknown, Gear, Sort};
+
+fn icon(sort: Sort) -> Icon {
+    match sort {
+        Sort::Shoes => Icon::Run,
+        Sort::Bike => Icon::Ride,
+        Sort::Other => Icon::Gym,
+    }
+}
+
+/// The sports that a sort of gear is offered for.
+fn sports(sort: Sort) -> Vec<Sport> {
+    let fits = |s: &Sport| match sort {
+        Sort::Shoes => s.is_run() || s.is_walk(),
+        Sort::Bike => s.is_ride(),
+        Sort::Other => true,
+    };
+    Sport::ALL.iter().copied().filter(fits).collect()
+}
+
+/// What the list says below the name.
+fn state(gear: &Gear, app: App) -> (String, bool) {
+    let units = app.profile.read().units;
+    let used = gear.worn(&app.activities.read());
+    match (gear.retired, used, gear.limit_m) {
+        (true, ..) => ("No longer in use".into(), false),
+        (_, Some(u), Some(limit)) if u >= 1.0 => {
+            (format!("Past the {} you set. Time for a new one?", units.distance_named(limit)), true)
+        }
+        (_, Some(u), Some(limit)) => (format!("{:.0}% of {}", u * 100.0, units.distance_named(limit)), u >= 0.9),
+        _ => ("No reminder set".into(), false),
+    }
+}
+
+/// Gear that has reached its limit, for the main screens.
+pub fn worn_out(app: App) -> Vec<Gear> {
+    let all: Vec<Gear> = app.store().borrow().kept().unwrap_or_default();
+    let activities = app.activities.read();
+    all.into_iter().filter(|g| !g.retired && g.worn(&activities).is_some_and(|w| w >= 1.0)).collect()
+}
+
+#[component]
+pub fn GearPage() -> Element {
+    let app = use_context::<App>();
+    let mut turn = use_signal(|| 0u32);
+    let mut open = use_signal(|| None::<Gear>);
+    let list = use_memo(move || {
+        turn.read();
+        let mut all: Vec<Gear> = app.store().borrow().kept().unwrap_or_default();
+        all.sort_by_key(|g| (g.retired, g.name.to_lowercase()));
+        all
+    });
+    let list = list.read();
+    let activities = app.activities.read();
+    let units = app.profile.read().units;
+    let names = unknown(&list, &activities);
+    rsx! {
+        Head { title: "Gear", sub: "Distance and wear" }
+        if list.is_empty() && names.is_empty() {
+            Empty { icon: Icon::Run, title: "No gear yet", text: "Add your shoes or your bike. Paceborne counts the distance and reminds you when they are worn." }
+        }
+        div { class: "rows",
+            for g in list.iter().cloned() {
+                Row {
+                    key: "{g.id}",
+                    icon: icon(g.sort),
+                    tone: if state(&g, app).1 { "lamp" } else { "" },
+                    title: g.name.clone(),
+                    text: state(&g, app).0,
+                    value: units.distance_named(g.meters(&activities)),
+                    onclick: move |()| open.set(Some(g.clone())),
+                }
+            }
+        }
+        if !names.is_empty() {
+            h2 { "From your files" }
+            div { class: "rows",
+                for name in names {
+                    Row {
+                        key: "{name}",
+                        icon: Icon::Plus,
+                        title: name.clone(),
+                        text: "Named in your activities. Touch to set a reminder.",
+                        onclick: move |()| {
+                            let now = paceborne_tracker::link::now_ms();
+                            open.set(Some(Gear { id: paceborne_store::new_id(now), name: name.clone(), ..Gear::default() }));
+                        },
+                    }
+                }
+            }
+        }
+        button { class: "button second full", onclick: move |_| {
+            let now = paceborne_tracker::link::now_ms();
+            open.set(Some(Gear { id: paceborne_store::new_id(now), limit_m: Some(700_000.0), ..Gear::default() }));
+        }, "Add gear" }
+        if let Some(gear) = open.read().clone() {
+            Form { key: "{gear.id}", gear, onclose: move |()| { open.set(None); turn += 1; } }
+        }
+    }
+}
+
+#[component]
+fn Form(gear: Gear, onclose: EventHandler<()>) -> Element {
+    let app = use_context::<App>();
+    let long = app.profile.peek().units.long();
+    let shown = |m: f64| if m > 0.0 { format!("{:.0}", m / long) } else { String::new() };
+    let mut g = use_signal(|| gear.clone());
+    let mut before = use_signal(|| shown(gear.before_m));
+    let mut limit = use_signal(|| shown(gear.limit_m.unwrap_or(0.0)));
+    let known = app.store().borrow().kept::<Gear>().unwrap_or_default().iter().any(|k| k.id == gear.id);
+    let sorts = [Sort::Shoes, Sort::Bike, Sort::Other];
+    let long_name = app.profile.read().units.long_name();
+    let id = gear.id.clone();
+    let save = move |_| {
+        let read = |t: &str| t.trim().replace(',', ".").parse::<f64>().ok().filter(|v| *v >= 0.0 && *v < 1e6);
+        let mut thing = g.peek().clone();
+        thing.name = thing.name.trim().into();
+        if thing.name.is_empty() {
+            return app.warn("Give it a name.");
+        }
+        thing.before_m = read(&before.peek()).unwrap_or(0.0) * long;
+        thing.limit_m = read(&limit.peek()).filter(|l| *l > 0.0).map(|l| l * long);
+        let store = app.store();
+        let store = store.borrow();
+        // One thing is the usual one for a sport.
+        for mut other in store.kept::<Gear>().unwrap_or_default() {
+            let count = other.sports.len();
+            other.sports.retain(|s| !thing.sports.contains(s));
+            if other.id != thing.id && other.sports.len() != count {
+                let _ = store.keep(&other);
+            }
+        }
+        if store.keep(&thing).is_err() {
+            return app.warn("It could not be saved. Is the storage full?");
+        }
+        onclose.call(());
+    };
+    rsx! {
+        Sheet { title: "Gear", onclose,
+            label { class: "field", span { "Name" }
+                input { value: "{g.read().name}", maxlength: "60", placeholder: "Blue road shoes", oninput: move |e| g.write().name = e.value() }
+            }
+            Segments { label: "Kind", options: vec!["Shoes".into(), "Bike".into(), "Other".into()],
+                chosen: sorts.iter().position(|s| *s == g.read().sort).unwrap_or(0),
+                onchange: move |i: usize| { let mut g = g.write(); g.sort = sorts[i]; g.sports.clear(); } }
+            div { class: "pair",
+                label { class: "field", span { "Before, {long_name}" }
+                    input { inputmode: "decimal", placeholder: "0", value: "{before}", oninput: move |e| before.set(e.value()) }
+                }
+                label { class: "field", span { "Remind at, {long_name}" }
+                    input { inputmode: "decimal", placeholder: "never", value: "{limit}", oninput: move |e| limit.set(e.value()) }
+                }
+            }
+            div { class: "field", span { "Use it by itself for" }
+                div { class: "chips",
+                    for s in sports(g.read().sort) {
+                        button { key: "{s.key()}", class: "chip", style: "padding-left:1rem", "aria-pressed": "{g.read().sports.contains(&s)}",
+                            onclick: move |_| {
+                                let mut g = g.write();
+                                if g.sports.contains(&s) { g.sports.retain(|x| *x != s) } else { g.sports.push(s) }
+                            }, "{s.name()}" }
+                    }
+                }
+            }
+            Switch { title: "No longer in use", on: g.read().retired, onchange: move |on| g.write().retired = on }
+            button { class: "button full", onclick: save, "Save" }
+            if known {
+                button { class: "button bad full", onclick: move |_| { let _ = app.store().borrow().unkeep::<Gear>(&id); onclose.call(()); }, "Delete" }
+            }
+        }
+    }
+}

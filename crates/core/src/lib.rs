@@ -3,6 +3,7 @@
 //! network: everything here can be replayed in a test.
 
 pub mod address;
+pub mod edit;
 pub mod filter;
 pub mod geo;
 pub mod recorder;

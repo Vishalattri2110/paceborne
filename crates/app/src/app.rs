@@ -113,6 +113,7 @@ fn Main(app: App) -> Element {
     #[cfg(target_os = "android")]
     use_hook(crate::pulse::start);
     use_context_provider(|| app);
+    screens::training::provide(app);
     use_future(move || listen(app));
     use_future(move || run::follow(app));
     use_effect(move || {
@@ -168,6 +169,11 @@ fn Main(app: App) -> Element {
                         Screen::HealthPrivacy => rsx! { screens::connect::Privacy {} },
                         Screen::Kind(kind) => rsx! { screens::health::KindPage { kind } },
                         Screen::Sleep => rsx! { screens::health::SleepPage {} },
+                        Screen::Change(id) => rsx! { screens::edit::change::Change { key: "{id}", id } },
+                        Screen::NewActivity => rsx! { screens::edit::manual::Manual {} },
+                        Screen::Bin => rsx! { screens::edit::Bin {} },
+                        Screen::Gear => rsx! { screens::edit::gear::GearPage {} },
+                        Screen::Training(page) => rsx! { screens::training::TrainingPage { page } },
                     }
                 }
             }
@@ -359,7 +365,7 @@ fn ToastBar() -> Element {
         div { class: if toast.bad { "toast bad" } else { "toast" }, role: if toast.bad { "alert" } else { "status" }, key: "{toast.number}",
             p { "{toast.text}" }
             if let Some(id) = toast.undo.clone() {
-                button { class: "text-button", onclick: move |_| app.undo_delete(&id), "Undo" }
+                button { class: "text-button", onclick: move |_| app.undo(&id), "Undo" }
             }
             button { class: "icon-button", "aria-label": "Dismiss", onclick: move |_| app.toast.set(None), Glyph { icon: Icon::Close, size: 20 } }
         }

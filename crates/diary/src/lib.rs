@@ -6,6 +6,7 @@
 pub mod body;
 pub mod cycle;
 pub mod food;
+pub mod gear;
 pub mod glucose;
 pub mod medicine;
 pub mod mood;

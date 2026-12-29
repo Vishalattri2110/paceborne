@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
+use super::training::{self, home};
 use crate::{
     model::{date_of, day_name, local, today, week_of, App, Screen},
     ui::{
-        charts::{Bar, Bars},
         icons::{sport, Glyph, Icon},
-        parts::{Empty, TabHead},
+        parts::{Empty, Row, TabHead},
     },
 };
-use chrono::Days;
 use dioxus::prelude::*;
 use paceborne_core::{sport::Rate, units::duration, Activity};
 
@@ -47,28 +46,12 @@ pub fn Train() -> Element {
             div { class: "card",
                 Empty { icon: Icon::Run, title: "Nothing recorded yet", text: "Your runs, walks and rides will be listed here, week by week.",
                     button { class: "button lamp", onclick: move |_| app.open(Screen::Start(None)), "Record something" }
+                    button { class: "button second", onclick: move |_| app.open(Screen::NewActivity), "Add one by hand" }
                 }
             }
         };
     }
     let monday = week_of(today());
-    let weeks: Vec<Bar> = (0..12u64)
-        .rev()
-        .map(|back| {
-            let from = monday - Days::new(back * 7);
-            let to = from + Days::new(7);
-            let meters: f64 =
-                activities.iter().filter(|a| (from..to).contains(&date_of(a))).map(|a| a.summary.meters).sum();
-            Bar {
-                value: meters,
-                label: if back % 3 == 2 || back == 0 { from.format("%-d %b").to_string() } else { String::new() },
-                text: units.distance_named(meters),
-                strong: back == 0,
-            }
-        })
-        .collect();
-    let this = weeks.last().map_or(0.0, |b| b.value);
-    let before: f64 = weeks[7..11].iter().map(|b| b.value).sum::<f64>() / 4.0;
     let mut groups: Vec<(String, f64, Vec<Activity>)> = Vec::new();
     let mut last = None;
     for a in activities.iter().take(*shown.read()) {
@@ -90,13 +73,13 @@ pub fn Train() -> Element {
     let more = activities.len() > *shown.read();
     rsx! {
         TabHead { title: "Train" }
-        section { class: "card",
-            div {
-                p { class: "muted", "Distance this week" }
-                p { class: "big", "{units.distance(this)}" small { " {units.long_name()}" } }
-                p { class: "fine", "Four weeks before, on average: {units.distance_named(before)}" }
-            }
-            Bars { bars: weeks, height: 110 }
+        training::parts::Working {}
+        for g in super::edit::gear::worn_out(app) {
+            Row { key: "{g.id}", icon: Icon::Alert, tone: "lamp", title: "{g.name} has reached its distance", text: "You asked to be reminded of it.", onclick: move |()| app.open(Screen::Gear) }
+        }
+        div { class: "columns",
+            div { home::PlanCard {} home::WeekCard {} }
+            div { home::Tiles {} home::Links {} }
         }
         for (name, meters, list) in groups {
             section { key: "{name}",
@@ -111,6 +94,10 @@ pub fn Train() -> Element {
         }
         if more {
             button { class: "button second full", onclick: move |_| shown += 60, "Show older ones" }
+        }
+        div { class: "actions",
+            button { class: "button small second", onclick: move |_| app.open(Screen::NewActivity), "Add an activity" }
+            button { class: "button small second", onclick: move |_| app.open(Screen::Bin), "Deleted activities" }
         }
     }
 }

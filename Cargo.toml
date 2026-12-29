@@ -64,3 +64,6 @@ opt-level = 2
 
 [profile.dev.package.paceborne-map]
 opt-level = 2
+
+[profile.dev.package.paceborne-train]
+opt-level = 2

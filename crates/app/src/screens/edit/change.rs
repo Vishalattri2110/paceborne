@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: Apache-2.0
+use super::when;
+use crate::{
+    model::{App, Screen},
+    ui::{
+        charts::RouteShape,
+        icons::Icon,
+        parts::{Empty, Head, Segments, Stat, Switch},
+    },
+};
+use dioxus::prelude::*;
+use paceborne_core::{
+    edit::{crop, join, split, Part},
+    geo::Pos,
+    units::clock,
+    Activity,
+};
+
+/// Cut off the ends, divide into two, or join with others. The original goes to the bin.
+#[component]
+pub fn Change(id: String) -> Element {
+    let app = use_context::<App>();
+    let key = id.clone();
+    let points = use_memo(move || app.store().borrow().points(&key).unwrap_or_default());
+    let length = points.read().last().map_or(0, |p| p.t / 1000);
+    let mut mode = use_signal(|| 0usize);
+    let mut from = use_signal(|| 0u32);
+    let mut to = use_signal(|| length);
+    let mut at = use_signal(|| length / 2);
+    let mut others = use_signal(Vec::<String>::new);
+    let Some(a) = app.activity(&id) else {
+        return rsx! {
+            Head { title: "Change" }
+            Empty { icon: Icon::Info, title: "This activity is gone", text: "It was deleted." }
+        };
+    };
+    if length < 10 && a.summary.elapsed_s >= 10.0 {
+        return rsx! {
+            Head { title: "Change", sub: a.title() }
+            Empty { icon: Icon::Info, title: "Nothing to cut", text: "Only the totals of this activity are known, not how it went from minute to minute." }
+        };
+    }
+    let near: Vec<Activity> = app
+        .activities
+        .read()
+        .iter()
+        .filter(|b| b.id != a.id && b.sport == a.sport && (b.start_ms - a.start_ms).abs() < 24 * 3_600_000)
+        .cloned()
+        .collect();
+    let parts: Vec<Part> = {
+        let points = points.read();
+        match *mode.read() {
+            0 => crop(&a, &points, *from.read() * 1000, to.read().saturating_mul(1000).saturating_add(999))
+                .filter(|_| *from.read() > 0 || *to.read() < length)
+                .into_iter()
+                .collect(),
+            1 => split(&a, &points, *at.read() * 1000).map(|(x, y)| vec![x, y]).unwrap_or_default(),
+            _ => {
+                let store = app.store();
+                let store = store.borrow();
+                let chosen = near.iter().filter(|b| others.read().contains(&b.id));
+                let mut all: Vec<Part> = chosen.map(|b| (b.clone(), store.points(&b.id).unwrap_or_default())).collect();
+                all.push((a.clone(), points.to_vec()));
+                join(all).into_iter().collect()
+            }
+        }
+    };
+    let clash = *mode.read() == 2 && !others.read().is_empty() && parts.is_empty();
+    let whole: Vec<Pos> = points.read().iter().filter_map(|p| p.pos).collect();
+    let ready = !parts.is_empty();
+    let save = {
+        let parts = parts.clone();
+        let id = id.clone();
+        move |_| {
+            let mut old = vec![id.clone()];
+            if *mode.peek() == 2 {
+                old.extend(others.peek().iter().cloned());
+            }
+            app.replace_activities(&old, &parts);
+        }
+    };
+    rsx! {
+        Head { title: "Change", sub: a.title() }
+        Segments {
+            label: "What to do",
+            options: vec!["Crop".into(), "Divide".into(), "Join".into()],
+            chosen: *mode.read(),
+            onchange: move |i: usize| mode.set(i),
+        }
+        match *mode.read() {
+            0 => rsx! {
+                section { class: "card",
+                    Slide { name: "Starts at", value: *from.read(), max: length, onchange: move |v: u32| from.set(v.min(to.peek().saturating_sub(1))) }
+                    Slide { name: "Ends at", value: *to.read(), max: length, onchange: move |v: u32| to.set(v.max(*from.peek() + 1)) }
+                }
+            },
+            1 => rsx! {
+                section { class: "card",
+                    Slide { name: "Divide at", value: *at.read(), max: length, onchange: move |v: u32| at.set(v) }
+                }
+            },
+            _ => rsx! {
+                if near.is_empty() {
+                    Empty { icon: Icon::Info, title: "Nothing to join", text: "There is no other {a.sport.name().to_lowercase()} within a day of this one." }
+                } else {
+                    div { class: "rows",
+                        for b in near {
+                            Switch {
+                                key: "{b.id}",
+                                title: b.title(),
+                                text: format!("{} \u{b7} {}", when(&b), clock(b.summary.moving_s)),
+                                on: others.read().contains(&b.id),
+                                onchange: move |on| {
+                                    others.write().retain(|o| *o != b.id);
+                                    if on { others.write().push(b.id.clone()); }
+                                },
+                            }
+                        }
+                    }
+                }
+                if clash { p { class: "muted", role: "status", "Two of these happened at the same time, so they cannot be joined." } }
+            },
+        }
+        for (i, (part, list)) in parts.iter().enumerate() {
+            section { class: "card", key: "{i}",
+                if parts.len() > 1 { h2 { if i == 0 { "First part" } else { "Second part" } } }
+                if whole.len() > 1 { RouteShape { points: list.iter().filter_map(|p| p.pos).collect::<Vec<_>>(), height: 160 } }
+                Totals { activity: part.clone() }
+            }
+        }
+        p { class: "fine", "The original goes to the deleted activities. Its page has a button to bring it back." }
+        div { class: "dock",
+            button { class: "button full", disabled: !ready, onclick: save, "Save the change" }
+        }
+    }
+}
+
+#[component]
+fn Slide(name: String, value: u32, max: u32, onchange: EventHandler<u32>) -> Element {
+    rsx! {
+        label { class: "field",
+            span { "{name} " b { "{clock(f64::from(value))}" } }
+            input { r#type: "range", min: "0", max: "{max}", step: "1", value: "{value}", "aria-valuetext": "{clock(f64::from(value))}",
+                oninput: move |e| if let Ok(v) = e.value().parse() { onchange.call(v) } }
+        }
+    }
+}
+
+#[component]
+fn Totals(activity: Activity) -> Element {
+    let units = use_context::<App>().profile.read().units;
+    let s = &activity.summary;
+    rsx! {
+        dl { class: "stats",
+            if s.meters > 10.0 { Stat { name: "Distance", value: units.distance(s.meters), unit: units.long_name() } }
+            Stat { name: "Moving time", value: clock(s.moving_s) }
+            if s.elapsed_s - s.moving_s > 30.0 { Stat { name: "Elapsed", value: clock(s.elapsed_s) } }
+            if s.meters > 10.0 { Stat { name: "Average", value: units.rate(activity.sport, s.avg_speed), unit: units.rate_name(activity.sport) } }
+            if let Some(h) = s.avg_heart { Stat { name: "Heart rate", value: "{h.round()}", unit: "bpm" } }
+        }
+    }
+}
+
+impl App {
+    pub fn replace_activities(self, old: &[String], new: &[Part]) {
+        let saved = self.store().borrow_mut().replace(old, new, paceborne_tracker::link::now_ms());
+        if saved.is_err() {
+            return self.warn("The change could not be saved. Is the storage full?");
+        }
+        self.reload();
+        let mut app = self;
+        if let Some((first, _)) = new.first() {
+            // The page of the old activity lies below this one.
+            app.back();
+            app.replace(Screen::Activity(first.id.clone()));
+            app.toast("Saved. The original is kept.".into(), false, Some(first.id.clone()));
+        }
+    }
+}

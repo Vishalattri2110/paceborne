@@ -45,6 +45,15 @@ pub struct Profile {
     pub height_cm: Option<f32>,
     pub weight_kg: Option<f32>,
     pub max_heart: Option<u8>,
+    /// Entered by hand. Without it the measured values of the last weeks count.
+    pub rest_heart: Option<u8>,
+    pub threshold_heart: Option<u8>,
+    /// Metres per second.
+    pub threshold_speed: Option<f32>,
+    /// Watts.
+    pub threshold_power: Option<u16>,
+    /// The lower ends of five heart-rate zones.
+    pub own_heart: Option<[u8; 5]>,
     pub units: Units,
     pub theme: Theme,
     pub auto_pause: bool,
@@ -103,6 +112,11 @@ impl Default for Profile {
             height_cm: None,
             weight_kg: None,
             max_heart: None,
+            rest_heart: None,
+            threshold_heart: None,
+            threshold_speed: None,
+            threshold_power: None,
+            own_heart: None,
             units: Units::Metric,
             theme: Theme::System,
             auto_pause: true,

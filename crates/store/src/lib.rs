@@ -2,6 +2,7 @@
 //! Everything that is kept: one SQLite file in the data folder.
 
 mod diary;
+mod edits;
 mod health;
 mod migrate;
 pub mod profile;
@@ -155,22 +156,6 @@ impl Store {
         Ok(data.and_then(|d| unpack(&d)).unwrap_or_default())
     }
 
-    /// It can be brought back until `purge`.
-    pub fn delete(&self, id: &str) -> Result {
-        self.db.execute("UPDATE activity SET deleted = 1 WHERE id = ?1", [id])?;
-        Ok(())
-    }
-
-    pub fn restore(&self, id: &str) -> Result {
-        self.db.execute("UPDATE activity SET deleted = 0 WHERE id = ?1", [id])?;
-        Ok(())
-    }
-
-    pub fn purge(&self) -> Result {
-        self.db.execute("DELETE FROM activity WHERE deleted = 1", [])?;
-        Ok(())
-    }
-
     /// Changes whenever another process or connection has written.
     pub fn version(&self) -> Result<i64> {
         Ok(self.db.query_row("PRAGMA data_version", [], |r| r.get(0))?)
@@ -254,19 +239,23 @@ mod tests {
         store.save_recording(&recording("a", 1000), 5).unwrap();
         store.save_recording(&recording("b", 2000), 6).unwrap();
         drop(store);
-        let store = Store::open(&dir).unwrap();
+        let mut store = Store::open(&dir).unwrap();
         let all = store.activities().unwrap();
         assert_eq!(all.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(), ["b", "a"]);
         assert_eq!(store.points("a").unwrap(), recording("a", 0).points);
         let story = store.story().unwrap();
         assert_eq!((story.missions["s01m01"].times, story.base.items["rope"]), (2, 4));
         assert!(store.profile().unwrap().stride_for(Sport::Run) > 1.0);
-        store.delete("a").unwrap();
+        store.delete("a", 10).unwrap();
         assert!(store.activity("a").unwrap().is_none());
-        store.restore("a").unwrap();
+        assert_eq!(store.bin().unwrap()[0].1, 10);
+        store.bring_back("a").unwrap();
         assert!(store.activity("a").unwrap().is_some());
-        store.delete("a").unwrap();
-        store.purge().unwrap();
+        store.delete("a", 10).unwrap();
+        store.purge(10).unwrap();
+        assert_eq!(store.bin().unwrap().len(), 1);
+        store.purge(11).unwrap();
+        assert!(store.bin().unwrap().is_empty());
         assert!(store.points("a").unwrap().is_empty());
         drop(store);
         std::fs::remove_dir_all(dir).unwrap();

@@ -7,6 +7,7 @@ use dioxus::prelude::*;
 use paceborne_core::{Activity, Sport};
 use paceborne_health::Day;
 use paceborne_store::{Profile, Store, StoryProgress};
+use paceborne_tracker::link::now_ms;
 use paceborne_tracker::{link::Link, Status};
 use std::{cell::RefCell, collections::BTreeMap, path::PathBuf, rc::Rc};
 
@@ -31,6 +32,11 @@ pub enum Screen {
     HealthPrivacy,
     Kind(paceborne_health::Kind),
     Sleep,
+    Training(crate::screens::training::Page),
+    Change(String),
+    NewActivity,
+    Bin,
+    Gear,
 }
 
 impl Screen {
@@ -56,6 +62,11 @@ impl Screen {
             Screen::HealthPrivacy => "Your health data",
             Screen::Kind(kind) => kind.name(),
             Screen::Sleep => "Sleep",
+            Screen::Training(page) => page.name(),
+            Screen::Change(_) => "change",
+            Screen::NewActivity => "add",
+            Screen::Bin => "deleted",
+            Screen::Gear => "gear",
         }
     }
 
@@ -76,12 +87,21 @@ impl Screen {
             "connect" => Screen::Connect,
             "health-privacy" => Screen::HealthPrivacy,
             "sleep" => Screen::Sleep,
+            "add" => Screen::NewActivity,
+            "deleted" => Screen::Bin,
+            "gear" => Screen::Gear,
             _ => {
                 if let Some(id) = name.strip_prefix("mission:") {
                     return Some(Screen::Mission(id.into()));
                 }
                 if let Some(id) = name.strip_prefix("activity:") {
                     return Some(Screen::Activity(id.into()));
+                }
+                if let Some(id) = name.strip_prefix("change:") {
+                    return Some(Screen::Change(id.into()));
+                }
+                if let Some(page) = name.strip_prefix("training:") {
+                    return crate::screens::training::Page::from_name(page).map(Screen::Training);
                 }
                 return name.strip_prefix("kind:").and_then(paceborne_health::Kind::from_key).map(Screen::Kind);
             }
@@ -195,6 +215,8 @@ impl App {
         } else {
             Store::open(&dir).map_err(|e| e.to_string())?
         };
+        // What was deleted a month ago is forgotten now.
+        let _ = store.purge(now_ms() - crate::screens::edit::BIN_DAYS * 86_400_000);
         let mut profile = store.profile().map_err(|e| e.to_string())?;
         if let Some(theme) = options.theme {
             profile.theme = theme;
@@ -342,16 +364,24 @@ impl App {
     }
 
     pub fn delete_activity(mut self, id: &str) {
-        if self.store().borrow().delete(id).is_ok() {
+        if self.store().borrow().delete(id, now_ms()).is_ok() {
             self.activities.write().retain(|a| a.id != id);
             self.toast("Activity deleted".into(), false, Some(id.into()));
         }
     }
 
-    pub fn undo_delete(mut self, id: &str) {
-        let _ = self.store().borrow().restore(id);
+    /// Takes back a deletion or a change, see `Store::bring_back`.
+    pub fn undo(mut self, id: &str) {
+        let back = self.store().borrow_mut().bring_back(id).unwrap_or_default();
         self.toast.set(None);
+        let Some(first) = back.first() else {
+            return self.warn("The original is no longer there.");
+        };
         self.reload();
+        let gone = Screen::Activity(id.into());
+        for screen in self.path.write().iter_mut().filter(|s| **s == gone) {
+            *screen = Screen::Activity(first.clone());
+        }
     }
 
     /// What is known about a day, read once.

@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Choose what to record, then one large button.
 
-use super::story::next_mission;
+use super::{
+    story::next_mission,
+    training::{session::Steps, Training},
+};
 use crate::{
-    model::{App, Screen},
+    model::{today, App, Screen},
     run::{self, Choice},
     system,
     ui::{
@@ -17,6 +20,8 @@ use paceborne_story::{director::Plan as Length, library::library};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
+    /// The session of the training plan.
+    Plan,
     Free,
     Story,
     Intervals,
@@ -51,11 +56,30 @@ fn minutes(seconds: f64) -> String {
 pub fn Start(mission: Option<String>) -> Element {
     let app = use_context::<App>();
     let units = app.profile.read().units;
+    let training = use_context::<Training>();
+    // What was chosen on the page of a session, or what the plan has for today.
+    let session = use_hook(|| {
+        let mut next = training.next;
+        let chosen = next.peek().clone();
+        next.set(None);
+        chosen.or_else(|| {
+            let course = training.course.peek();
+            let open = course.plan.as_ref()?.on(today()).find(|s| s.is_open())?;
+            Some((open.sport, open.workout.clone()))
+        })
+    });
     let next = next_mission(&app.story.read()).map(|m| m.0.id.clone());
     let id = mission.clone().or(next);
     let of_story = id.as_deref().and_then(|id| library().mission(id)).cloned();
-    let mut sport = use_signal(|| app.profile.peek().last_sport);
-    let mut mode = use_signal(|| if mission.is_some() { Mode::Story } else { Mode::Free });
+    let mut sport = use_signal(|| match &session {
+        Some((sport, _)) if mission.is_none() => *sport,
+        _ => app.profile.peek().last_sport,
+    });
+    let mut mode = use_signal(|| match (&mission, &session) {
+        (Some(_), _) => Mode::Story,
+        (None, Some(_)) => Mode::Plan,
+        _ => Mode::Free,
+    });
     let mut goal = use_signal(|| Goal::Open);
     let mut time = use_signal(|| 30i32);
     let mut distance = use_signal(|| 5i32);
@@ -63,12 +87,16 @@ pub fn Start(mission: Option<String>) -> Element {
     let mut interval = use_signal(|| 1usize);
     let mut all = use_signal(|| false);
     let mut asking = use_signal(|| None::<Choice>);
-    let modes = [Mode::Free, Mode::Story, Mode::Intervals];
+    let mut modes = vec![(Mode::Free, "Free"), (Mode::Story, "Story"), (Mode::Intervals, "Intervals")];
+    if session.is_some() {
+        modes.insert(0, (Mode::Plan, "Plan"));
+    }
     let from_scene =
         of_story.as_ref().and_then(|m| app.story.read().missions.get(&m.id).map(|d| d.next_scene)).unwrap_or(0);
 
     let choice = {
         let of_story = of_story.clone();
+        let session = session.clone();
         move || {
             let mode = *mode.read();
             let length = match (mode, *goal.read()) {
@@ -83,16 +111,18 @@ pub fn Start(mission: Option<String>) -> Element {
                 mission: of_story.as_ref().filter(|_| mode == Mode::Story).map(|m| m.id.clone()),
                 from_scene,
                 length,
-                workout: (mode == Mode::Intervals).then(|| {
-                    Workout::intervals(
+                workout: match mode {
+                    Mode::Plan => session.as_ref().map(|s| s.1.clone()),
+                    Mode::Intervals => Some(Workout::intervals(
                         name,
                         300.0,
                         rounds,
                         workout::Length::Seconds(hard),
                         workout::Length::Seconds(easy),
                         300.0,
-                    )
-                }),
+                    )),
+                    _ => None,
+                },
             }
         }
     };
@@ -118,11 +148,16 @@ pub fn Start(mission: Option<String>) -> Element {
         }
         Segments {
             label: "Kind",
-            options: vec!["Free".into(), "Story".into(), "Intervals".into()],
-            chosen: modes.iter().position(|m| *m == *mode.read()).unwrap_or(0),
-            onchange: move |i: usize| mode.set(modes[i]),
+            options: modes.iter().map(|m| m.1.to_string()).collect::<Vec<_>>(),
+            chosen: modes.iter().position(|m| m.0 == *mode.read()).unwrap_or(0),
+            onchange: move |i: usize| mode.set(modes[i].0),
         }
         match *mode.read() {
+            Mode::Plan => rsx! {
+                if let Some((sport, workout)) = session.clone() {
+                    section { class: "card", h2 { "{workout.name}" } Steps { workout, sport } }
+                }
+            },
             Mode::Free => rsx! {
                 section { class: "card",
                     h2 { "Goal" }

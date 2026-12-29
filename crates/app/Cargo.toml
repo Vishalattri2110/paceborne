@@ -22,6 +22,7 @@ paceborne-audio.workspace = true
 paceborne-core.workspace = true
 paceborne-desk.workspace = true
 paceborne-device.workspace = true
+paceborne-diary.workspace = true
 paceborne-formats.workspace = true
 paceborne-health.workspace = true
 paceborne-session.workspace = true
@@ -29,6 +30,7 @@ paceborne-setup.workspace = true
 paceborne-store.workspace = true
 paceborne-story.workspace = true
 paceborne-tracker.workspace = true
+paceborne-train.workspace = true
 chrono.workspace = true
 dioxus = { version = "=0.7.10", default-features = false, features = ["macro", "html", "signals", "hooks", "launch", "document"] }
 serde.workspace = true

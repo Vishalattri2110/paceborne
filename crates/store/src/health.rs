@@ -45,7 +45,11 @@ impl Store {
         for record in &batch.deleted {
             tx.execute("DELETE FROM reading WHERE record = ?1", [record])?;
             tx.execute("DELETE FROM sleep WHERE record = ?1", [record])?;
-            tx.execute("UPDATE activity SET deleted = 1 WHERE id = 'hc-' || ?1", [record])?;
+            tx.execute(
+                "UPDATE activity SET deleted = 1, deleted_ms = CAST(strftime('%s', 'now') AS INTEGER) * 1000
+                 WHERE id = 'hc-' || ?1 AND deleted = 0",
+                [record],
+            )?;
         }
         for r in &batch.readings {
             insert(&tx, r)?;
@@ -57,6 +61,13 @@ impl Store {
             )?;
         }
         for (activity, points) in &batch.activities {
+            // What the person deleted or changed here does not come back with the next read.
+            let gone: Option<bool> = tx
+                .query_row("SELECT deleted <> 0 FROM activity WHERE id = ?1", [&activity.id], |r| r.get(0))
+                .optional()?;
+            if gone == Some(true) {
+                continue;
+            }
             // The route comes in a second read and must not be lost by a third one without it.
             let known: Option<i64> = tx
                 .query_row("SELECT length(data) FROM track WHERE activity = ?1", [&activity.id], |r| r.get(0))

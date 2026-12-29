@@ -47,8 +47,9 @@ pub struct Insight {
 /// person, as of the weight from day to day, do not count.
 pub fn stamp(a: &Activity, who: &Athlete) -> String {
     let round = |v: Option<f64>, step: f64| v.map_or(-1, |v| (v / step).round() as i64);
+    let own = who.own_heart.map_or(0, |l| l.iter().fold(0, |sum, v| sum * 251 + *v as i64));
     format!(
-        "{VERSION}.{:?}.{}.{:.0}.{:.0}.{}.{}.{}.{}.{}.{}.{}",
+        "{VERSION}.{own}.{:?}.{}.{:.0}.{:.0}.{}.{}.{}.{}.{}.{}.{}",
         a.sport,
         crate::day_of(a),
         a.summary.meters,

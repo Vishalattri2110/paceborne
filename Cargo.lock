@@ -3228,6 +3228,7 @@ dependencies = [
  "paceborne-core",
  "paceborne-desk",
  "paceborne-device",
+ "paceborne-diary",
  "paceborne-formats",
  "paceborne-health",
  "paceborne-session",
@@ -3235,6 +3236,7 @@ dependencies = [
  "paceborne-store",
  "paceborne-story",
  "paceborne-tracker",
+ "paceborne-train",
  "serde",
  "serde_json",
  "tokio",
@@ -3296,6 +3298,7 @@ name = "paceborne-diary"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "paceborne-core",
  "paceborne-health",
  "paceborne-train",
  "serde",

@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! A made-up person for the sample mode, and the clock of a run in this process.
 
-use paceborne_core::{
-    filter::Fix,
-    geo::Pos,
-    track::{summarize, Activity, Point},
-    Command, Input, Phase, Sport,
-};
+use paceborne_core::{filter::Fix, geo::Pos, track::Activity, Command, Input, Phase, Sport};
 use paceborne_health::{Kind, Reading, Sleep, Stage, StageKind};
 use paceborne_session::Plan;
 use paceborne_store::{
@@ -36,52 +31,7 @@ pub fn place(meters: f64, seed: f64) -> (Pos, f64) {
     (pos, 42.0 + 18.0 * (turn + seed).sin() + 9.0 * (turn * 4.0).sin())
 }
 
-fn activity(sport: Sport, start_ms: i64, seconds: u32, speed: f64, seed: f64) -> (Activity, Vec<Point>) {
-    let mut dist = 0.0;
-    let points: Vec<Point> = (0..=seconds)
-        .step_by(2)
-        .map(|s| {
-            let v = speed * (1.0 + 0.08 * wave(f64::from(s) / 40.0, seed));
-            if s > 0 {
-                dist += v * 2.0;
-            }
-            let (pos, alt) = place(dist, seed);
-            let warm = (f64::from(s) / 240.0).min(1.0);
-            let base = if sport.is_walk() { 98.0 } else { 146.0 };
-            let heart =
-                92.0 + (base - 92.0) * warm + 7.0 * wave(f64::from(s) / 90.0, seed + 1.0) + f64::from(s) / 400.0;
-            Point {
-                t: s * 1000,
-                pos: Some(pos),
-                alt: Some(alt as f32),
-                dist,
-                speed: Some(v as f32),
-                heart: Some(heart as u8),
-                cadence: Some(if sport.is_walk() { 112 } else { 168 }),
-                power: None,
-                moving: true,
-            }
-        })
-        .collect();
-    let mut summary = summarize(&points);
-    summary.kcal = Some(summary.meters / 1000.0 * 64.0);
-    summary.steps = Some((f64::from(seconds) / 60.0 * if sport.is_walk() { 112.0 } else { 168.0 }) as u32);
-    let id = paceborne_store::new_id(start_ms);
-    (
-        Activity {
-            id,
-            sport,
-            start_ms,
-            offset_min: crate::system::offset_min(),
-            source: "sample".into(),
-            summary,
-            ..Activity::default()
-        },
-        points,
-    )
-}
-
-/// Six weeks of a made-up person called Robin.
+/// Half a year of a made-up person called Robin.
 pub fn fill(store: &Store) -> Result<(), StoreError> {
     let midnight = crate::model::midnight(crate::model::today());
     store.put(
@@ -90,37 +40,23 @@ pub fn fill(store: &Store) -> Result<(), StoreError> {
             welcomed: true,
             name: "Robin".into(),
             birth_year: Some(1988),
-            sex: Sex::Unsaid,
+            sex: Sex::Man,
+            max_heart: Some(182),
             height_cm: Some(172.0),
             weight_kg: Some(68.0),
             health_daily: true,
             ..Profile::default()
         },
     )?;
-    let plans: [(i64, i64, Sport, u32, f64, &str); 9] = [
-        (0, 7, Sport::Run, 1860, 2.72, "The Last of the Oil"),
-        (2, 18, Sport::Run, 2520, 2.81, ""),
-        (3, 12, Sport::Walk, 2700, 1.42, ""),
-        (5, 9, Sport::Run, 4380, 2.66, "Long one round the bay"),
-        (7, 18, Sport::Run, 1980, 2.9, ""),
-        (9, 17, Sport::Walk, 3300, 1.38, ""),
-        (11, 18, Sport::Run, 2340, 2.7, ""),
-        (12, 10, Sport::Run, 4020, 2.6, ""),
-        (14, 7, Sport::Run, 1800, 2.76, ""),
-    ];
-    for block in 0..3 {
-        for (n, (day, hour, sport, seconds, speed, name)) in plans.iter().enumerate() {
-            let start = midnight - (day + block * 14) * DAY + hour * 3_600_000 + 540_000;
-            if start > now_ms() - 3_600_000 {
-                continue;
-            }
-            let seed = n as f64 * 0.7 + block as f64;
-            let (mut a, points) = activity(*sport, start, *seconds, speed - block as f64 * 0.06, seed);
-            if block == 0 {
-                a.name = name.to_string();
-            }
-            store.save(&a, Some(&points))?;
-        }
+    let end = crate::model::today();
+    let recent = paceborne_train::sample::history(3, end).filter(|(a, _)| a.start_ms > midnight - 190 * DAY);
+    let mut newest = None;
+    for (a, points) in recent.filter(|(a, _)| a.start_ms < now_ms() - 3 * 3_600_000) {
+        store.save(&a, Some(&points))?;
+        newest = Some(a).filter(|a| a.sport == Sport::Run).or(newest);
+    }
+    if let Some(run) = newest {
+        store.save(&Activity { name: "The Last of the Oil".into(), ..run }, None)?;
     }
     let mut story = StoryProgress { escaped: 5, caught: 2, ..StoryProgress::default() };
     for (n, id) in ["s01m01", "s01m02", "s01m03"].into_iter().enumerate() {

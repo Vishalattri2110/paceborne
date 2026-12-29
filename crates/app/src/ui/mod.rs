@@ -3,4 +3,4 @@ pub mod charts;
 pub mod icons;
 pub mod parts;
 
-pub const CSS: &str = include_str!("../../assets/app.css");
+pub const CSS: &str = concat!(include_str!("../../assets/app.css"), include_str!("../../assets/training.css"));

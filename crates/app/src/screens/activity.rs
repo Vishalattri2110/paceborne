@@ -5,7 +5,7 @@ use crate::{
     ui::{
         charts::{Line, RouteShape},
         icons::{Glyph, Icon},
-        parts::{Empty, Head, Sheet, Stat},
+        parts::{Empty, Head, Sheet, Stat, Switch},
     },
 };
 use dioxus::prelude::*;
@@ -16,6 +16,7 @@ use paceborne_core::{
     units::{clock, count},
     Activity, Point,
 };
+use paceborne_diary::gear::Gear;
 use paceborne_story::{base::item_name, director::Outcome, library::library};
 
 /// A mean for each of about 120 parts of the time.
@@ -91,6 +92,7 @@ pub fn ActivityPage(id: String) -> Element {
                     }
                 }
                 if let Some(outcome) = outcome { StoryResult { outcome } }
+                super::training::extra::Extra { id: a.id.clone() }
                 if parts.len() > 1 {
                     section { class: "card",
                         h2 { "Splits" }
@@ -171,6 +173,12 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
     let mut note = use_signal(|| activity.note.clone());
     let mut felt = use_signal(|| activity.felt);
     let (saved, removed, shared) = (activity.clone(), activity.id.clone(), activity.clone());
+    let mut gear = use_signal(|| activity.gear.clone());
+    let mut race = use_signal(|| activity.race);
+    let mut commute = use_signal(|| activity.commute);
+    let things: Vec<Gear> = app.store().borrow().kept().unwrap_or_default();
+    let changed = !paceborne_core::edit::made_from(&activity).is_empty();
+    let (cut, undone) = (activity.id.clone(), activity.id.clone());
     let words = ["Very easy", "Easy", "Moderate", "Hard", "All out"];
     rsx! {
         Sheet { title: "This activity", onclose,
@@ -188,11 +196,27 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
                     }
                 }
             }
+            if !things.is_empty() {
+                label { class: "field", span { "Gear" }
+                    select { onchange: move |e| gear.set(Some(e.value()).filter(|v| !v.is_empty())),
+                        option { value: "", selected: gear.read().is_none(), "None" }
+                        for g in things.iter().filter(|g| !g.retired || gear.read().as_deref().is_some_and(|n| g.is(n))) {
+                            option { key: "{g.id}", value: "{g.id}", selected: gear.read().as_deref().is_some_and(|n| g.is(n)), "{g.name}" }
+                        }
+                    }
+                }
+            }
+            Switch { title: "A race", on: *race.read(), onchange: move |on| race.set(on) }
+            Switch { title: "On the way to work", on: *commute.read(), onchange: move |on| commute.set(on) }
             button { class: "button full", onclick: move |_| {
-                app.save_activity(Activity { name: name.read().trim().into(), note: note.read().trim().into(), felt: *felt.read(), ..saved.clone() });
+                app.save_activity(Activity { name: name.read().trim().into(), note: note.read().trim().into(), felt: *felt.read(), gear: gear.read().clone(), race: *race.read(), commute: *commute.read(), ..saved.clone() });
                 onclose.call(());
             }, "Save" }
             div { class: "actions",
+                button { class: "button second", onclick: move |_| { onclose.call(()); app.open(Screen::Change(cut.clone())); }, Glyph { icon: Icon::Edit, size: 20 } "Crop, divide or join" }
+                if changed {
+                    button { class: "button second", onclick: move |_| { onclose.call(()); app.undo(&undone); }, "Bring back the original" }
+                }
                 button { class: "button second", onclick: move |_| { share(app, &shared); onclose.call(()); }, Glyph { icon: Icon::Share, size: 20 } "Share as GPX" }
                 button { class: "button bad", onclick: move |_| { app.delete_activity(&removed); onclose.call(()); app.back(); }, Glyph { icon: Icon::Trash, size: 20 } "Delete" }
             }

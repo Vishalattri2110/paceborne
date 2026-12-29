@@ -43,6 +43,7 @@ pub fn Today() -> Element {
         if waiting { Left {} }
         div { class: "columns",
             div {
+                super::training::home::PlanCard { only_today: true }
                 DayCard {}
                 Week {}
                 if let Some(last) = last {

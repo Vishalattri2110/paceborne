@@ -101,6 +101,14 @@ pub fn Bars(
     }
 }
 
+/// The parts of a route between places where the position was lost: nobody knows the way there.
+fn unbroken(points: &[Pos]) -> Vec<&[Pos]> {
+    let mut steps: Vec<f64> = points.windows(2).map(|w| w[0].distance(w[1])).collect();
+    steps.sort_by(f64::total_cmp);
+    let far = steps.get(steps.len() / 2).map_or(250.0, |m| (m * 20.0).max(250.0));
+    points.chunk_by(|a, b| a.distance(*b) <= far).collect()
+}
+
 /// A route on plain ground, with north at the top.
 #[component]
 pub fn RouteShape(
@@ -120,9 +128,11 @@ pub fn RouteShape(
         (width / 2.0 + x * scale, tall / 2.0 - y * scale)
     };
     let mut d = String::new();
-    for (i, at) in simplify(&points, 1.2 / scale).into_iter().enumerate() {
-        let (x, y) = place(points[at]);
-        let _ = write!(d, "{}{x:.1} {y:.1}", if i == 0 { "M" } else { "L" });
+    for part in unbroken(&points) {
+        for (i, at) in simplify(part, 1.2 / scale).into_iter().enumerate() {
+            let (x, y) = place(part[at]);
+            let _ = write!(d, "{}{x:.1} {y:.1}", if i == 0 { "M" } else { "L" });
+        }
     }
     let (start, end) = (place(points[0]), place(points[points.len() - 1]));
     // A bar of a round length that is about a fifth of the width.

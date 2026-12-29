@@ -44,6 +44,8 @@ pub struct Athlete {
     pub threshold_speed: Option<f64>,
     /// Watts that can be held for about an hour of cycling.
     pub threshold_power: Option<f64>,
+    /// The lower ends of five heart-rate zones, set by hand.
+    pub own_heart: Option<[f64; 5]>,
 }
 
 impl Default for Athlete {
@@ -57,6 +59,7 @@ impl Default for Athlete {
             threshold_heart: None,
             threshold_speed: None,
             threshold_power: None,
+            own_heart: None,
         }
     }
 }

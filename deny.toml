@@ -17,6 +17,12 @@ ignore = [
     # no reachable X server. The app cannot open a window there anyway. To be dropped with the next Dioxus.
     { id = "RUSTSEC-2026-0717", reason = "Only without any display; no fixed version fits Dioxus 0.7" },
     { id = "RUSTSEC-2026-0097", reason = "Runs only while building, without a logger" },
+    # No longer maintained, but without a known fault.
+    { id = "RUSTSEC-2026-0543", reason = "chrono: dates and time zones; no known fault" },
+    { id = "RUSTSEC-2025-0057", reason = "fxhash: comes with the window library" },
+    { id = "RUSTSEC-2024-0436", reason = "paste: runs only while building" },
+    { id = "RUSTSEC-2024-0370", reason = "proc-macro-error: runs only while building" },
+    { id = "RUSTSEC-2024-0429", reason = "glib 0.18: no crate used here calls the faulty iterator" },
 ]
 
 [licenses]

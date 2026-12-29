@@ -55,7 +55,8 @@ pub fn plan(app: App, choice: &Choice) -> Plan {
         goal: if mission.is_none() { choice.length } else { None },
         mission,
         workout: choice.workout.clone(),
-        gear: None,
+        gear: paceborne_diary::gear::usual(&app.store().borrow().kept().unwrap_or_default(), choice.sport)
+            .map(|g| g.id.clone()),
     }
 }
 

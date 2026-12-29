@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: Apache-2.0
+//! What the page of an activity says beyond what was recorded.
+
+use super::{
+    parts::Why,
+    records::text_of,
+    zones::{ranges, ZoneBars},
+    Training,
+};
+use crate::{
+    model::{day_name, App, Screen},
+    ui::parts::Stat,
+};
+use dioxus::prelude::*;
+use paceborne_core::{sport::Rate, units::clock};
+use paceborne_train::{courses, insight, zones::Zones};
+
+#[component]
+pub fn Extra(id: String) -> Element {
+    let app = use_context::<App>();
+    let training = use_context::<Training>();
+    let units = app.profile.read().units;
+    let all = training.all.read();
+    let Some(i) = all.iter().find(|i| i.id == id) else { return rsx! {} };
+    let sport = i.entry.sport;
+    let records = insight::records(&all);
+    let reached: Vec<(String, String, usize)> =
+        records.of(&id).into_iter().map(|(place, m)| (m.kind.name(), text_of(m, units), place)).collect();
+    let zones = Zones::heart(&training.who.read(), sport).filter(|z| z.zones.len() == i.heart_zones.len());
+    let timed: f64 = i.heart_zones.iter().sum();
+    let same = insight::matched(&all, &id);
+    let speeds: Vec<_> = same
+        .iter()
+        .filter(|i| i.entry.moving_s > 0.0)
+        .map(|i| (i.entry.day, i.entry.meters / i.entry.moving_s))
+        .collect();
+    let trend = courses::trend(&speeds);
+    let quickest = same.iter().map(|i| i.entry.moving_s).fold(f64::MAX, f64::min);
+    let flat = i.flat_speed.filter(|_| sport.rate() == Rate::Pace && i.entry.ascent > 30.0);
+    rsx! {
+        if !reached.is_empty() {
+            section { class: "card",
+                h2 { if reached.iter().any(|r| r.2 == 1) { "A record" } else { "Among your best" } }
+                for (name, value, place) in reached {
+                    div { key: "{name}", class: "reached",
+                        span { "{name}" }
+                        b { "{value}" }
+                        span { match place { 1 => "best ever", 2 => "2nd best", _ => "3rd best" } }
+                    }
+                }
+            }
+        }
+        if i.effort.is_some() || i.intensity.total() >= 1.0 || i.vo2.is_some() || flat.is_some() {
+            section { class: "card",
+                h2 { "Training effect" }
+                dl { class: "stats",
+                    if let Some(e) = &i.effort { Stat { name: "Effort", value: "{e.score:.0}" } }
+                    if i.intensity.total() >= 1.0 { Stat { name: "Intensity minutes", value: "{i.intensity.total():.0}" } }
+                    if let Some(v) = i.vo2 { Stat { name: "VO2 max, estimate", value: "{v.value:.0}" } }
+                    if let Some(v) = flat { Stat { name: "Pace on level ground", value: units.rate(sport, Some(v)), unit: units.rate_name(sport) } }
+                }
+                if let Some(e) = &i.effort { p { class: "fine", "Effort {e.method.name()}. An hour as hard as you can is 100." } }
+                Why { topic: "effort" }
+            }
+        }
+        if let Some(z) = zones.filter(|_| timed > 60.0) {
+            section { class: "card",
+                h2 { "Heart-rate zones" }
+                ZoneBars { names: z.zones.iter().map(|z| z.name.clone()).collect::<Vec<_>>(), ranges: ranges(&z, |v| format!("{v:.0}"), "bpm"), seconds: i.heart_zones.clone() }
+                Why { topic: "heart-zones" }
+            }
+        }
+        if same.len() > 1 {
+            section { class: "card",
+                h2 { "The same course, {same.len()} times" }
+                for other in same.iter().rev().take(6) {
+                    {
+                        let (key, here) = (other.id.clone(), other.id == id);
+                        rsx! {
+                            button { key: "{key}", class: if here { "reached here" } else { "reached" }, disabled: here, onclick: move |_| app.open(Screen::Activity(key.clone())),
+                                span { "{day_name(other.entry.day)}" }
+                                b { "{clock(other.entry.moving_s)}" }
+                                span { if other.entry.moving_s <= quickest { "quickest" } else { "+{clock(other.entry.moving_s - quickest)}" } }
+                            }
+                        }
+                    }
+                }
+                if let Some(t) = trend {
+                    p { class: "fine", if t.fit < 0.2 { "Your pace here stays about the same." } else if t.per_month > 0.0 { "You are getting quicker here." } else { "You have been slower here lately." } }
+                }
+                Why { topic: "same-course" }
+            }
+        }
+    }
+}

@@ -95,9 +95,12 @@ impl Zones {
         Some(Zones::new(System::Own, &names, limits.iter().copied()))
     }
 
-    /// The best heart-rate zones for what is known: by threshold only when it was entered, then by
-    /// reserve, then by maximum.
+    /// The best heart-rate zones for what is known: those set by hand, by threshold only when it was
+    /// entered, then by reserve, then by maximum.
     pub fn heart(athlete: &Athlete, sport: Sport) -> Option<Zones> {
+        if let Some(own) = athlete.own_heart.and_then(|l| Zones::own(&l)) {
+            return Some(own);
+        }
         if let Some(t) = athlete.threshold_heart {
             return Some(Zones::heart_by_threshold(t, sport.is_ride()));
         }
