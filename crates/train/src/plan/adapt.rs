@@ -399,7 +399,7 @@ mod tests {
         let (id, was) = (p.sessions[i].id, p.sessions[i].day);
         let changes = adapt(&mut p, &list, &on(was + Days::new(1)));
         assert_eq!(changes.len(), 1);
-        assert!(changes[0].text.contains("Moved") || changes[0].text.contains("let go"), "{changes:?}");
+        assert!(changes[0].text.starts_with("Moved from Wednesday to Thursday"), "{changes:?}");
         assert_eq!(changes[0].session, id);
         check(&p);
         let again = adapt(&mut p, &list, &on(was + Days::new(1)));

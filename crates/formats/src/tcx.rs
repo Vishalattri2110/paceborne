@@ -97,9 +97,12 @@ impl Visit for Reader {
             "Lap" => self.end_lap(),
             "Activity" => {
                 let mut build = std::mem::take(&mut self.build);
+                // Laps may leave out the last metres, the samples do not.
+                let far = build.raws.iter().filter_map(|r| r.dist).fold(0.0, f64::max);
                 build.said = Summary {
-                    meters: self.said.meters,
-                    moving_s: self.said.seconds,
+                    meters: self.said.meters.max(far),
+                    // Then their time is too short as well, and the samples give it.
+                    moving_s: if far > self.said.meters + 20.0 { 0.0 } else { self.said.seconds },
                     kcal: Some(self.said.kcal),
                     ..Summary::default()
                 };

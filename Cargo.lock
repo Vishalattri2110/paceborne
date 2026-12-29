@@ -278,6 +278,7 @@ dependencies = [
  "csv",
  "flate2",
  "paceborne-core",
+ "paceborne-train",
  "quick-xml",
  "serde",
  "serde_json",

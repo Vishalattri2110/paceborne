@@ -255,7 +255,7 @@ pub fn laps_every(points: &[Point], meters: f64) -> Vec<Lap> {
     let mut from = 0;
     for to in 1..points.len() {
         let done = points[to].dist - points[from].dist >= meters;
-        if done || (to + 1 == points.len() && points[to].dist - points[from].dist > 50.0) {
+        if done || (to + 1 == points.len() && points[to].dist - points[from].dist > 1.0) {
             out.push(lap(points, from, to, ""));
             from = to;
         }
@@ -266,13 +266,16 @@ pub fn laps_every(points: &[Point], meters: f64) -> Vec<Lap> {
 pub fn laps_of_steps<'a>(points: &[Point], steps: impl Iterator<Item = (f64, &'a str)>) -> Vec<Lap> {
     let mut out = Vec::new();
     let (mut from, mut until) = (0, 0.0);
+    let steps: Vec<_> = steps.collect();
     let mut moving = vec![0.0; points.len()];
     for i in 1..points.len() {
         moving[i] = moving[i - 1] + crate::step_s(&points[i - 1], &points[i]);
     }
-    for (seconds, label) in steps {
+    for (i, (seconds, label)) in steps.iter().enumerate() {
         until += seconds;
-        let to = moving.partition_point(|m| *m < until).min(points.len().saturating_sub(1));
+        // The last step goes on until the end.
+        let last = points.len().saturating_sub(1);
+        let to = if i + 1 == steps.len() { last } else { moving.partition_point(|m| *m < until).min(last) };
         if to > from {
             out.push(lap(points, from, to, label));
             from = to;
