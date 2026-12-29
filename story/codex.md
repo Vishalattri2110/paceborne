@@ -1299,134 +1299,6 @@ A tick.
 
 *T. Orrock. Witnessed, B. Nairn.*
 
-## nineteen-years: From the Blue Book
-**20 March. Low water 19:44. Height: minus 0.4.**
-
-*All the other figures on the page have a plus in front of them, and it is not printed, because it is never needed.*
-
-*In the margin, in three different inks:*
-
-Walked to the stumps. Got a row.
-
-Walked to the stumps. Took a flask.
-
-Did not go. My knee.
-
-*And in pencil, this winter:* Six hundred.
-
-## hundred-sixty: State of the Horns
-**Will carry:** 151. **Will not:** 9.
-
-**Found in them:** nests, 23. A glove. A tennis ball. One wasp, *retired*. A note, folded very small, pushed in between the plates from the front, by somebody who must have climbed up in the dark to do it:
-
-*PLEASE STOP. SHE IS SO TIRED.*
-
-*No date. R. T. has put it in her wallet, where the picture is.*
-
-## shoe-box: From the Bag Marked "Also No"
-"It's your turn to do the bins."
-
-"I sold the car. I'm sorry. I thought you'd want me to have a coat."
-
-"The dog's called Biscuit. You don't know him yet."
-
-"You were right about the wallpaper."
-
-"It is only the wind." *(underlined)*
-
-"I have had a perfectly good time, with a very nice man called Leonard, and I would like you to come back so that I can tell you about it."
-
-## survey: Results of the Survey
-**Asked:** 209. **What did you hear?**
-
-Something about food, 61. Something wrong, 44. My name, 2 *(did not like it)*. A joke, 19. A voice being sad and trying not to, 38. Don't know, 45.
-
-**And what happened just before?**
-
-*It went quiet, and somebody was still there:* **209.**
-
-*That is all of them. I checked it twice and Cathal checked it. B. N.*
-
-## teddy-marsh: The Table, Book 4, page 212
-*In three hands.*
-
-E. Marsh, announcer: **I read it 107 times. I timed it. I was pleased with the timing.**
-
-C. Vane: *Read back to him. He asked for one change, from "I was pleased" to "I am ashamed to say that I was pleased". Then he asked for it to be changed back.*
-
-D. Parry: *He had a cold sore that night. He was worried that it would show in the "P"s. It did not, Teddy. Not one.*
-
-## turnstile: Shed Four, Evening Sheet
-**Out:** 205 *(crossed through)*
-
-**In:** *(blank)*
-
-**Remarks.** Mrs Khan's brooch is a kingfisher. The tall man by the pillar hums. There is a couple in bay nine who go out separately and come in holding hands. I have been doing this sheet for thirteen months.
-
-L. Lowe, 100 yards, coal quay to customs steps. Time, *not taken. He says that next time he will bring his own man.*
-
-*Supper: had some. A. R.*
-
-## nine-of-nine: List of Lights, This Coast
-*Midwinter. In the hand of K. Bell.*
-
-Far Skerry, lit. Cold Ness, lit. Saint Ebb's, lit. Harrow, lit. The Widow, lit. The Candles, lit, lit. Pell Rock, lit. Quern, lit. Dunmarrin, lit.
-
-*"There were always nine on the list, and two of them are the Candles," says T. O., "so it is ten lamps and nine lights, and if you are going to be a keeper you had better be right."*
-
-**22:00.** I. Reeve and N. Wray not back. *Tide's fine. Weather's fine. Didn't ask.*
-
-## woman-who-kept: The Woman Who Kept the Wind
-*As told by Mary Hale. Wiped from the reel by her grandson.*
-
-*Now kept by:* I. Parry (all of it, with the pauses). B. Nairn (shorthand). K. Bell. C. Breen, who tells it slower. J. Aldridge (typed, 3 pp.). The children of Saint Ebb's, who have put in a goat. Averay, every house.
-
-*"I had it in a box," says L. H.*
-
-## forty-turns: How to Keep a Light
-*Dictated by T. Orrock. Taken down by B. Nairn, aged 13.*
-
-1. Forty turns. Not forty-one.
-2. Straight across, then take the corners off.
-3. Do not breathe on it.
-4. If you are frightened, check the oil.
-5. If you have checked it, check it again.
-6. It is not for you. You will not see it. You will only see the back of it.
-7. Somebody will see it. They will not write.
-8. *(He said that there was not an eight. Then he said:)* It's a good job.
-
-## about-three-weeks: Patient Record, T. Orrock
-**Complaint:** none. *("I've nothing to complain of. It was a good long go.")*
-
-**Treatment:** blanket; biscuit; high and low water, read aloud, twice daily, by B. Nairn.
-
-**Second opinion:** *asked for, from twelve people. None offered.*
-
-**Visitors:** all. **Visitors told to stop snivelling:** all.
-
-**Slept:** very well. *V. P. also. On the chair. He put his blanket over me. I shall have to speak to him about it.*
-
-## keeper: Lamp Book, Harrow Head
-**11 Feb.** Lit 17:12. *T. O.*
-
-**14 Feb.** Lit 17:18. Wick trimmed 22:00, 02:00. Oil, one can, by courier, from over the causeway.
-
-**03:10.** T. Orrock, keeper, 63 years. Low water was at 02:50. *It had turned.*
-
-Put out 07:21. Clear all night. Nobody was lost.
-
-*B. Nairn, keeper.*
-
-## saw-it: By the Wall
-**T. ORROCK**
-**KEEPER**
-
-*and, underneath, in the same letters that he used for everybody else's, which Bee copied:*
-
-**SEEN**
-
-*For the rest of that week there were letters pushed under the lamp room door. There were three hundred and twelve. They came from the Long Barn, and the coal boat, and Averay, and from a man in the hills who had never told anybody that he was there. They all began in the same way.*
-
 ## the-dip: Sum
 **Out past the posts, 20 March:** 1 mile and a bit.
 
@@ -1730,3 +1602,131 @@ THINGS I KNOW ABOUT HARROW. There are 172 steps. Tam says "aye" two ways. Dilys 
 THINGS I DON'T KNOW. If they'll be cross.
 
 *Below, all in one line, thirty-eight first names. The last is* **Danny.**
+
+## nineteen-years: From the Blue Book
+**20 March. Low water 19:44. Height: minus 0.4.**
+
+*All the other figures on the page have a plus in front of them, and it is not printed, because it is never needed.*
+
+*In the margin, in three different inks:*
+
+Walked to the stumps. Got a row.
+
+Walked to the stumps. Took a flask.
+
+Did not go. My knee.
+
+*And in pencil, this winter:* Six hundred.
+
+## hundred-sixty: State of the Horns
+**Will carry:** 151. **Will not:** 9.
+
+**Found in them:** nests, 23. A glove. A tennis ball. One wasp, *retired*. A note, folded very small, pushed in between the plates from the front, by somebody who must have climbed up in the dark to do it:
+
+*PLEASE STOP. SHE IS SO TIRED.*
+
+*No date. R. T. has put it in her wallet, where the picture is.*
+
+## shoe-box: From the Bag Marked "Also No"
+"It's your turn to do the bins."
+
+"I sold the car. I'm sorry. I thought you'd want me to have a coat."
+
+"The dog's called Biscuit. You don't know him yet."
+
+"You were right about the wallpaper."
+
+"It is only the wind." *(underlined)*
+
+"I have had a perfectly good time, with a very nice man called Leonard, and I would like you to come back so that I can tell you about it."
+
+## survey: Results of the Survey
+**Asked:** 209. **What did you hear?**
+
+Something about food, 61. Something wrong, 44. My name, 2 *(did not like it)*. A joke, 19. A voice being sad and trying not to, 38. Don't know, 45.
+
+**And what happened just before?**
+
+*It went quiet, and somebody was still there:* **209.**
+
+*That is all of them. I checked it twice and Cathal checked it. B. N.*
+
+## teddy-marsh: The Table, Book 4, page 212
+*In three hands.*
+
+E. Marsh, announcer: **I read it 107 times. I timed it. I was pleased with the timing.**
+
+C. Vane: *Read back to him. He asked for one change, from "I was pleased" to "I am ashamed to say that I was pleased". Then he asked for it to be changed back.*
+
+D. Parry: *He had a cold sore that night. He was worried that it would show in the "P"s. It did not, Teddy. Not one.*
+
+## turnstile: Shed Four, Evening Sheet
+**Out:** 205 *(crossed through)*
+
+**In:** *(blank)*
+
+**Remarks.** Mrs Khan's brooch is a kingfisher. The tall man by the pillar hums. There is a couple in bay nine who go out separately and come in holding hands. I have been doing this sheet for thirteen months.
+
+L. Lowe, 100 yards, coal quay to customs steps. Time, *not taken. He says that next time he will bring his own man.*
+
+*Supper: had some. A. R.*
+
+## nine-of-nine: List of Lights, This Coast
+*Midwinter. In the hand of K. Bell.*
+
+Far Skerry, lit. Cold Ness, lit. Saint Ebb's, lit. Harrow, lit. The Widow, lit. The Candles, lit, lit. Pell Rock, lit. Quern, lit. Dunmarrin, lit.
+
+*"There were always nine on the list, and two of them are the Candles," says T. O., "so it is ten lamps and nine lights, and if you are going to be a keeper you had better be right."*
+
+**22:00.** I. Reeve and N. Wray not back. *Tide's fine. Weather's fine. Didn't ask.*
+
+## woman-who-kept: The Woman Who Kept the Wind
+*As told by Mary Hale. Wiped from the reel by her grandson.*
+
+*Now kept by:* I. Parry (all of it, with the pauses). B. Nairn (shorthand). K. Bell. C. Breen, who tells it slower. J. Aldridge (typed, 3 pp.). The children of Saint Ebb's, who have put in a goat. Averay, every house.
+
+*"I had it in a box," says L. H.*
+
+## forty-turns: How to Keep a Light
+*Dictated by T. Orrock. Taken down by B. Nairn, aged 13.*
+
+1. Forty turns. Not forty-one.
+2. Straight across, then take the corners off.
+3. Do not breathe on it.
+4. If you are frightened, check the oil.
+5. If you have checked it, check it again.
+6. It is not for you. You will not see it. You will only see the back of it.
+7. Somebody will see it. They will not write.
+8. *(He said that there was not an eight. Then he said:)* It's a good job.
+
+## about-three-weeks: Patient Record, T. Orrock
+**Complaint:** none. *("I've nothing to complain of. It was a good long go.")*
+
+**Treatment:** blanket; biscuit; high and low water, read aloud, twice daily, by B. Nairn.
+
+**Second opinion:** *asked for, from twelve people. None offered.*
+
+**Visitors:** all. **Visitors told to stop snivelling:** all.
+
+**Slept:** very well. *V. P. also. On the chair. He put his blanket over me. I shall have to speak to him about it.*
+
+## keeper: Lamp Book, Harrow Head
+**11 Feb.** Lit 17:12. *T. O.*
+
+**14 Feb.** Lit 17:18. Wick trimmed 22:00, 02:00. Oil, one can, by courier, from over the causeway.
+
+**03:10.** T. Orrock, keeper, 63 years. Low water was at 02:50. *It had turned.*
+
+Put out 07:21. Clear all night. Nobody was lost.
+
+*B. Nairn, keeper.*
+
+## saw-it: By the Wall
+**T. ORROCK**
+**KEEPER**
+
+*and, underneath, in the same letters that he used for everybody else's, which Bee copied:*
+
+**SEEN**
+
+*For the rest of that week there were letters pushed under the lamp room door. There were three hundred and twelve. They came from the Long Barn, and the coal boat, and Averay, and from a man in the hills who had never told anybody that he was there. They all began in the same way.*
