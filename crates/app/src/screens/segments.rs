@@ -1,0 +1,416 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Segments: the list, one with its times, and the page that makes one from a part of a way.
+
+use super::{
+    maps::{MapPage, Page},
+    routes::NameSheet,
+};
+use crate::{
+    atlas::Atlas,
+    model::{local, App, Screen},
+    segments::{Mine, Try},
+    ui::{
+        charts::RouteShape,
+        icons::{Glyph, Icon},
+        map::{use_chart, Layers, Tap},
+        parts::{Empty, Head, Row, Sheet, Stat, Stepper, Switch},
+    },
+};
+use dioxus::prelude::*;
+use paceborne_core::{
+    geo::{Bounds, Pos},
+    sport::Rate,
+    track::way,
+    units::{clock, Units},
+    Activity, Point, Sport,
+};
+use paceborne_formats::course::Course;
+use paceborne_map::{Overlay, Tone};
+use paceborne_route::{segment::SHORTEST, Segment};
+use std::sync::Arc;
+
+fn facts(m: &Mine, units: Units) -> String {
+    let mut text = units.distance_named(m.segment.meters);
+    if let Some(up) = m.segment.up.filter(|u| *u >= 5.0) {
+        text += &format!("  \u{b7}  {} up", units.height(up));
+    }
+    text
+}
+
+#[component]
+pub fn SegmentList() -> Element {
+    let app = use_context::<App>();
+    let atlas = use_context::<Atlas>();
+    use_hook(|| atlas.segments.refresh());
+    let units = app.profile.read().units;
+    let all = atlas.segments.all.read();
+    let mut order: Vec<&Mine> = all.iter().collect();
+    order.sort_by_key(|m| !m.segment.starred);
+    // The newest way is the likeliest one to take a part of.
+    let newest =
+        app.activities.read().iter().find(|a| a.sport.is_outdoor() && a.summary.meters > 500.0).map(|a| a.id.clone());
+    rsx! {
+        Head { title: "Segments" }
+        if let Some(id) = newest {
+            button { class: "button full", onclick: move |_| app.open(Screen::Map(Page::CutActivity(id.clone()))), Glyph { icon: Icon::Plus, size: 20 } "Make one from my last activity" }
+        }
+        if order.is_empty() {
+            Empty { icon: Icon::Flag, title: "No segments yet", text: "Take a hill or a lap out of an activity or a route. Your times on it are found in everything that you recorded." }
+        } else {
+            div { class: "rows",
+                for m in order {
+                    button { key: "{m.segment.id}", class: "row", onclick: { let id = m.segment.id.clone(); move |_| app.open(Screen::Map(Page::Segment(id.clone()))) },
+                        span { class: "route-thumb", "aria-hidden": "true", RouteShape { points: m.segment.line.clone(), small: true } }
+                        span { class: "row-text", b { "{m.segment.name}" } span { "{facts(m, units)}" } }
+                        if m.segment.starred { span { class: "tone-lamp", "aria-label": "Starred", Glyph { icon: Icon::Star, size: 18 } } }
+                        if let Some(best) = m.best() { span { class: "row-value", "{clock(best.seconds)}" } }
+                        Glyph { icon: Icon::Next, size: 18 }
+                    }
+                }
+            }
+        }
+        Looking {}
+        p { class: "fine", "Segments and times stay on this device." }
+    }
+}
+
+#[component]
+fn Looking() -> Element {
+    let atlas = use_context::<Atlas>();
+    let busy = *atlas.segments.busy.read();
+    rsx! { p { class: "fine", role: "status", if busy { "Looking for your times\u{2026}" } } }
+}
+
+/// The way to the segments from other screens.
+#[component]
+pub fn SegmentsRow() -> Element {
+    let app = use_context::<App>();
+    let atlas = use_context::<Atlas>();
+    let text = match atlas.segments.all.read().len() {
+        0 => "Your times on a hill or a lap".to_string(),
+        1 => "One segment".into(),
+        n => format!("{n} segments"),
+    };
+    rsx! { Row { icon: Icon::Flag, title: "Segments", text, onclick: move |()| app.open(Screen::Map(Page::Segments)) } }
+}
+
+fn first_time(n: usize) -> String {
+    match n {
+        1 => "Your best time".into(),
+        2 => "Second best".into(),
+        3 => "Third best".into(),
+        n => format!("Number {n} of your times"),
+    }
+}
+
+/// The segments that an activity went over, and the button for a new one.
+#[component]
+pub fn ActivitySegments(activity: Activity) -> Element {
+    let app = use_context::<App>();
+    let atlas = use_context::<Atlas>();
+    use_hook(|| atlas.segments.refresh());
+    let all = atlas.segments.all.read();
+    let mut found: Vec<(&Mine, usize, &Try)> = all
+        .iter()
+        .filter(|m| !m.segment.dangerous)
+        .filter_map(|m| m.tries.iter().enumerate().find(|(_, t)| t.activity == activity.id).map(|(i, t)| (m, i, t)))
+        .collect();
+    found.sort_by_key(|(_, _, t)| t.from);
+    let id = activity.id.clone();
+    rsx! {
+        section { class: "card",
+            div { class: "section-head", style: "margin:0",
+                h2 { "Segments" }
+                button { class: "button small second", onclick: move |_| app.open(Screen::Map(Page::CutActivity(id.clone()))), "New segment" }
+            }
+            if found.is_empty() {
+                p { class: "muted", "None on this way. Make one from a hill or a lap, and your times on it are compared." }
+            }
+            div { class: "rows flat",
+                for (m, i, t) in found {
+                    Row { key: "{m.segment.id}", icon: if i == 0 && m.tries.len() > 1 { Icon::Medal } else { Icon::Flag }, tone: if i == 0 && m.tries.len() > 1 { "lamp" } else { "" },
+                        title: m.segment.name.clone(), text: if m.tries.len() > 1 { first_time(i + 1) } else { "Your first time".to_string() }, value: clock(t.seconds),
+                        onclick: { let id = m.segment.id.clone(); move |()| app.open(Screen::Map(Page::Segment(id.clone()))) } }
+                }
+            }
+        }
+    }
+}
+
+/// One segment with all times.
+#[component]
+pub fn SegmentPage(id: String) -> Element {
+    let app = use_context::<App>();
+    let atlas = use_context::<Atlas>();
+    let units = app.profile.read().units;
+    let chart = use_chart();
+    let mut more = use_signal(|| false);
+    let mut renames = use_signal(|| false);
+    let mut goal = use_signal(|| None::<f64>);
+    let mut every = use_signal(|| false);
+    use_hook(|| atlas.segments.refresh());
+    let key = id.clone();
+    let layers = use_memo(move || {
+        let Some(m) = atlas.segments.get(&key) else { return Layers::default() };
+        let line = &m.segment.line;
+        chart.fit(Bounds::of(line.iter().copied()));
+        Layers::new(vec![
+            Overlay::route(line.iter().copied(), Tone::Strong),
+            Overlay::Arrows { way: line.as_slice().into() },
+        ])
+    });
+    let Some(m) = atlas.segments.get(&id) else {
+        return rsx! {
+            Head { title: "Segment" }
+            Empty { icon: Icon::Flag, title: "This segment is gone", text: "It was deleted." }
+        };
+    };
+    let s = m.segment.clone();
+    let shown = if every() { m.tries.len() } else { 5 };
+    let best = m.best().map_or(0.0, |t| t.seconds);
+    let latest = m.tries.iter().enumerate().max_by_key(|(_, t)| (t.start_ms, t.from)).map(|(i, t)| (i, t.clone()));
+    let keep = {
+        let s = s.clone();
+        move |change: &dyn Fn(&mut Segment)| {
+            let mut next = s.clone();
+            change(&mut next);
+            atlas.segments.keep(next);
+        }
+    };
+    let (star, named, danger, aim) = (keep.clone(), keep.clone(), keep.clone(), keep);
+    let gone = s.id.clone();
+    let start = s.goal_s.unwrap_or(if best > 0.0 { best } else { s.meters / 3.0 });
+    rsx! {
+        MapPage { chart, title: s.name.clone(), sub: s.sport.name(), label: "The segment", layers: layers(),
+            actions: rsx! {
+                button { class: "icon-button", "aria-label": "Star", "aria-pressed": "{s.starred}", onclick: move |_| star(&|s| s.starred = !s.starred),
+                    span { class: if s.starred { "tone-lamp" }, Glyph { icon: Icon::Star, size: 22 } }
+                }
+                button { class: "icon-button", "aria-label": "More", onclick: move |_| more.set(true), Glyph { icon: Icon::More, size: 22 } }
+            },
+            dl { class: "stats tight",
+                Stat { name: "Distance", value: units.distance(s.meters), unit: units.long_name() }
+                if let Some(up) = s.up.filter(|u| *u >= 5.0) { Stat { name: "Climb", value: units.height(up) } }
+                if !s.dangerous && best > 0.0 { Stat { name: "Best", value: clock(best) } }
+                if let (Some(g), false) = (s.goal_s, s.dangerous) { Stat { name: "Goal", value: clock(g) } }
+            }
+            if s.dangerous {
+                p { class: "muted", "Marked as dangerous. No times are kept in view here, and nothing races you." }
+            } else if m.tries.is_empty() {
+                p { class: "muted", "No time yet. Go over it from its start to its end, and your time appears here." }
+            } else {
+                if let Some((i, t)) = latest.filter(|_| m.tries.len() > 1) {
+                    p { class: "muted", "The last time: {clock(t.seconds)}, " if i == 0 { "your best." } else { "{gap(t.seconds - best)} behind your best." } }
+                }
+                ol { class: "tries",
+                    for (i, t) in m.tries.iter().take(shown).enumerate() {
+                        li { key: "{t.activity}-{t.from}",
+                            button { onclick: { let id = t.activity.clone(); move |_| app.open(Screen::Activity(id.clone())) },
+                                span { class: "place", "{i + 1}" }
+                                span { class: "row-text", b { "{clock(t.seconds)}" } span { "{day(app, t)}" } }
+                                span { class: "try-more",
+                                    if s.sport.rate() != Rate::None { span { "{units.rate(s.sport, Some(s.meters / t.seconds.max(1.0)))} {units.rate_name(s.sport)}" } }
+                                    if let Some(h) = t.avg_heart { span { "{h:.0} bpm" } }
+                                }
+                            }
+                        }
+                    }
+                }
+                if m.tries.len() > shown { button { class: "button small second", onclick: move |_| every.set(true), "All {m.tries.len()} times" } }
+            }
+            Looking {}
+        }
+        if *more.read() {
+            Sheet { title: s.name.clone(), onclose: move |()| more.set(false),
+                div { class: "rows flat",
+                    Row { icon: Icon::Edit, title: "Change the name", onclick: move |()| { more.set(false); renames.set(true); } }
+                    if !s.dangerous { Row { icon: Icon::Flag, title: "Set a goal", value: s.goal_s.map(clock).unwrap_or_default(), onclick: move |()| { more.set(false); goal.set(Some((start / 5.0).round() * 5.0)); } } }
+                    Switch { title: "Dangerous", text: "Hides the times and stops the race there", on: s.dangerous, onchange: move |on| danger(&|s| s.dangerous = on) }
+                    Row { icon: Icon::Trash, tone: "heart", title: "Delete", onclick: move |()| {
+                        more.set(false);
+                        app.back();
+                        if atlas.segments.delete(&gone) { app.say("The segment was deleted. Your activities are unchanged."); }
+                    } }
+                }
+            }
+        }
+        if *renames.read() {
+            NameSheet { title: "Name of the segment", name: s.name.clone(), onclose: move |()| renames.set(false),
+                onsave: move |text: String| { renames.set(false); named(&|s| s.name.clone_from(&text)); } }
+        }
+        if let Some(seconds) = goal() {
+            Sheet { title: "Goal", onclose: move |()| goal.set(None),
+                if best > 0.0 { p { class: "muted", "Your best time is {clock(best)}." } }
+                Stepper { label: "Time to reach", text: clock(seconds), onstep: move |d: i32| goal.set(Some((seconds + f64::from(d) * 5.0).max(5.0))) }
+                div { class: "actions",
+                    if s.goal_s.is_some() { button { class: "button second", onclick: { let aim = aim.clone(); move |_| { goal.set(None); aim(&|s| s.goal_s = None); } }, "No goal" } }
+                    button { class: "button", onclick: move |_| { goal.set(None); aim(&|s| s.goal_s = Some(seconds)); }, "Save" }
+                }
+            }
+        }
+    }
+}
+
+fn gap(seconds: f64) -> String {
+    if seconds < 60.0 {
+        format!("{:.0} s", seconds.max(1.0))
+    } else {
+        clock(seconds)
+    }
+}
+
+fn day(app: App, t: &Try) -> String {
+    let offset = app.activity(&t.activity).map_or(0, |a| a.offset_min);
+    local(t.start_ms, offset).format("%-d %B %Y").to_string()
+}
+
+/// A route as if somebody had gone it, with a place at least every 10 metres.
+fn as_points(course: &Course) -> Vec<Point> {
+    let mut out = Vec::new();
+    for w in course.places.windows(2) {
+        let long = (w[1].dist - w[0].dist).max(0.0);
+        let steps = (long / 10.0).ceil().max(1.0) as u32;
+        for i in 0..steps {
+            let part = f64::from(i) / f64::from(steps);
+            let alt = w[0].alt.zip(w[1].alt).map(|(a, b)| a + (b - a) * part as f32);
+            let pos = w[0].pos.moved(w[0].pos.bearing(w[1].pos), long * part);
+            out.push(Point { pos: Some(pos), dist: w[0].dist + long * part, alt, ..Point::default() });
+        }
+    }
+    out.extend(course.places.last().map(|p| Point { pos: Some(p.pos), dist: p.dist, alt: p.alt, ..Point::default() }));
+    out
+}
+
+/// The end that a touch moves, and where to: the passes near the finger, and of those the one that
+/// is nearest along the way to one of the ends.
+fn nearest(points: &[Point], tap: &Tap, ends: (f64, f64)) -> Option<(bool, f64)> {
+    let far = |p: &Point| p.pos.map_or(f64::INFINITY, |pos| pos.distance(tap.pos));
+    let closest = points.iter().map(&far).fold(f64::INFINITY, f64::min);
+    let reach = closest + 15.0;
+    let near = points.iter().filter(|p| closest <= tap.reach * 2.0 && far(p) <= reach);
+    let along = near.flat_map(|p| [(true, p.dist, (p.dist - ends.0).abs()), (false, p.dist, (p.dist - ends.1).abs())]);
+    along.min_by(|a, b| a.2.total_cmp(&b.2)).map(|(first, dist, _)| (first, dist))
+}
+
+fn at(points: &[Point], dist: f64) -> Option<Pos> {
+    let i = points.partition_point(|p| p.dist < dist).min(points.len().checked_sub(1)?);
+    points[i..].iter().chain(points[..i].iter().rev()).find_map(|p| p.pos)
+}
+
+/// Makes a segment from a part of an activity or of a route.
+#[component]
+pub fn CutPage(id: String, route: bool) -> Element {
+    let app = use_context::<App>();
+    let atlas = use_context::<Atlas>();
+    let units = app.profile.read().units;
+    let chart = use_chart();
+    let mut naming = use_signal(|| false);
+    let (points, sport): (Arc<Vec<Point>>, Sport) = use_hook(|| {
+        if route {
+            atlas.book.get(&id).map(|r| (as_points(&r.course), r.course.sport))
+        } else {
+            let points = app.store().borrow().points(&id).unwrap_or_default();
+            app.activity(&id).map(|a| (points, a.sport))
+        }
+        .map(|(p, s)| (Arc::new(p), s))
+        .unwrap_or_default()
+    });
+    let long = points.last().map_or(0.0, |p| p.dist);
+    let mut ends = use_signal(|| (long * 0.3, (long * 0.3 + 1000.0).min(long * 0.7)));
+    let whole = points.clone();
+    let layers = use_memo(move || {
+        let way: Arc<[Option<Pos>]> = way(&whole).into();
+        chart.fit(Bounds::of(way.iter().flatten().copied()));
+        Layers::new(vec![Overlay::Line { way, tone: Tone::Quiet }])
+    });
+    let part = points.clone();
+    let over = use_memo(move || {
+        let (from, to) = ends();
+        let inside: Vec<Point> = part.iter().filter(|p| p.dist >= from && p.dist <= to).cloned().collect();
+        let mut out = vec![Overlay::Line { way: way(&inside).into(), tone: Tone::Strong }];
+        for (name, dist) in [("B", to), ("A", from)] {
+            out.extend(at(&part, dist).map(|pos| Overlay::Pin { pos, text: name.into() }));
+        }
+        Layers::new(out)
+    });
+    if points.iter().filter(|p| p.pos.is_some()).nth(5).is_none() || long < SHORTEST {
+        return rsx! {
+            Head { title: "New segment" }
+            Empty { icon: Icon::Flag, title: "No way to cut", text: "This is too short for a segment, or it has no places." }
+        };
+    }
+    let (from, to) = ends();
+    let mut move_end = move |first: bool, to: f64| {
+        let (a, b) = *ends.peek();
+        ends.set(if first { (to.clamp(0.0, b - SHORTEST), b) } else { (a, to.clamp(a + SHORTEST, long)) });
+    };
+    let touched = points.clone();
+    let source = points.clone();
+    let step = if long > 20_000.0 { 25 } else { 10 };
+    rsx! {
+        MapPage { chart, title: "New segment", label: "Map of the way. Enter moves the nearer end.", layers: layers(), over: over(),
+            ontap: move |tap: Tap| {
+                let hit = nearest(&touched, &tap, *ends.peek());
+                if let Some((first, dist)) = hit { move_end(first, dist); }
+            },
+            p { class: "muted", "Set where it starts and ends, or touch the way." }
+            for (first, name, value) in [(true, "A", from), (false, "B", to)] {
+                label { key: "{name}", class: "play cut",
+                    b { "{name}" }
+                    input { r#type: "range", min: "0", max: "{long:.0}", step: "{step}", value: "{value:.0}", "aria-label": if first { "Start" } else { "End" }, "aria-valuetext": "{units.distance_named(value)}",
+                        style: "--part:{value / long * 100.0:.1}%",
+                        oninput: move |e| if let Ok(v) = e.value().parse::<f64>() { move_end(first, v); } }
+                    span { "{units.distance(value)}" }
+                }
+            }
+            button { class: "button lamp full", onclick: move |_| naming.set(true), "Save {units.distance_named(to - from)}" }
+        }
+        if *naming.read() {
+            NameSheet { title: "Name of the segment", name: "", onclose: move |()| naming.set(false),
+                onsave: move |name: String| {
+                    naming.set(false);
+                    let id = format!("segment-{}", paceborne_tracker::link::now_ms());
+                    let Some(segment) = Segment::cut(&id, &name, sport, &source, from, to) else {
+                        return app.warn("This part is too short, or it has no places.");
+                    };
+                    if atlas.segments.keep(segment) {
+                        app.back();
+                        app.open(Screen::Map(Page::Segment(id)));
+                    }
+                } }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_touch_moves_the_nearer_end() {
+        let start = Pos::new(-48.9, -12.3);
+        // Out and back on the same way.
+        let points: Vec<Point> = (0..=200)
+            .map(|i| {
+                let dist = f64::from(i) * 10.0;
+                Point { pos: Some(start.moved(90.0, 1000.0 - (1000.0 - dist).abs())), dist, ..Point::default() }
+            })
+            .collect();
+        let tap = |meters: f64| Tap { pos: start.moved(90.0, meters), reach: 30.0 };
+        let (first, dist) = nearest(&points, &tap(300.0), (100.0, 1900.0)).unwrap();
+        assert!(first && (dist - 300.0).abs() < 20.0);
+        let (first, dist) = nearest(&points, &tap(400.0), (100.0, 1500.0)).unwrap();
+        assert!(!first && (dist - 1600.0).abs() < 20.0, "the way back is nearer to the end, {dist}");
+        assert!(nearest(&points, &Tap { pos: start.moved(0.0, 500.0), reach: 30.0 }, (0.0, 1.0)).is_none());
+    }
+
+    #[test]
+    fn a_route_can_be_cut_too() {
+        let start = Pos::new(-48.9, -12.3);
+        let course = Course::new("R", Sport::Run, [(start, Some(1.0)), (start.moved(0.0, 800.0), Some(41.0))]);
+        let points = as_points(&course);
+        assert!(points.len() > 80 && points.windows(2).all(|w| w[1].dist - w[0].dist < 10.1));
+        let s = Segment::cut("s", "S", Sport::Run, &points, 200.0, 600.0).unwrap();
+        assert!((s.meters - 400.0).abs() < 25.0 && s.up.is_some_and(|u| (u - 20.0).abs() < 3.0), "{s:?}");
+    }
+}

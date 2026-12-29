@@ -10,6 +10,7 @@ mod options;
 mod pulse;
 mod run;
 mod screens;
+mod segments;
 mod sim;
 pub mod system;
 mod town;

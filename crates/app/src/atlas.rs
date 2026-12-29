@@ -62,6 +62,9 @@ pub struct Atlas {
     /// Counts up when tiles that were missing should be tried again.
     pub turn: Signal<u32>,
     pub book: crate::ways::Book,
+    pub segments: crate::segments::Shelf,
+    /// The area that is being saved now.
+    pub loading: Signal<Option<crate::screens::offline::Loading>>,
 }
 
 const KEY: &str = "maps";
@@ -84,6 +87,8 @@ impl Atlas {
             dark: Signal::new(false),
             turn: Signal::new(0),
             book: crate::ways::Book::create(app),
+            segments: crate::segments::Shelf::create(app),
+            loading: Signal::new(None),
         }
     }
 

@@ -110,3 +110,21 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5
 .turn-sign { flex: none; width: 3.5rem; height: 3.5rem; border-radius: 15px; display: grid; place-items: center; background: var(--ink); color: var(--card); }
 .turn-sign svg { width: 2.5rem; height: 2.5rem; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .turn.off .turn-sign { background: var(--lamp); color: var(--lamp-ink); }
+
+/* Saved maps */
+.map-frame { position: absolute; border: 2px solid var(--ink); border-radius: 18px; box-shadow: 0 0 0 200vmax rgb(16 21 27 / .28); pointer-events: none; }
+.dark .map-frame { border-color: #fff; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .45); }
+.map-card.low { height: 11rem; }
+.saving { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.save-bar { height: .5rem; border-radius: .25rem; background: var(--hold); overflow: hidden; margin-top: .75rem; }
+.save-bar i { display: block; height: 100%; border-radius: inherit; background: var(--lamp); transition: width .3s; }
+
+/* Segments */
+.play.cut b { width: 1.5rem; text-align: center; }
+.play.cut span { min-width: 3rem; text-align: right; font-variant-numeric: tabular-nums; }
+.tries { list-style: none; padding: 0; margin: -.25rem 0; }
+.tries li + li { border-top: 1px solid var(--line); }
+.tries button { width: 100%; min-height: 3.25rem; display: flex; align-items: center; gap: .875rem; text-align: left; font-variant-numeric: tabular-nums; }
+.tries .place { width: 1.5rem; text-align: center; color: var(--soft); font-weight: 600; }
+.tries li:first-child .place { color: var(--lamp-text, var(--ink)); }
+.try-more { display: flex; flex-direction: column; align-items: flex-end; font-size: .8125rem; color: var(--soft); }

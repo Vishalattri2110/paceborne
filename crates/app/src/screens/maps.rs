@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! The screens that are mostly a map.
 
-use super::routes;
+use super::{routes, segments};
 use crate::{
     atlas::Atlas,
     model::{local, App, Screen},
@@ -40,6 +40,16 @@ pub enum Page {
     /// Finds a round trip.
     Round,
     Settings,
+    /// Maps for places without a connection.
+    Offline,
+    Save,
+    /// Places that are left out of what is shared.
+    Private,
+    Segments,
+    Segment(String),
+    /// Makes a segment from an activity, or from a route.
+    CutActivity(String),
+    CutRoute(String),
 }
 
 impl Page {
@@ -52,6 +62,12 @@ impl Page {
             Page::Plan(_) => "Plan a route",
             Page::Round => "Suggest a loop",
             Page::Settings => "Maps",
+            Page::Offline => "Saved maps",
+            Page::Save => "Save an area",
+            Page::Private => "Private places",
+            Page::Segments => "Segments",
+            Page::Segment(_) => "Segment",
+            Page::CutActivity(_) | Page::CutRoute(_) => "New segment",
         }
     }
 
@@ -62,10 +78,17 @@ impl Page {
             "plan" => Page::Plan(None),
             "round" => Page::Round,
             "settings" => Page::Settings,
+            "offline" => Page::Offline,
+            "save" => Page::Save,
+            "private" => Page::Private,
+            "segments" => Page::Segments,
             _ => match name.split_once(':')? {
                 ("trace", id) => Page::Trace(id.into()),
                 ("route", id) => Page::Route(id.into()),
                 ("plan", id) => Page::Plan(Some(id.into())),
+                ("segment", id) => Page::Segment(id.into()),
+                ("cut", id) => Page::CutActivity(id.into()),
+                ("cut-route", id) => Page::CutRoute(id.into()),
                 _ => return None,
             },
         })
@@ -82,6 +105,13 @@ pub fn MapScreen(page: Page) -> Element {
         Page::Plan(id) => rsx! { routes::Planner { id, round: false } },
         Page::Round => rsx! { routes::Planner { id: None, round: true } },
         Page::Settings => rsx! { MapSettings {} },
+        Page::Offline => rsx! { super::offline::Offline {} },
+        Page::Save => rsx! { super::offline::SaveArea {} },
+        Page::Private => rsx! { super::private::Private {} },
+        Page::Segments => rsx! { segments::SegmentList {} },
+        Page::Segment(id) => rsx! { segments::SegmentPage { id } },
+        Page::CutActivity(id) => rsx! { segments::CutPage { id, route: false } },
+        Page::CutRoute(id) => rsx! { segments::CutPage { id, route: true } },
     }
 }
 
@@ -95,6 +125,7 @@ pub fn MapPage(
     #[props(default)] layers: Layers,
     #[props(default)] over: Layers,
     #[props(default)] contours: bool,
+    #[props(default)] frame: bool,
     ontap: Option<EventHandler<Tap>>,
     #[props(default = VNode::empty())] actions: Element,
     #[props(default = VNode::empty())] tools: Element,
@@ -103,7 +134,7 @@ pub fn MapPage(
     let app = use_context::<App>();
     rsx! {
         div { class: "map-page",
-            MapView { chart, label, layers, over, contours, ontap, tools, panel: children,
+            MapView { chart, label, layers, over, contours, frame, ontap, tools, panel: children,
                 header { class: "map-head",
                     button { class: "icon-button", "aria-label": "Back", onclick: move |_| { app.back(); }, Glyph { icon: Icon::Back } }
                     div { class: "head-text",
@@ -380,6 +411,8 @@ fn MapSettings() -> Element {
                 div { class: "rows",
                     Switch { title: "Load maps from the network", text: "Off, the app shows only what is saved on this device", on: s.online,
                         onchange: move |on| if on { asks.set(true) } else { atlas.set(|s| s.online = false) } }
+                    Row { icon: Icon::Download, title: "Saved maps", text: "For places without a connection", onclick: move |()| app.open(Screen::Map(Page::Offline)) }
+                    Row { icon: Icon::Lock, title: "Private places", text: "Left out of what you share", onclick: move |()| app.open(Screen::Map(Page::Private)) }
                 }
                 if !sample {
                     section { class: "card",

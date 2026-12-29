@@ -2,6 +2,7 @@
 //! Routes: the list, one route, and the planner.
 
 use super::maps::{MapPage, Page};
+use super::private;
 use crate::{
     atlas::Atlas,
     model::{App, Screen},
@@ -48,6 +49,7 @@ pub fn Routes() -> Element {
             }
         }
         div { class: "rows",
+            super::segments::SegmentsRow {}
             Bring {}
             Row { icon: Icon::Map, title: "Maps", text: "Network, heights and storage", onclick: move |()| app.open(Screen::Map(Page::Settings)) }
         }
@@ -208,6 +210,8 @@ pub fn RoutePage(id: String) -> Element {
     let chart = use_chart();
     let mut more = use_signal(|| false);
     let mut cues = use_signal(|| false);
+    let leave_out = use_signal(|| true);
+    let mut saves = use_signal(|| false);
     let mut name = use_signal(|| None::<String>);
     let key = id.clone();
     let layers = use_memo(move || {
@@ -242,6 +246,7 @@ pub fn RoutePage(id: String) -> Element {
     };
     let change = route.clone();
     let (gpx, tcx) = (route.course.clone(), route.course.clone());
+    let hidden = *more.read() && private::zones(app).is_some_and(|z| private::touches(&route.line(), &z));
     let gone = id.clone();
     rsx! {
         MapPage { chart, title: route.course.name.clone(), label: "The route", layers: layers(),
@@ -280,8 +285,11 @@ pub fn RoutePage(id: String) -> Element {
                         Row { icon: Icon::Edit, title: "Change the way", onclick: { let id = change.id.clone(); move |()| { more.set(false); app.open(Screen::Map(Page::Plan(Some(id.clone())))); } } }
                     }
                     Row { icon: Icon::Edit, title: "Change the name", onclick: { let old = change.course.name.clone(); move |()| { more.set(false); name.set(Some(old.clone())); } } }
-                    Row { icon: Icon::Share, title: "Share as GPX", text: "For nearly every watch and app", onclick: move |()| { more.set(false); ways::share_gpx(app, &gpx); } }
-                    Row { icon: Icon::Share, title: "Share as TCX", text: "With turn cues for older devices", onclick: move |()| { more.set(false); ways::share_tcx(app, &tcx); } }
+                    Row { icon: Icon::Flag, title: "Make a segment from it", text: "Your times on a part of the way", onclick: { let id = change.id.clone(); move |()| { more.set(false); app.open(Screen::Map(Page::CutRoute(id.clone()))); } } }
+                    Row { icon: Icon::Download, title: "Save the map along it", text: "For places without a connection", onclick: move |()| { more.set(false); saves.set(true); } }
+                    private::LeaveOut { hidden, on: leave_out }
+                    Row { icon: Icon::Share, title: "Share as GPX", text: "For nearly every watch and app", onclick: move |()| { more.set(false); ways::share_gpx(app, &gpx, *leave_out.read()); } }
+                    Row { icon: Icon::Share, title: "Share as TCX", text: "With turn cues for older devices", onclick: move |()| { more.set(false); ways::share_tcx(app, &tcx, *leave_out.read()); } }
                     Row { icon: Icon::Trash, tone: "heart", title: "Delete", onclick: move |()| {
                         more.set(false);
                         app.back();
@@ -289,6 +297,9 @@ pub fn RoutePage(id: String) -> Element {
                     } }
                 }
             }
+        }
+        if *saves.read() {
+            super::offline::SaveRoute { name: route.course.name.clone(), line: route.line(), onclose: move |()| saves.set(false) }
         }
         if name.read().is_some() {
             NameSheet { title: "Name of the route", name: name.read().clone().unwrap_or_default(), onclose: move |()| name.set(None),

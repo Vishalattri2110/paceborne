@@ -191,13 +191,25 @@ pub fn share_file(app: App, name: &str, kind: &str, text: &str) {
     }
 }
 
-pub fn share_gpx(app: App, course: &Course) {
-    share_file(app, &format!("{}.gpx", file_name(&course.name)), "application/gpx+xml", &gpx::write_course(course));
+pub fn share_gpx(app: App, course: &Course, private: bool) {
+    let Some(course) = seen(app, course, private) else { return };
+    share_file(app, &format!("{}.gpx", file_name(&course.name)), "application/gpx+xml", &gpx::write_course(&course));
 }
 
-pub fn share_tcx(app: App, course: &Course) {
+pub fn share_tcx(app: App, course: &Course, private: bool) {
+    let Some(course) = seen(app, course, private) else { return };
     let name = format!("{}.tcx", file_name(&course.name));
-    share_file(app, &name, "application/vnd.garmin.tcx+xml", &tcx::write_course(course));
+    share_file(app, &name, "application/vnd.garmin.tcx+xml", &tcx::write_course(&course));
+}
+
+/// The route as it leaves the device.
+fn seen(app: App, course: &Course, private: bool) -> Option<Course> {
+    let zones = crate::screens::private::to_leave_out(app, private)?;
+    let left = crate::screens::private::shown_route(course, &zones);
+    if left.is_none() {
+        app.warn("All of this route lies in your private places.");
+    }
+    left
 }
 
 /// What the planner is asked for.

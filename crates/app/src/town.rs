@@ -515,6 +515,30 @@ pub fn routes() -> Vec<crate::ways::Saved> {
         .collect()
 }
 
+/// Two segments on ways that the made-up runs often take.
+pub fn segments() -> Vec<paceborne_route::Segment> {
+    let named =
+        [("Up Lantern Hill", loop_for(5000.0, false), 0.12, 0.4), ("East shore", loop_for(11_000.0, false), 0.28, 0.4)];
+    named
+        .into_iter()
+        .enumerate()
+        .filter_map(|(n, (name, which, from, to))| {
+            let way = &Town::get().loops[which];
+            let long = way.last()?.1;
+            let part = way.iter().filter(|w| w.1 >= long * from && w.1 <= long * to);
+            let points: Vec<_> = part
+                .map(|w| paceborne_core::Point {
+                    pos: Some(Pos::from_flat(PLACE, w.0)),
+                    dist: w.1,
+                    alt: Some(height(w.0) as f32),
+                    ..Default::default()
+                })
+                .collect();
+            paceborne_route::Segment::cut(&format!("sample-{n}"), name, Sport::Run, &points, 0.0, f64::INFINITY)
+        })
+        .collect()
+}
+
 /// Writes places as the units of a tile.
 struct Pen {
     left: f64,

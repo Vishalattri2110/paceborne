@@ -148,8 +148,32 @@ impl Chart {
         }
     }
 
+    /// The part of the map that nothing covers: left, top, width and height.
+    pub fn open(self) -> (f64, f64, f64, f64) {
+        let ((w, h), panel) = (*self.size.read(), *self.panel.read());
+        let m = Self::clear(w, h, panel);
+        let side = if w >= WIDE { 40.0 } else { 20.0 };
+        let left = m.left.max(side).min(if panel.0 < w { m.left } else { side });
+        // The scale lies below the frame and the buttons beside it.
+        let right = if w >= WIDE { 92.0 } else { 76.0 };
+        let below = if w >= WIDE { 40.0 } else { 6.0 };
+        (left, m.top, (w - left - right).max(1.0), (h - m.top - m.bottom - below).max(1.0))
+    }
+
+    /// The land in that part.
+    pub fn open_area(self) -> Option<Bounds> {
+        let camera = (*self.camera.read())?;
+        let (x, y, w, h) = self.open();
+        let (a, b) = (camera.pos_at(x, y + h), camera.pos_at(x + w, y));
+        Some(Bounds { south: a.lat, west: a.lon, north: b.lat, east: b.lon })
+    }
+
     fn margin(self) -> Margin {
         let ((w, h), panel) = (*self.size.peek(), *self.panel.peek());
+        Self::clear(w, h, panel)
+    }
+
+    fn clear(w: f64, h: f64, panel: (f64, f64)) -> Margin {
         let edge = if h < 320.0 { 26.0 } else { 40.0 };
         let mut m = Margin::all(edge);
         if panel.1 > 0.0 {
@@ -314,6 +338,9 @@ pub fn MapView(
     /// A card below the map, or beside it on a wide screen.
     panel: Option<Element>,
     #[props(default)] contours: bool,
+    /// Shows which part of the land is meant.
+    #[props(default)]
+    frame: bool,
     ontap: Option<EventHandler<Tap>>,
     children: Element,
 ) -> Element {
@@ -508,6 +535,12 @@ pub fn MapView(
                         e.stop_propagation();
                         chart.by_hand(next, true);
                     },
+                }
+            }
+            if frame {
+                {
+                    let (x, y, w, h) = chart.open();
+                    rsx! { div { class: "map-frame", "aria-hidden": "true", style: "left:{x}px;top:{y}px;width:{w}px;height:{h}px" } }
                 }
             }
             div { class: "map-low",

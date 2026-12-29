@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 use crate::{
     model::{local, App, Screen},
-    screens::maps::TraceCard,
+    screens::{maps::TraceCard, private},
     system,
     ui::{
         charts::Line,
@@ -94,6 +94,7 @@ pub fn ActivityPage(id: String) -> Element {
                 }
                 if let Some(outcome) = outcome { StoryResult { outcome } }
                 super::training::extra::Extra { id: a.id.clone() }
+                if has_route && a.sport.is_outdoor() { super::segments::ActivitySegments { activity: a.clone() } }
                 if parts.len() > 1 {
                     section { class: "card",
                         h2 { "Splits" }
@@ -177,6 +178,8 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
     let mut gear = use_signal(|| activity.gear.clone());
     let mut race = use_signal(|| activity.race);
     let mut commute = use_signal(|| activity.commute);
+    let hidden = use_hook(|| private::is_hidden(app, &activity.id));
+    let leave_out = use_signal(|| true);
     let things: Vec<Gear> = app.store().borrow().kept().unwrap_or_default();
     let changed = !paceborne_core::edit::made_from(&activity).is_empty();
     let (cut, undone) = (activity.id.clone(), activity.id.clone());
@@ -213,26 +216,31 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
                 app.save_activity(Activity { name: name.read().trim().into(), note: note.read().trim().into(), felt: *felt.read(), gear: gear.read().clone(), race: *race.read(), commute: *commute.read(), ..saved.clone() });
                 onclose.call(());
             }, "Save" }
+            private::LeaveOut { hidden, on: leave_out }
             div { class: "actions",
                 button { class: "button second", onclick: move |_| { onclose.call(()); app.open(Screen::Change(cut.clone())); }, Glyph { icon: Icon::Edit, size: 20 } "Crop, divide or join" }
                 if changed {
                     button { class: "button second", onclick: move |_| { onclose.call(()); app.undo(&undone); }, "Bring back the original" }
                 }
-                button { class: "button second", onclick: move |_| { share(app, &shared); onclose.call(()); }, Glyph { icon: Icon::Share, size: 20 } "Share as GPX" }
+                button { class: "button second", onclick: move |_| { share(app, &shared, *leave_out.read()); onclose.call(()); }, Glyph { icon: Icon::Share, size: 20 } "Share as GPX" }
                 button { class: "button bad", onclick: move |_| { app.delete_activity(&removed); onclose.call(()); app.back(); }, Glyph { icon: Icon::Trash, size: 20 } "Delete" }
             }
         }
     }
 }
 
-fn share(app: App, activity: &Activity) {
+fn share(app: App, activity: &Activity, private: bool) {
     let points = app.store().borrow().points(&activity.id).unwrap_or_default();
     if !points.iter().any(|p| p.pos.is_some()) {
         return app.warn("This activity has no route to share.");
     }
+    let Some(zones) = private::to_leave_out(app, private) else { return };
+    let Some((activity, points)) = private::shown(activity, &points, &zones) else {
+        return app.warn("All of this activity lies in your private places.");
+    };
     let day = local(activity.start_ms, activity.offset_min).format("%Y-%m-%d-%H%M");
     let name = format!("paceborne-{day}.gpx");
-    let recording = paceborne_formats::Recording { activity: activity.clone(), points };
+    let recording = paceborne_formats::Recording { activity, points };
     let dir = system::share_dir();
     let written =
         paceborne_formats::gpx::write(&recording).is_ok_and(|text| std::fs::write(dir.join(&name), text).is_ok());
