@@ -384,8 +384,8 @@ mod tests {
         let heard = Mutex::new(Vec::new());
         let strap = Strap::default();
         let tell = |_: &str, news| heard.lock().unwrap().push(news);
-        test(tokio::time::timeout(Duration::from_secs(7), follow(&strap, "strap", &tell, Duration::from_secs(2))))
-            .unwrap_err();
+        let work = follow(&strap, "strap", &tell, Duration::from_secs(2));
+        test(async { tokio::time::timeout(Duration::from_secs(7), work).await }).unwrap_err();
         let value = |bpm| News::Value(0x2A37, vec![0x16, bpm]);
         let round = [News::Connected, value(120), value(121), value(122), News::Lost];
         let heard = heard.into_inner().unwrap();
