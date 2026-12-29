@@ -1,0 +1,374 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Training plans made by open rules: gradual growth, mostly easy, one or two hard sessions a
+//! week, a lighter week in between and less before a race. docs/TRAINING.md names the sources.
+
+mod adapt;
+mod build;
+mod sessions;
+
+pub use adapt::{adapt, Change, Finished, Status};
+pub use build::build;
+pub use sessions::Targets;
+
+use crate::totals::Entry;
+use chrono::{Datelike, Days, NaiveDate, Weekday};
+use paceborne_core::{
+    sport::Sport,
+    workout::{StepKind, Workout},
+};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Aim {
+    FirstFive,
+    Five,
+    Ten,
+    Half,
+    Marathon,
+    /// After an illness or a long break.
+    GetBack,
+    /// Regular running without a race.
+    Base,
+    RideBase,
+    RideClimb,
+    RideForty,
+    RideCentury,
+}
+
+impl Aim {
+    pub const ALL: [Aim; 11] = [
+        Aim::FirstFive,
+        Aim::Five,
+        Aim::Ten,
+        Aim::Half,
+        Aim::Marathon,
+        Aim::GetBack,
+        Aim::Base,
+        Aim::RideBase,
+        Aim::RideClimb,
+        Aim::RideForty,
+        Aim::RideCentury,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Aim::FirstFive => "First 5 km",
+            Aim::Five => "Faster 5 km",
+            Aim::Ten => "10 km",
+            Aim::Half => "Half marathon",
+            Aim::Marathon => "Marathon",
+            Aim::GetBack => "Back after a break",
+            Aim::Base => "Running base",
+            Aim::RideBase => "Cycling base",
+            Aim::RideClimb => "Climbing on the bike",
+            Aim::RideForty => "40 km ride",
+            Aim::RideCentury => "100 mile ride",
+        }
+    }
+
+    pub fn about(self) -> &'static str {
+        match self {
+            Aim::FirstFive => "From walking to 5 km without a stop, by jogging a little more each week.",
+            Aim::Five => "For runners who can run 30 minutes and want to be quicker over 5 km.",
+            Aim::Ten => "Longer runs and steady hard work for a good 10 km.",
+            Aim::Half => "Builds the long run and the pace that can be held for a half marathon.",
+            Aim::Marathon => "Four months for 42 km: patience, long runs and a rested start.",
+            Aim::GetBack => "A gentle return. Nothing hard until easy running feels normal again.",
+            Aim::Base => "Easy running, short hills and quick strides, without the stress of a race.",
+            Aim::RideBase => "Steady riding that everything else is built on.",
+            Aim::RideClimb => "Strength and patience for long climbs, also without mountains nearby.",
+            Aim::RideForty => "Ride 40 km at an even, brisk speed.",
+            Aim::RideCentury => "Four hours and more in the saddle, step by step.",
+        }
+    }
+
+    pub fn sport(self) -> Sport {
+        if matches!(self, Aim::RideBase | Aim::RideClimb | Aim::RideForty | Aim::RideCentury) {
+            Sport::Ride
+        } else {
+            Sport::Run
+        }
+    }
+
+    /// Metres of the event at the end.
+    pub fn event(self) -> Option<f64> {
+        match self {
+            Aim::FirstFive | Aim::Five => Some(5000.0),
+            Aim::Ten => Some(10_000.0),
+            Aim::Half => Some(crate::race::HALF),
+            Aim::Marathon => Some(crate::race::MARATHON),
+            Aim::RideForty => Some(40_000.0),
+            Aim::RideCentury => Some(160_934.4),
+            Aim::GetBack | Aim::Base | Aim::RideBase | Aim::RideClimb => None,
+        }
+    }
+
+    /// The least, usual and most weeks.
+    pub fn weeks(self) -> (u32, u32, u32) {
+        match self {
+            Aim::FirstFive => (7, 9, 14),
+            Aim::Five => (5, 8, 14),
+            Aim::Ten => (6, 10, 16),
+            Aim::Half => (8, 12, 20),
+            Aim::Marathon => (12, 16, 24),
+            Aim::GetBack => (3, 5, 8),
+            Aim::Base => (4, 8, 16),
+            Aim::RideBase => (4, 8, 16),
+            Aim::RideClimb => (5, 8, 14),
+            Aim::RideForty => (5, 8, 14),
+            Aim::RideCentury => (9, 14, 22),
+        }
+    }
+}
+
+/// Where somebody starts: the mean week and the longest session of the last four weeks, in
+/// minutes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Level {
+    pub weekly: f64,
+    pub longest: f64,
+}
+
+impl Level {
+    /// For running plans walks count half.
+    pub fn from_log(entries: &[Entry], sport: Sport, today: NaiveDate) -> Level {
+        let mut level = Level::default();
+        for e in entries.iter().filter(|e| (0..28).contains(&(today - e.day).num_days())) {
+            let share = match (sport.is_ride(), e.sport) {
+                (true, s) if s.is_ride() => 1.0,
+                (false, s) if s.is_run() => 1.0,
+                (false, s) if s.is_walk() => 0.5,
+                _ => 0.0,
+            };
+            let minutes = e.moving_s / 60.0 * share;
+            level.weekly += minutes / 4.0;
+            level.longest = level.longest.max(minutes);
+        }
+        level
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Setup {
+    pub aim: Aim,
+    /// The first day on which a session may be.
+    pub start: NaiveDate,
+    /// The day of the event. Without one the plan has its usual length.
+    pub race_day: Option<NaiveDate>,
+    /// 3 to 6.
+    pub days_per_week: u8,
+    pub long_day: Weekday,
+    /// The days that are free for training. Empty when all are.
+    #[serde(default)]
+    pub free_days: Vec<Weekday>,
+    #[serde(default)]
+    pub level: Level,
+    #[serde(default)]
+    pub targets: Targets,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Phase {
+    Base,
+    Build,
+    Peak,
+    /// A lighter week, so that the body can catch up.
+    StepBack,
+    Taper,
+    Event,
+}
+
+impl Phase {
+    pub fn name(self) -> &'static str {
+        match self {
+            Phase::Base => "Base",
+            Phase::Build => "Build",
+            Phase::Peak => "Peak",
+            Phase::StepBack => "Lighter week",
+            Phase::Taper => "Taper",
+            Phase::Event => "Event week",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Kind {
+    Easy,
+    /// Easy with a few short quick parts at the end.
+    Strides,
+    Long,
+    /// Long with parts at the pace of the event.
+    LongPace,
+    WalkRun,
+    Walk,
+    Hills,
+    Tempo,
+    Intervals,
+    EventPace,
+    Event,
+}
+
+impl Kind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Kind::Easy => "Easy",
+            Kind::Strides => "Easy with strides",
+            Kind::Long => "Long and easy",
+            Kind::LongPace => "Long with event pace",
+            Kind::WalkRun => "Walk and jog",
+            Kind::Walk => "Brisk walk",
+            Kind::Hills => "Hills",
+            Kind::Tempo => "Tempo",
+            Kind::Intervals => "Intervals",
+            Kind::EventPace => "Event pace",
+            Kind::Event => "Event",
+        }
+    }
+
+    /// Needs an easy day before and after.
+    pub fn is_hard(self) -> bool {
+        matches!(self, Kind::Hills | Kind::Tempo | Kind::Intervals | Kind::EventPace)
+    }
+
+    pub fn is_long(self) -> bool {
+        matches!(self, Kind::Long | Kind::LongPace)
+    }
+
+    /// A week without it is a lesser week.
+    pub fn is_key(self) -> bool {
+        self.is_hard() || self.is_long()
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum State {
+    #[default]
+    Planned,
+    Done,
+    Missed,
+    /// Taken out by the plan itself.
+    Dropped,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Session {
+    pub id: u32,
+    pub week: u32,
+    pub day: NaiveDate,
+    pub kind: Kind,
+    pub sport: Sport,
+    /// Expected minutes, warm-up and cool-down included.
+    pub minutes: f64,
+    pub workout: Workout,
+    /// What it is good for, in one sentence.
+    pub purpose: String,
+    /// Why it is here and as long as it is.
+    pub reason: String,
+    #[serde(default)]
+    pub state: State,
+    /// What was changed after the plan was made, and why.
+    #[serde(default)]
+    pub changed: Option<String>,
+    /// The activity that fulfilled it.
+    #[serde(default)]
+    pub activity: Option<String>,
+}
+
+impl Session {
+    /// Minutes of work that is not easy.
+    pub fn hard_minutes(&self) -> f64 {
+        if !self.kind.is_hard() && self.kind != Kind::LongPace {
+            return 0.0;
+        }
+        sessions::minutes_of(&self.workout, |k| k == StepKind::Work)
+    }
+
+    /// The effort score to expect, for looking ahead. An easy hour brings about 45, a hard one 100.
+    pub fn expected_effort(&self) -> f64 {
+        let hard = self.hard_minutes();
+        let easy = if self.kind == Kind::Walk { 25.0 } else { 45.0 };
+        let rate = if self.kind == Kind::Event { 90.0 } else { easy };
+        (hard * 100.0 + (self.minutes - hard).max(0.0) * rate) / 60.0
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.state == State::Planned
+    }
+
+    /// A shorter or longer version. Repeats become fewer or more, other parts change their length.
+    pub fn scaled(&self, share: f64) -> Session {
+        let mut s = self.clone();
+        s.workout = sessions::scale(&self.workout, share);
+        s.minutes = sessions::minutes_of(&s.workout, |_| true);
+        s
+    }
+
+    /// The same time, all of it easy.
+    pub fn easier(&self, targets: &Targets) -> Session {
+        let kind = if matches!(self.kind, Kind::Walk | Kind::WalkRun) { Kind::Walk } else { Kind::Easy };
+        let (workout, purpose) = sessions::steady(kind, self.sport, self.minutes, targets);
+        Session { kind, minutes: self.minutes.round(), workout, purpose, ..self.clone() }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PlanWeek {
+    pub number: u32,
+    /// A Monday.
+    pub start: NaiveDate,
+    pub phase: Phase,
+    pub minutes: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Plan {
+    pub setup: Setup,
+    pub weeks: Vec<PlanWeek>,
+    /// In the order of their days.
+    pub sessions: Vec<Session>,
+    /// What the person should know, such as that the time is short.
+    pub advice: Vec<String>,
+}
+
+impl Plan {
+    pub fn on(&self, day: NaiveDate) -> impl Iterator<Item = &Session> {
+        self.sessions.iter().filter(move |s| s.day == day && s.state != State::Dropped)
+    }
+
+    pub fn next(&self, today: NaiveDate) -> Option<&Session> {
+        self.sessions.iter().find(|s| s.day >= today && s.is_open())
+    }
+
+    pub fn week_of(&self, day: NaiveDate) -> Option<&PlanWeek> {
+        self.weeks.iter().rev().find(|w| w.start <= day && day < w.start + Days::new(7))
+    }
+
+    pub fn end(&self) -> NaiveDate {
+        self.sessions.last().map_or(self.setup.start, |s| s.day)
+    }
+
+    /// The planned loads by day, for looking ahead with `fitness::curve`.
+    pub fn loads(&self) -> crate::fitness::Loads {
+        let mut out = crate::fitness::Loads::new();
+        for s in self.sessions.iter().filter(|s| s.is_open()) {
+            *out.entry(s.day).or_default() += s.expected_effort();
+        }
+        out
+    }
+
+    /// Sessions done, and sessions whose day has passed.
+    pub fn kept(&self, today: NaiveDate) -> (usize, usize) {
+        let done = self.sessions.iter().filter(|s| s.state == State::Done).count();
+        let missed = self.sessions.iter().filter(|s| s.day < today && s.state != State::Dropped).count();
+        (done, missed.max(done))
+    }
+}
+
+pub(crate) fn monday(day: NaiveDate) -> NaiveDate {
+    day - Days::new(u64::from(day.weekday().num_days_from_monday()))
+}

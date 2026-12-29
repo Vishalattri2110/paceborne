@@ -9,6 +9,7 @@ pub mod critical;
 pub mod effort;
 pub mod fitness;
 pub mod grade;
+pub mod plan;
 pub mod race;
 pub mod totals;
 pub mod vo2;

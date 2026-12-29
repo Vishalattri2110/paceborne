@@ -18,6 +18,12 @@ fn oxygen(per_minute: f64) -> f64 {
     -4.60 + 0.182258 * per_minute + 0.000104 * per_minute * per_minute
 }
 
+/// The speed in metres per second that needs this much oxygen.
+pub fn speed_at(oxygen: f64) -> f64 {
+    let (a, b, c) = (0.000104, 0.182258, -4.60 - oxygen);
+    (((b * b - 4.0 * a * c).max(0.0).sqrt() - b) / (2.0 * a) / 60.0).max(0.0)
+}
+
 /// The share of the maximum that can be held for some minutes (Daniels and Gilbert 1979).
 fn share(minutes: f64) -> f64 {
     0.8 + 0.1894393 * (-0.012778 * minutes).exp() + 0.2989558 * (-0.1932605 * minutes).exp()
@@ -125,6 +131,7 @@ mod tests {
             assert!((running_index(m, s) - 50.0).abs() < 0.15, "{m}: {}", running_index(m, s));
             assert!((time_for(50.0, m) - s).abs() < 25.0);
         }
+        assert!((oxygen(speed_at(40.0) * 60.0) - 40.0).abs() < 1e-6);
         assert!((threshold_speed(50.0) - 3.95).abs() < 0.08, "{}", threshold_speed(50.0));
     }
 
