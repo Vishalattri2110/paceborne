@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Understands a line such as `2 slices of bread, a banana and 200 ml whole milk`.
 
-use crate::table::{search, words};
+use crate::table::{one_of, search, words};
 use paceborne_diary::food::Food;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -111,9 +111,7 @@ fn one(text: &str, own: &[Food]) -> Found {
     let food = search(&list.join(" "), own, 1).first().map(|f| (*f).clone());
     let own_size = food.as_ref().and_then(|f| {
         let named = f.portions.iter().find(|p| !unit.is_empty() && words(&p.name).contains(&unit));
-        // A medium one, when nothing else is said.
-        let medium = f.portions.iter().find(|p| p.name.ends_with("medium")).or(f.portions.first());
-        named.or(medium.filter(|_| vessel.is_none())).map(|p| p.grams)
+        named.map(|p| p.grams).or_else(|| one_of(f).filter(|_| vessel.is_none()))
     });
     let (grams, guessed) = match (weight, own_size, vessel) {
         (Some(w), ..) => (n * w, false),

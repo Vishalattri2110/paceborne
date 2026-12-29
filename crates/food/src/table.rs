@@ -67,6 +67,21 @@ const WORDS: [(&str, &str); 22] = [
     ("candy", "jelly sweets"),
 ];
 
+/// The grams of one of it, when nothing else is said: a medium piece, else any piece.
+/// Of what has no pieces it is a spoon of rich or salty food, such as oil and mustard, and a cup of the rest.
+pub fn one_of(food: &Food) -> Option<f64> {
+    let spoon = |p: &&Portion| ["tbsp", "tsp", "spoon"].iter().any(|w| p.name.contains(w));
+    let rich = food.per_100.kcal.is_some_and(|k| k > 200.0) || food.per_100.salt.is_some_and(|s| s > 1.5);
+    let cup = |p: &&Portion| p.name.contains("cup");
+    let all = || food.portions.iter();
+    all()
+        .find(|p| p.name.ends_with("medium"))
+        .or_else(|| all().find(|p| !spoon(p) && !cup(p)))
+        .or_else(|| all().find(|p| if rich { spoon(p) } else { cup(p) }))
+        .or_else(|| all().next())
+        .map(|p| p.grams)
+}
+
 /// What most people mean when they say no more than this one word.
 const USUAL: [(&str, &str); 13] = [
     ("egg", "Egg, boiled"),
@@ -189,6 +204,9 @@ mod tests {
         for (word, name) in USUAL {
             assert_eq!(first(word), name);
         }
+        let one = |q: &str| one_of(search(q, &[], 1)[0]).unwrap();
+        assert_eq!((one("egg"), one("whole milk"), one("apple with skin")), (50.0, 244.0, 169.0));
+        assert!(one("olive oil") < 20.0 && one("peanut butter") < 40.0 && one("mustard") < 20.0);
         assert_eq!(first("xyzzy"), "");
         assert!(search("", &[], 5).is_empty() && search("bread", &[], 3).len() == 3);
     }

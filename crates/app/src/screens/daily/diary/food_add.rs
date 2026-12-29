@@ -116,7 +116,7 @@ pub fn AddFood(meal: Meal) -> Element {
             Item::Meal(m) if m.food == f.id && m.name == f.title() => Some(m.grams),
             _ => None,
         });
-        let grams = last.or(f.portions.first().map(|p| p.grams)).unwrap_or(100.0);
+        let grams = last.or(table::one_of(&f)).unwrap_or(100.0);
         chosen.set(Some((f, grams)));
     };
     rsx! {
