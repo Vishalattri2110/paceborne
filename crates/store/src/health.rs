@@ -143,6 +143,16 @@ impl Store {
         let rows = query.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
+
+    /// For each kind of value, and for `sleep`, who sent it and the end of the newest record.
+    pub fn deliveries(&self) -> Result<Vec<(String, String, i64)>> {
+        let mut query = self.db.prepare(
+            "SELECT kind, origin, max(end_ms) FROM reading GROUP BY kind, origin
+             UNION ALL SELECT 'sleep', json_extract(json, '$.origin'), max(end_ms) FROM sleep GROUP BY 2",
+        )?;
+        let rows = query.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
 }
 
 #[cfg(test)]
@@ -164,6 +174,7 @@ mod tests {
         let all = store.readings(0, 1000).unwrap();
         assert_eq!((all.len(), all[0].value), (1, 25.0));
         assert_eq!(store.origins().unwrap(), [("x".to_string(), 60_000)]);
+        assert_eq!(store.deliveries().unwrap(), [("steps".to_string(), "x".to_string(), 60_000)]);
         let gone = read(r#"{"kind":"steps","deleted":["a"]}"#).unwrap();
         store.save_batch(&gone).unwrap();
         assert!(store.readings(0, 1000).unwrap().is_empty());

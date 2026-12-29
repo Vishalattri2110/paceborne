@@ -22,11 +22,17 @@ class App : Application() {
                 description = "Shown when the phone stopped a recording that can go on"
             },
         )
+        manager.createNotificationChannel(
+            NotificationChannel(REMIND, "Reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "The reminders that you switched on"
+            },
+        )
     }
 
     companion object {
         const val TRACK = "track"
         const val ALERT = "alert"
+        const val REMIND = "remind"
 
         /** Copies the voices out of the package once for each version. */
         fun unpackVoices(context: Context) {

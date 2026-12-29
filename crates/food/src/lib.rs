@@ -4,6 +4,7 @@
 
 pub mod barcode;
 pub mod lookup;
+pub mod say;
 pub mod table;
 pub mod text;
 

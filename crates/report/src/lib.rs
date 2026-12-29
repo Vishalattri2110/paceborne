@@ -110,9 +110,9 @@ Paceborne.</p>\n{sample}</header>\n{body}<footer>\n<p>The values come from the p
 devices. They were not checked by anybody, and this page contains no diagnosis. \"Usual\" is the person's own range from the \
 days shown here and not a range for healthy people. Values marked as estimates were worked out and not measured.</p>\n\
 </footer>\n</body>\n</html>\n",
-        from = input.from,
-        to = input.to,
-        made = input.made,
+        from = input.from.format("%-d %B %Y"),
+        to = input.to.format("%-d %B %Y"),
+        made = input.made.format("%-d %B %Y"),
         css = style::CSS,
     )
 }

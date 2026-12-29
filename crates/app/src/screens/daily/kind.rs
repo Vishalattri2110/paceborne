@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: Apache-2.0
+//! One kind of value over time, against the person's own usual range.
+
+use super::{
+    data::Daily,
+    parts::{dots, Dot, Trend, Wait, Why},
+    scores::has_topic,
+};
+use crate::{
+    model::{day_name, midnight, today, week_of, App},
+    screens::health::{about, kind_icon, shown},
+    ui::{
+        icons::{Glyph, Icon},
+        parts::{Empty, Head, Segments, Stat},
+    },
+};
+use chrono::{Days, Weekday};
+use dioxus::prelude::*;
+use paceborne_health::{change, usual, Kind, Numbers, Span};
+use paceborne_store::Store;
+use paceborne_train::totals::Period;
+
+const SPANS: [(&str, u64); 4] = [("Week", 7), ("Month", 30), ("Quarter", 91), ("Year", 364)];
+
+/// The days of a year are read only when somebody asks for them.
+async fn year(app: App, order: Vec<String>, kind: Kind) -> Numbers {
+    let read = move |store: &Store| {
+        let first = today() - Days::new(SPANS[3].1 + 28);
+        let spans: Vec<Span> = first
+            .iter_days()
+            .take_while(|d| *d <= today())
+            .map(|day| Span { day, from_ms: midnight(day), to_ms: midnight(day + Days::new(1)) })
+            .collect();
+        store.history(kind, &spans, &order).map(|h| h.numbers()).unwrap_or_default()
+    };
+    if *app.sample.peek() {
+        return read(&app.store().borrow());
+    }
+    let dir = app.dir();
+    let (send, answer) = tokio::sync::oneshot::channel();
+    let _ = std::thread::Builder::new().name("year".into()).spawn(move || {
+        if let Ok(store) = Store::open(&dir) {
+            let _ = send.send(read(&store));
+        }
+    });
+    answer.await.unwrap_or_default()
+}
+
+/// One dot for each week.
+fn by_week(numbers: &Numbers, write: impl Fn(f64) -> String) -> Vec<Dot> {
+    let first = week_of(today() - Days::new(SPANS[3].1 - 7));
+    let means = usual::means(numbers, Period::Week, Weekday::Mon, today());
+    (0..52)
+        .map(|i| {
+            let day = first + Days::new(7 * i);
+            let value = means.iter().find(|m| m.start == day).map(|m| m.mean);
+            Dot { day, value, text: value.map(&write).unwrap_or_default() }
+        })
+        .collect()
+}
+
+#[component]
+pub fn KindPage(kind: Kind) -> Element {
+    let app = use_context::<App>();
+    let daily = use_context::<Daily>();
+    let units = app.profile.read().units;
+    let mut span = use_signal(|| 1usize);
+    let mut whole = use_signal(|| None::<Numbers>);
+    let length = SPANS[*span.read()].1;
+    let (icon, tone) = kind_icon(kind);
+    let known = daily.known.read();
+    let Some(k) = known.as_ref() else { return rsx! { Head { title: kind.name() } Wait {} } };
+    let long = *span.read() == 3;
+    if long && whole.read().is_none() {
+        return rsx! { Head { title: kind.name() } Wait {} };
+    }
+    let numbers = if long { whole.read().clone().unwrap_or_default() } else { k.numbers(kind) };
+    // A sum is not finished today, so today would look low.
+    let mut full = numbers.clone();
+    if kind.is_sum() {
+        full.remove(&today());
+    }
+    let from = today() - Days::new(length - 1);
+    let part: Numbers = full.range(from..).map(|(d, v)| (*d, *v)).collect();
+    let show = |v: f64| {
+        let (value, unit) = shown(kind, v, None, units);
+        format!("{value} {unit}").trim().to_string()
+    };
+    let mean = (!part.is_empty()).then(|| part.values().sum::<f64>() / part.len() as f64);
+    let last = part.last_key_value().map(|(d, v)| (*d, *v));
+    let notice = last.and_then(|(d, _)| usual::notice(kind, &full, d).ok());
+    let least = part.values().copied().fold(f64::INFINITY, f64::min);
+    let most = part.values().copied().fold(f64::NEG_INFINITY, f64::max);
+    let recent = change::recent(&full, today() - Days::new(u64::from(kind.is_sum())), length);
+    let weeks = usual::means(&full, Period::Week, Weekday::Mon, today());
+    let origins = k.histories.get(&kind).map(|h| h.origins()).unwrap_or_default();
+    let origins: Vec<String> = origins.iter().map(|o| crate::system::origin_name(o)).collect();
+    let goal = (kind == Kind::Steps).then(|| f64::from(app.profile.read().goals.steps));
+    let line = match tone {
+        "" => "ink",
+        other => other,
+    };
+    rsx! {
+        Head { title: kind.name() }
+        Segments { label: "Time", options: SPANS.iter().map(|s| s.0.to_string()).collect::<Vec<_>>(), chosen: *span.read(), onchange: move |i| {
+            span.set(i);
+            if i == 3 && whole.peek().is_none() {
+                let order = daily.settings.peek().order.get(kind.key()).cloned().unwrap_or_else(|| app.profile.peek().origins.clone());
+                spawn(async move {
+                    let all = year(app, order, kind).await;
+                    whole.set(Some(all));
+                });
+            }
+        } }
+        if let Some(mean) = mean {
+            div { class: "columns",
+                section { class: "card",
+                    div { class: "hero",
+                        span { class: "badge {tone}", Glyph { icon } }
+                        div { p { class: "big mid", "{show(mean)}" } p { class: "muted", if kind.is_sum() { "A day, on average" } else { "On average" } } }
+                    }
+                    Trend { key: "{length}", name: kind.name(), dots: if long { by_week(&numbers, show) } else { dots(&numbers, length, show) }, bars: kind.is_sum(), tone: line, goal,
+                        usual: notice.as_ref().filter(|_| !kind.is_sum()).map(|n| (n.usual.low, n.usual.high)), height: 170 }
+                    dl { class: "stats",
+                        Stat { name: "Lowest", value: show(least) }
+                        Stat { name: "Highest", value: show(most) }
+                        Stat { name: "Days with a value", value: "{part.len()} of {length - u64::from(kind.is_sum())}" }
+                    }
+                    p { class: "fine", if !origins.is_empty() { "From {origins.join(\", \")}." } }
+                }
+                div {
+                    section { class: "card",
+                        h2 { "Against your usual" }
+                        match (&notice, usual::notice(kind, &full, today())) {
+                            (Some(n), _) => rsx! {
+                                p { if let Some((day, _)) = last.filter(|l| l.0 != today()) { "{day_name(day)}. " } "{n.text}" }
+                                if n.usual.new { p { class: "fine", "Your usual range is still new and can move." } }
+                                if let Some(d) = n.doctor { p { class: "care", Glyph { icon: Icon::Info, size: 18 } "{d}" } }
+                            },
+                            (None, Err(m)) => rsx! { p { class: "muted", "{m.text()}" } },
+                            (None, Ok(_)) => rsx! {},
+                        }
+                        Why { topic: "usual-range", text: "What usual means here" }
+                    }
+                    section { class: "card",
+                        h2 { "The last {length} days and the {length} before" }
+                        match recent {
+                            Ok(c) => rsx! {
+                                p { "{show(c.before)} before, {show(c.after)} now." }
+                                p { class: "muted", if c.sure { "This is more than chance would do." } else { "This can be chance. Values go up and down by that much anyway." } }
+                            },
+                            Err(m) => rsx! { p { class: "muted", "{m.text()}" } },
+                        }
+                        Why { topic: "comparison", text: "How it is compared" }
+                    }
+                    if weeks.len() > 1 {
+                        section { class: "card",
+                            h2 { "Week by week" }
+                            table { class: "plain",
+                                thead { tr { th { scope: "col", "Week from" } th { scope: "col", "Average" } th { scope: "col", "Days" } } }
+                                tbody {
+                                    for w in weeks.iter().rev().take(8) {
+                                        tr { key: "{w.start}", td { if w.start == week_of(today()) { "This week" } else { "{w.start.format(\"%-d %b\")}" } } td { "{show(w.mean)}" } td { "{w.days} of {w.of}" } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            section { class: "card",
+                Empty { icon, title: "No values in this time", text: "No source has sent any. A longer time may have some." }
+            }
+        }
+        p { class: "fine", "{about(kind)}" }
+        if let Some(topic) = has_topic(kind).filter(|t| *t != "usual-range") { Why { topic } }
+    }
+}

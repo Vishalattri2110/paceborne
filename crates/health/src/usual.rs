@@ -138,6 +138,9 @@ fn show(kind: Kind, value: f64) -> String {
         | Kind::Vo2Max => 1,
         _ => 0,
     };
+    if digits == 0 && value.abs() >= 1000.0 {
+        return paceborne_core::units::count(value.round() as i64);
+    }
     let text = format!("{value:.digits$}");
     if text.trim_start_matches(['-', '0', '.']).is_empty() {
         text.trim_start_matches('-').into()
@@ -322,6 +325,6 @@ mod tests {
         assert_eq!(write(Kind::Weight, 71.25), "71.2 kg");
         assert_eq!(write(Kind::Oxygen, 97.4), "97%");
         assert_eq!(write(Kind::SkinTemperature, -0.01), "0.0 \u{b0}C");
-        assert_eq!(write(Kind::Steps, 8000.0), "8000");
+        assert_eq!(write(Kind::Steps, 8000.0), "8,000");
     }
 }

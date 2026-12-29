@@ -47,4 +47,13 @@ pub const TOPICS: &[Topic] = &[
         source: "Welch 1947, Biometrika 34:28-35.",
         limits: "It does not say why. Season, illness and a new device can all be the reason. Days in a row are alike, so it is a little too sure.",
     },
+    Topic {
+        key: "pairs",
+        title: "What goes together",
+        meaning: "Whether one value differs between days with little and with much of another one.",
+        method: "The days are split at the middle of the first value. The mean of the second value is worked out for each half, at least ten days in each. Several pairs are looked at, so a range that holds the true difference in about 99 of 100 cases is used. Only when zero lies outside of it does the app call it more than chance.",
+        formula: "difference = mean(much) - mean(little), +- t x sqrt(s1^2 / n1 + s2^2 / n2)",
+        source: "Welch 1947, Biometrika 34:28-35. The split at the middle is our own choice, because it is easy to read.",
+        limits: "Things that go together need not cause each other. A free day, warm weather or an illness can move both. It is a hint for something to try, not a finding.",
+    },
 ];

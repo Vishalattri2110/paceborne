@@ -45,6 +45,7 @@ pub fn Today() -> Element {
             div {
                 super::training::home::PlanCard { only_today: true }
                 DayCard {}
+                super::daily::coach::CoachCard {}
                 Week {}
                 if let Some(last) = last {
                     div { class: "section-head", h2 { "Last activity" } }
@@ -53,6 +54,7 @@ pub fn Today() -> Element {
             }
             div {
                 NextMission {}
+                super::daily::aims::Strip {}
                 if !app.has_health() && crate::system::IS_ANDROID {
                     button { class: "card press", onclick: move |_| app.open(Screen::Connect),
                         div { class: "hero",

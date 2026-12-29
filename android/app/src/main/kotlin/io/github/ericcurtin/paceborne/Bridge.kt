@@ -19,8 +19,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.ParcelUuid
 import android.os.PowerManager
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import org.json.JSONArray
@@ -74,10 +78,13 @@ object Bridge {
                 intent?.let { activity.startActivity(it) }
             }
             "share" -> share(activity, ask.getString("name"), ask.getString("type"))
+            "print" -> print(activity, ask.getString("name"))
             "pick" -> activity.runOnUiThread { activity.pick(arrayOf("*/*")) }
             "scan" -> scan(activity, ask.getBoolean("on"))
             "bars" -> bars(ask.getBoolean("dark"))
             "awake" -> activity.runOnUiThread { activity.window.decorView.keepScreenOn = ask.getBoolean("on") }
+            "say" -> Speech.say(activity, ask.getString("text"))
+            "remind" -> Remind.set(activity.applicationContext, ask.getJSONArray("list"))
             "leave" -> activity.runOnUiThread { activity.moveTaskToBack(true) }
             else -> error("unknown request $what")
         }
@@ -198,6 +205,23 @@ object Bridge {
         val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         activity.runOnUiThread { activity.startActivity(Intent.createChooser(send, null)) }
+    }
+
+    /** The page stays here until the print window of the system has read it. */
+    private var paper: WebView? = null
+
+    private fun print(activity: MainActivity, name: String) = activity.runOnUiThread {
+        val page = WebView(activity)
+        page.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) {
+                val title = name.substringBeforeLast('.')
+                activity.getSystemService(PrintManager::class.java)
+                    .print(title, view.createPrintDocumentAdapter(title), PrintAttributes.Builder().build())
+                paper = null
+            }
+        }
+        page.loadDataWithBaseURL(null, File(File(activity.cacheDir, "share"), name).readText(), "text/html", "utf-8", null)
+        paper = page
     }
 
     /** Copies picked files to the cache, where Rust reads them. */

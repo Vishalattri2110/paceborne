@@ -75,6 +75,11 @@ impl What {
     }
 
     /// The amount with its unit.
+    /// Things that only come whole.
+    pub fn is_counted(self) -> bool {
+        matches!(self, What::Activities | What::Missions | What::Sets | What::Floors | What::Hours)
+    }
+
     pub fn text(self, value: f64, units: Units) -> String {
         let many = |one: &str, more: &str| {
             let n = value.round() as i64;
@@ -84,7 +89,8 @@ impl What {
             What::Steps => many("step", "steps"),
             What::Distance | What::Meters => units.distance_named(value),
             What::Floors => many("floor", "floors"),
-            What::Active | What::Calm => many("minute", "minutes"),
+            What::Active => many("active minute", "active minutes"),
+            What::Calm => many("calm minute", "calm minutes"),
             What::Hours => many("hour", "hours"),
             What::Sleep | What::Minutes => units::duration(value * 60.0),
             What::Water => format!("{:.1} l", value / 1000.0),

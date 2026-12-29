@@ -38,6 +38,7 @@ pub enum Screen {
     Bin,
     Gear,
     Map(crate::screens::maps::Page),
+    Daily(crate::screens::daily::Page),
 }
 
 impl Screen {
@@ -69,6 +70,7 @@ impl Screen {
             Screen::Bin => "deleted",
             Screen::Gear => "gear",
             Screen::Map(page) => page.name(),
+            Screen::Daily(page) => page.name(),
         }
     }
 
@@ -107,6 +109,9 @@ impl Screen {
                 }
                 if let Some(page) = name.strip_prefix("map:") {
                     return crate::screens::maps::Page::from_name(page).map(Screen::Map);
+                }
+                if let Some(page) = name.strip_prefix("daily:") {
+                    return crate::screens::daily::Page::from_name(page).map(Screen::Daily);
                 }
                 return name.strip_prefix("kind:").and_then(paceborne_health::Kind::from_key).map(Screen::Kind);
             }
@@ -214,8 +219,8 @@ impl App {
     pub fn create(options: &Options) -> Result<App, String> {
         let dir = options.data_dir.clone().unwrap_or_else(system::data_dir);
         let store = if options.sample {
-            let store = Store::in_memory().map_err(|e| e.to_string())?;
-            crate::sim::fill(&store).map_err(|e| e.to_string())?;
+            let mut store = Store::in_memory().map_err(|e| e.to_string())?;
+            crate::sim::fill(&mut store).map_err(|e| e.to_string())?;
             store
         } else {
             Store::open(&dir).map_err(|e| e.to_string())?
@@ -380,6 +385,10 @@ impl App {
 
     /// Takes back a deletion or a change, see `Store::bring_back`.
     pub fn undo(mut self, id: &str) {
+        if crate::screens::daily::restore(&mut self.store().borrow_mut(), id) {
+            self.toast.set(None);
+            return self.reload();
+        }
         let back = self.store().borrow_mut().bring_back(id).unwrap_or_default();
         self.toast.set(None);
         let Some(first) = back.first() else {
@@ -452,7 +461,9 @@ mod tests {
 
     #[test]
     fn screens_have_names_for_the_command_line() {
-        for name in ["today", "settings", "mission:s01m01", "kind:steps", "connect"] {
+        for name in
+            ["today", "settings", "mission:s01m01", "kind:steps", "connect", "daily:stress", "daily:explain:stress"]
+        {
             assert!(Screen::from_name(name).is_some(), "{name}");
         }
         assert!(Screen::from_name("nowhere").is_none());

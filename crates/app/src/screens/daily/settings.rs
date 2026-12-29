@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: Apache-2.0
+//! What somebody chose about the daily health. It stays on this device.
+
+use chrono::Weekday;
+use paceborne_diary::{body, cycle, glucose};
+use paceborne_drive::{challenges, goals::Goal, reminders};
+use paceborne_gym::Gear;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    /// The own need for sleep in hours. Without it the usual advice for the age counts.
+    pub sleep_hours: Option<f64>,
+    pub work: Vec<Weekday>,
+    /// Minutes since midnight. Without it the usual time counts.
+    pub wake: Option<u32>,
+    pub water_ml: Option<f64>,
+    pub kcal: Option<f64>,
+    pub weight: Option<body::Goal>,
+    pub cycle: cycle::Mode,
+    /// Show the days on which a pregnancy is more likely.
+    pub fertile: bool,
+    pub glucose: glucose::Range,
+    /// Blood glucose in mg/dL.
+    pub mg: bool,
+    pub lookup: paceborne_food::lookup::Settings,
+    pub goals: Vec<Goal>,
+    pub challenges: Vec<challenges::Taken>,
+    pub journey: Option<challenges::Taken>,
+    pub muted: paceborne_coach::advice::Muted,
+    pub chat: paceborne_coach::chat::Settings,
+    pub reminders: reminders::Settings,
+    pub gear: BTreeSet<Gear>,
+    /// The order of the sources for one kind of value, where it is not the general one.
+    pub order: BTreeMap<String, Vec<String>>,
+    /// Seconds of the own breathing rhythm: in, hold, out, rest.
+    pub breath: [f64; 4],
+    pub voice: bool,
+    pub bells: bool,
+    pub tools: super::tools::Tools,
+    pub tiles: super::tiles::Tiles,
+    pub memory: super::talk::Memory,
+}
+
+impl Default for Settings {
+    fn default() -> Settings {
+        Settings {
+            sleep_hours: None,
+            work: vec![Weekday::Mon, Weekday::Tue, Weekday::Wed, Weekday::Thu, Weekday::Fri],
+            wake: None,
+            water_ml: None,
+            kcal: None,
+            weight: None,
+            cycle: cycle::Mode::Off,
+            fertile: false,
+            glucose: glucose::Range::default(),
+            mg: false,
+            lookup: paceborne_food::lookup::Settings::default(),
+            goals: Vec::new(),
+            challenges: Vec::new(),
+            journey: None,
+            muted: paceborne_coach::advice::Muted::new(),
+            chat: paceborne_coach::chat::Settings::default(),
+            reminders: reminders::Settings { on: Vec::new(), ..reminders::Settings::default() },
+            gear: BTreeSet::new(),
+            order: BTreeMap::new(),
+            breath: [4.0, 0.0, 6.0, 0.0],
+            voice: true,
+            bells: true,
+            tools: super::tools::Tools::default(),
+            tiles: super::tiles::Tiles::default(),
+            memory: super::talk::Memory::default(),
+        }
+    }
+}

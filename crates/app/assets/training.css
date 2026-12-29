@@ -7,7 +7,7 @@
 
 .why-link { align-self: flex-start; min-height: 2.75rem; display: inline-flex; align-items: center; gap: .4375rem; font-size: .9375rem; font-weight: 560; color: var(--soft); }
 .working { font-size: .9375rem; color: var(--lamp-text); background: var(--lamp-wash); padding: .5rem .875rem; border-radius: 12px; }
-.formula { background: var(--sunk); border-radius: 13px; padding: .75rem .875rem; font-size: .9375rem; }
+.formula { background: var(--sunk); border-radius: 13px; padding: .75rem .875rem; font-size: .9375rem; overflow-wrap: anywhere; }
 
 .curves-read { display: flex; flex-direction: column; gap: .125rem; font-size: .9375rem; margin-bottom: .75rem; }
 .curves-read > div { display: flex; flex-wrap: wrap; gap: .125rem 1rem; }

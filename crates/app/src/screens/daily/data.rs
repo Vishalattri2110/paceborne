@@ -1,0 +1,248 @@
+// SPDX-License-Identifier: Apache-2.0
+//! What the screens of the daily health share.
+
+use super::{
+    known::{Diary, Given, Known},
+    settings::Settings,
+};
+use crate::model::{midnight, today, App};
+use chrono::{NaiveDate, Timelike as _};
+use dioxus::prelude::*;
+use paceborne_diary::{food, medicine, record, Entry, Item, Keep};
+use paceborne_gym::{log::Log, programme, workout::Workout};
+use paceborne_store::{Profile, Store};
+use std::{rc::Rc, time::Duration};
+
+pub const KEY: &str = "daily";
+
+#[derive(Clone, Copy, PartialEq)]
+pub struct Daily {
+    app: App,
+    /// Nothing while it is worked out for the first time.
+    pub known: Signal<Option<Rc<Known>>>,
+    pub diary: Signal<Diary>,
+    pub settings: Signal<Settings>,
+    /// The day that is looked at.
+    pub day: Signal<NaiveDate>,
+    /// A workout as it was changed for this day, on its way to the screen that leads through it.
+    pub ready: Signal<Option<Workout>>,
+    turn: Signal<u32>,
+}
+
+/// The parts of the profile that change what is worked out.
+fn of_body(p: &Profile) -> Profile {
+    Profile {
+        birth_year: p.birth_year,
+        sex: p.sex,
+        height_cm: p.height_cm,
+        weight_kg: p.weight_kg,
+        max_heart: p.max_heart,
+        origins: p.origins.clone(),
+        ..Profile::default()
+    }
+}
+
+/// Called once by the frame of the app.
+pub fn provide(app: App) {
+    let daily = use_context_provider(|| {
+        let store = app.store();
+        let store = store.borrow();
+        Daily {
+            app,
+            known: Signal::new(None),
+            diary: Signal::new(Diary::read(&store, today())),
+            settings: Signal::new(store.get(KEY).unwrap_or_default()),
+            day: Signal::new(today()),
+            ready: Signal::new(None),
+            turn: Signal::new(0),
+        }
+    });
+    let body = use_memo(move || of_body(&app.profile.read()));
+    let weighs = use_memo(move || {
+        let s = daily.settings.read();
+        (s.sleep_hours, s.work.clone(), s.wake)
+    });
+    use_effect(move || {
+        // Every reading of the database sets the sources again.
+        let _ = (app.origins.read(), app.activities.read(), weighs.read());
+        daily.work(body.read().clone());
+    });
+    super::remind::follow(app, daily);
+    super::tools::follow(app, daily);
+}
+
+pub fn now() -> (i64, i32) {
+    (paceborne_tracker::link::now_ms(), crate::system::offset_min())
+}
+
+impl Daily {
+    /// Reads and works out everything again. Of several requests only the last one counts.
+    fn work(mut self, profile: Profile) {
+        let turn = *self.turn.peek() + 1;
+        self.turn.set(turn);
+        let app = self.app;
+        spawn(async move {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            if *self.turn.peek() != turn {
+                return;
+            }
+            let store = app.store();
+            let diary = Diary::read(&store.borrow(), today());
+            if *self.diary.peek() != diary {
+                self.diary.set(diary.clone());
+            }
+            let (now_ms, offset_min) = now();
+            let given = Given {
+                profile,
+                activities: app.activities.peek().clone(),
+                story: app.story.peek().clone(),
+                now_ms,
+                offset_min,
+            };
+            let settings = self.settings.peek().clone();
+            let known = if *app.sample.peek() {
+                Some(Known::new(&store.borrow(), &given, &settings, &diary))
+            } else {
+                let dir = app.dir();
+                let (send, answer) = tokio::sync::oneshot::channel();
+                let _ = std::thread::Builder::new().name("daily".into()).spawn(move || {
+                    if let Ok(store) = Store::open(&dir) {
+                        let _ = send.send(Known::new(&store, &given, &settings, &diary));
+                    }
+                });
+                answer.await.ok()
+            };
+            if *self.turn.peek() == turn {
+                if let Some(known) = known {
+                    let old = self.known.peek().clone();
+                    if let Some(old) = old {
+                        super::aims::celebrate(app, &self.settings.peek().goals, &old, &known);
+                    }
+                    self.known.set(Some(Rc::new(known)));
+                }
+            }
+        });
+    }
+
+    pub fn set(self, change: impl FnOnce(&mut Settings)) {
+        let mut new = self.settings.peek().clone();
+        change(&mut new);
+        if *self.settings.peek() == new {
+            return;
+        }
+        if self.app.store().borrow().put(KEY, &new).is_err() {
+            return self.app.warn(FULL);
+        }
+        let mut settings = self.settings;
+        settings.set(new);
+    }
+
+    /// The moment to write down for the chosen day: now, or noon of a past day.
+    pub fn moment(self) -> i64 {
+        let day = *self.day.peek();
+        if day == today() {
+            now().0
+        } else {
+            midnight(day) + 12 * 3_600_000
+        }
+    }
+
+    /// Checks and keeps a new entry. False when it was refused; the reason is on the screen.
+    pub fn add(self, item: Item, at_ms: i64, note: &str) -> bool {
+        self.save(Entry {
+            id: paceborne_store::new_id(at_ms),
+            at_ms,
+            offset_min: crate::system::offset_min(),
+            note: note.trim().into(),
+            item,
+        })
+    }
+
+    pub fn save(self, entry: Entry) -> bool {
+        if let Err(why) = entry.check() {
+            self.app.warn(why);
+            return false;
+        }
+        let saved = self.app.store().borrow_mut().save_entry(&entry);
+        self.done(saved.is_ok())
+    }
+
+    pub fn delete(self, id: &str) {
+        let gone = self.app.store().borrow_mut().delete_entry(id);
+        if self.done(gone.is_ok()) {
+            let mut app = self.app;
+            app.toast("Entry deleted".into(), false, Some(format!("diary:{id}")));
+        }
+    }
+
+    pub fn keep<T: Keep>(self, thing: &T) -> bool {
+        let saved = self.app.store().borrow().keep(thing);
+        self.done(saved.is_ok())
+    }
+
+    pub fn unkeep<T: Keep>(self, id: &str, name: &str) {
+        let gone = self.app.store().borrow().unkeep::<T>(id);
+        if self.done(gone.is_ok()) {
+            let mut app = self.app;
+            app.toast(format!("{name} deleted"), false, Some(format!("kept:{}:{id}", T::KIND)));
+        }
+    }
+
+    fn done(mut self, good: bool) -> bool {
+        if !good {
+            self.app.warn(FULL);
+            return false;
+        }
+        // At once, because the lists of the diary are on the screen.
+        self.diary.set(Diary::read(&self.app.store().borrow(), today()));
+        self.app.reload();
+        true
+    }
+}
+
+const FULL: &str = "It could not be saved. Is the storage full?";
+
+/// Brings something deleted back. False when the name belongs to something else.
+pub fn restore(store: &mut Store, name: &str) -> bool {
+    if let Some(id) = name.strip_prefix("diary:") {
+        return store.restore_entry(id).is_ok();
+    }
+    let Some((kind, id)) = name.strip_prefix("kept:").and_then(|n| n.split_once(':')) else { return false };
+    fn back<T: Keep>(store: &Store, kind: &str, id: &str) -> bool {
+        T::KIND == kind && store.restore_kept::<T>(id).is_ok()
+    }
+    back::<medicine::Medicine>(store, kind, id)
+        || back::<record::Record>(store, kind, id)
+        || back::<food::Food>(store, kind, id)
+        || back::<food::Recipe>(store, kind, id)
+        || back::<Log>(store, kind, id)
+        || back::<Workout>(store, kind, id)
+        || back::<programme::Taken>(store, kind, id)
+}
+
+/// The name of a day inside a sentence: `today`, `Friday`, `3 May`.
+pub fn day_inside(day: NaiveDate) -> String {
+    let name = crate::model::day_name(day);
+    if matches!(name.as_str(), "Today" | "Yesterday" | "Tomorrow") {
+        name.to_lowercase()
+    } else {
+        name
+    }
+}
+
+/// `7:05`
+pub fn clock(minute: f64) -> String {
+    let m = minute.round().rem_euclid(1440.0) as u32;
+    format!("{}:{:02}", m / 60, m % 60)
+}
+
+/// The time of day of an entry.
+pub fn clock_of(e: &Entry) -> String {
+    let at = crate::model::local(e.at_ms, e.offset_min);
+    clock(f64::from(at.hour() * 60 + at.minute()))
+}
+
+/// A number that somebody typed, with a comma or a point.
+pub fn number(text: &str) -> Option<f64> {
+    text.trim().replace(',', ".").parse::<f64>().ok().filter(|v| v.is_finite())
+}

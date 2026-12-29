@@ -7,6 +7,7 @@ pub mod moves;
 pub mod programme;
 pub mod ready;
 pub mod timer;
+pub mod wish;
 pub mod workout;
 
 pub use moves::{all, find, Count, Exercise, Filter, Gear, Group, Level};

@@ -117,6 +117,7 @@ fn Main(app: App) -> Element {
     screens::training::provide(app);
     let atlas = atlas::use_atlas(app);
     use_future(move || listen(app, atlas));
+    screens::daily::provide(app);
     use_future(move || run::follow(app));
     use_effect(move || {
         let theme = app.profile.read().theme;
@@ -169,14 +170,15 @@ fn Main(app: App) -> Element {
                         Screen::KeepAlive => rsx! { screens::settings::KeepAlive {} },
                         Screen::Connect => rsx! { screens::connect::Connect {} },
                         Screen::HealthPrivacy => rsx! { screens::connect::Privacy {} },
-                        Screen::Kind(kind) => rsx! { screens::health::KindPage { kind } },
-                        Screen::Sleep => rsx! { screens::health::SleepPage {} },
                         Screen::Change(id) => rsx! { screens::edit::change::Change { key: "{id}", id } },
                         Screen::NewActivity => rsx! { screens::edit::manual::Manual {} },
                         Screen::Bin => rsx! { screens::edit::Bin {} },
                         Screen::Gear => rsx! { screens::edit::gear::GearPage {} },
                         Screen::Training(page) => rsx! { screens::training::TrainingPage { page } },
                         Screen::Map(page) => rsx! { screens::maps::MapScreen { page } },
+                        Screen::Kind(kind) => rsx! { screens::daily::kind::KindPage { kind } },
+                        Screen::Sleep => rsx! { screens::daily::sleep::SleepPage {} },
+                        Screen::Daily(page) => rsx! { screens::daily::DailyPage { page } },
                     }
                 }
             }

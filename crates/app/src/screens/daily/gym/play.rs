@@ -1,0 +1,403 @@
+// SPDX-License-Identifier: Apache-2.0
+//! A workout while it runs: the figure, the clock, the voice and the list of sets.
+
+use super::{exercises::level_name, figure::Figure, Summary};
+use crate::{
+    model::{today, App},
+    screens::daily::{
+        data::{now, Daily},
+        parts::{Area, Choice},
+        voice,
+    },
+    ui::{
+        icons::{Glyph, Icon},
+        parts::{Empty, Head, Sheet, Stepper, Switch},
+    },
+};
+use dioxus::prelude::*;
+use paceborne_gym::{
+    log::{Log, Set},
+    timer::{Cue, Kind, Stage, Timer},
+    Amount, Gear, Workout,
+};
+use std::{collections::BTreeMap, time::Duration};
+
+fn seconds() -> f64 {
+    now().0 as f64 / 1000.0
+}
+
+/// Everything about the workout that runs. The screen is drawn again when `beat` changes.
+#[derive(Clone, Copy, PartialEq)]
+struct Run {
+    timer: CopyValue<Timer>,
+    /// The sets with the place of their stage.
+    sets: Signal<Vec<(usize, Set)>>,
+    /// The weight in the hands by exercise, as it was last set.
+    kg: Signal<BTreeMap<String, f64>>,
+    beat: Signal<(usize, i64)>,
+    log: Signal<Option<Log>>,
+    begun: CopyValue<i64>,
+}
+
+impl Run {
+    /// Writes the running set down. The second side belongs to the set of the first.
+    fn count(mut self) {
+        let t = self.timer.read();
+        let (Some(stage), place) = (t.stage(), t.place()) else { return };
+        let Some(mut set) = Set::of(stage) else { return };
+        if stage.second_side || self.sets.peek().iter().any(|s| s.0 == place) {
+            return;
+        }
+        if let Amount::Seconds(all) = set.amount {
+            let spent = (t.spent(seconds()).round() as u32).min(all);
+            if spent < 3 {
+                return;
+            }
+            set.amount = Amount::Seconds(spent);
+        }
+        set.kg = self.kg.peek().get(&set.exercise).copied().or(set.kg).filter(|k| *k > 0.0);
+        self.sets.write().push((place, set));
+    }
+
+    fn next(mut self, count: bool) {
+        if count {
+            self.count();
+        }
+        self.timer.write().next(seconds());
+        self.look();
+    }
+
+    fn look(mut self) {
+        let t = self.timer.read();
+        let s = seconds();
+        let new =
+            (t.place() * 2 + usize::from(t.is_paused()), t.left(s).map_or(t.spent(s) as i64, |l| l.ceil() as i64));
+        drop(t);
+        if *self.beat.peek() != new {
+            self.beat.set(new);
+        }
+    }
+
+    /// Keeps what was done. A second call changes nothing.
+    fn finish(mut self, daily: Daily, w: &Workout) {
+        if self.log.peek().is_some() {
+            return;
+        }
+        voice::awake(false);
+        let (end_ms, _) = now();
+        let log = Log {
+            id: paceborne_store::new_id(*self.begun.read()),
+            workout: w.id.clone(),
+            name: w.name.clone(),
+            day: today(),
+            start_ms: *self.begun.read(),
+            end_ms,
+            sets: self.sets.peek().iter().map(|s| s.1.clone()).collect(),
+            note: String::new(),
+        };
+        if !log.sets.is_empty() {
+            daily.keep(&log);
+        }
+        self.log.set(Some(log));
+    }
+}
+
+#[component]
+pub fn PlayPage(id: String) -> Element {
+    let daily = use_context::<Daily>();
+    // The workout as it was shown before, with the exercises that were changed for this day.
+    let w = use_hook(|| daily.ready.peek().clone().filter(|w| w.id == id).or_else(|| super::find(daily, &id)));
+    match w {
+        Some(w) => rsx! { Playing { workout: w } },
+        None => {
+            rsx! { Head { title: "Workout" } section { class: "card", Empty { icon: Icon::Gym, title: "It is not there any more", text: "Perhaps you deleted it." } } }
+        }
+    }
+}
+
+#[component]
+fn Playing(workout: Workout) -> Element {
+    let daily = use_context::<Daily>();
+    let w = workout;
+    let run = Run {
+        timer: use_hook(|| CopyValue::new(Timer::new(&w, seconds()))),
+        sets: use_signal(Vec::new),
+        kg: use_signal(|| w.steps().filter_map(|s| Some((s.exercise.clone(), s.kg?))).collect()),
+        beat: use_signal(|| (0, 10)),
+        log: use_signal(|| None),
+        begun: use_hook(|| CopyValue::new(now().0)),
+    };
+    let kept = w.clone();
+    let _ = use_future(move || {
+        let (mut run, w) = (run, kept.clone());
+        async move {
+            voice::awake(true);
+            while !run.timer.read().finished() {
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                // A timed set ends by itself, so it is written down just before.
+                let over = {
+                    let t = run.timer.read();
+                    t.left(seconds()) == Some(0.0) && t.stage().is_some_and(|s| s.kind == Kind::Work) && !t.is_paused()
+                };
+                if over {
+                    run.count();
+                }
+                let cues = run.timer.write().tick(seconds());
+                let (speaks, sounds) = {
+                    let s = daily.settings.peek();
+                    (s.voice, s.bells)
+                };
+                for cue in cues {
+                    match cue {
+                        Cue::Say(text) if speaks => voice::say(&text),
+                        Cue::Half if speaks => voice::say("Half of it."),
+                        Cue::Go => {
+                            voice::hush();
+                            if sounds {
+                                voice::beep(true);
+                            }
+                        }
+                        Cue::Tick(_) | Cue::End if sounds => voice::beep(false),
+                        Cue::Done if sounds => voice::bell(),
+                        _ => {}
+                    }
+                }
+                run.look();
+            }
+            run.finish(daily, &w);
+        }
+    });
+    let kept = w.clone();
+    use_drop(move || {
+        if run.log.peek().is_none() {
+            voice::hush();
+            run.finish(daily, &kept);
+        }
+    });
+    if let Some(log) = run.log.read().clone() {
+        return rsx! { Finished { log } };
+    }
+    let _ = run.beat.read();
+    rsx! { Stand { run, workout: w } }
+}
+
+/// The screen of one stage.
+#[component]
+fn Stand(run: Run, workout: Workout) -> Element {
+    let daily = use_context::<Daily>();
+    let mut sheet = use_signal(|| false);
+    let _ = run.beat.read();
+    let t = run.timer.read();
+    let (Some(stage), Some(e)) = (t.stage().cloned(), t.exercise()) else { return rsx! {} };
+    let left = t.left(seconds());
+    let paused = t.is_paused();
+    let place = t.place();
+    let work = stage.kind == Kind::Work;
+    let rests = matches!(stage.kind, Kind::Rest | Kind::Ready);
+    let after =
+        t.stages()[place + 1..].iter().find(|s| s.kind == Kind::Work && (work || s.step != stage.step)).cloned();
+    let all = t.stages().len().max(1);
+    drop(t);
+    let block = &workout.blocks[stage.block];
+    let part = left.zip(stage.seconds).map_or(0.0, |(l, s)| 100.0 - l / f64::from(s.max(1)) * 100.0);
+    let over = match stage.kind {
+        Kind::Ready => "Get ready".to_string(),
+        Kind::Rest => "Rest. Next".into(),
+        Kind::Turn => "The other side".into(),
+        Kind::Work if block.rounds > 1 => format!("{}, round {} of {}", block.name, stage.round, block.rounds),
+        Kind::Work => block.name.clone(),
+    };
+    let kg = run.kg.read().get(e.key).copied().or(stage.step.kg);
+    let shown = paceborne_gym::Step { kg: kg.filter(|k| *k > 0.0), ..stage.step.clone() };
+    let end = workout.clone();
+    let toggle = move || {
+        let s = seconds();
+        let mut run = run;
+        let paused = run.timer.read().is_paused();
+        if paused {
+            run.timer.write().resume(s)
+        } else {
+            run.timer.write().pause(s);
+            voice::hush();
+        }
+        run.look();
+    };
+    let settings = daily.settings.read();
+    rsx! {
+        div { class: "gym-play",
+            header { class: "play-head",
+                button { class: "icon-button", "aria-label": "Finish", onclick: move |_| sheet.set(true), Glyph { icon: Icon::Close } }
+                div { class: "meter", role: "img", "aria-label": "{place * 100 / all} per cent done", i { style: "width:{place * 100 / all}%" } }
+                button { class: "icon-button", "aria-label": "Voice", "aria-pressed": "{settings.voice}", onclick: move |_| { voice::hush(); daily.set(|s| s.voice = !s.voice); }, Glyph { icon: if settings.voice { Icon::Voice } else { Icon::Mute } } }
+            }
+            div { class: "play-figure", key: "{e.key}{stage.second_side}", Figure { exercise: e.key, mirror: stage.second_side, height: 260 } }
+            div { class: "play-now",
+                p { class: "over", "{over}" }
+                h1 { "aria-live": "polite", "{e.name}" }
+                p { class: "play-count", role: "timer",
+                    if let Some(l) = left { "{clock(l)}" } else if let Amount::Reps(n) = stage.step.amount { "{n} ×" }
+                }
+                if stage.seconds.is_some() { div { class: "meter", "aria-hidden": "true", i { style: "width:{part:.1}%" } } }
+                p { class: "muted",
+                    if rests || work { "{shown.text()}" }
+                    if stage.second_side && work { ", now the second side" }
+                }
+                if rests { if let Some(h) = e.how.first() { p { class: "fine", "{h}" } } }
+                if stage.kind == Kind::Rest { Last { run } }
+            }
+            div { class: "play-foot",
+                button { class: "round-button", "aria-label": "Back", onclick: move |_| { let mut run = run; run.timer.write().back(seconds()); run.look(); }, Glyph { icon: Icon::Back } }
+                if work && stage.seconds.is_none() {
+                    button { class: "button lamp wide", onclick: move |_| run.next(true), Glyph { icon: Icon::Check, size: 22 } "Done" }
+                } else {
+                    button { class: "button lamp wide", onclick: move |_| toggle(), Glyph { icon: if paused { Icon::Go } else { Icon::Pause }, size: 22 } if paused { "Go on" } else { "Pause" } }
+                }
+                button { class: "round-button", "aria-label": if rests { "No more rest" } else { "Skip" }, onclick: move |_| run.next(stage.seconds.is_some() && work), Glyph { icon: Icon::Next } }
+            }
+            div { class: "play-more",
+                if stage.kind == Kind::Rest || stage.kind == Kind::Ready { button { class: "text-button", onclick: move |_| { let mut run = run; run.timer.write().more_rest(20); run.look(); }, "20 seconds more" } }
+                else if let Some(s) = after { p { class: "fine", "Then: {s.step.find().map_or(\"\", |e| e.name)}, {s.step.text()}" } }
+                else { p { class: "fine", "This is the last one." } }
+            }
+        }
+        if *sheet.read() {
+            Sheet { title: "Stop here?", onclose: move |()| sheet.set(false),
+                p { "The sets that you did are kept." }
+                Hints { stage: stage.clone() }
+                div { class: "rows flat",
+                    Switch { title: "Spoken words", text: "The next exercise and how it goes", on: settings.voice, onchange: move |on| daily.set(|s| s.voice = on) }
+                    Switch { title: "Tones", text: "The last three seconds and the start", on: settings.bells, onchange: move |on| daily.set(|s| s.bells = on) }
+                }
+                div { class: "actions",
+                    button { class: "button second", onclick: move |_| sheet.set(false), "Go on" }
+                    button { class: "button bad", onclick: move |_| { voice::hush(); run.count(); run.finish(daily, &end); }, "Finish" }
+                }
+            }
+        }
+    }
+}
+
+/// How the exercise goes, to read again.
+#[component]
+fn Hints(stage: Stage) -> Element {
+    let Some(e) = stage.step.find() else { return rsx! {} };
+    rsx! {
+        details { class: "more",
+            summary { "How {e.name.to_lowercase()} goes" }
+            ol { class: "how", for h in e.how { li { key: "{h}", "{h}" } } }
+            p { class: "fine", "{level_name(e.level)}. {e.works}" }
+        }
+    }
+}
+
+/// The set before the rest, to put right what was different.
+#[component]
+fn Last(run: Run) -> Element {
+    let mut run = run;
+    let Some((_, set)) = run.sets.read().last().cloned() else { return rsx! {} };
+    let Some(e) = paceborne_gym::find(&set.exercise) else { return rsx! {} };
+    let mut change = move |f: &dyn Fn(&mut Set)| {
+        if let Some(s) = run.sets.write().last_mut() {
+            f(&mut s.1);
+        }
+    };
+    let key = set.exercise.clone();
+    let kg = set.kg.unwrap_or(0.0);
+    let more = match set.left {
+        Some(0) => Some(0),
+        Some(1..=3) => Some(1),
+        Some(_) => Some(2),
+        None => None,
+    };
+    rsx! {
+        details { class: "more last-set",
+            summary { "Before: {e.name}, " match set.amount { Amount::Reps(n) => format!("{n} times"), Amount::Seconds(n) => format!("{n} s") } if kg > 0.0 { " with {kg} kg" } }
+            div { class: "form",
+                if let Amount::Reps(n) = set.amount {
+                    Stepper { label: "How often", text: "{n} times", onstep: move |d: i32| change(&|s| s.amount = Amount::Reps((n as i32 + d).clamp(0, 200) as u32)) }
+                }
+                if e.gear == Some(Gear::Dumbbells) {
+                    Stepper { label: "Weight", text: if kg > 0.0 { "{kg} kg" } else { "No weight" }, onstep: move |d: i32| {
+                        let new = heavier(kg, d);
+                        run.kg.write().insert(key.clone(), new);
+                        change(&|s| s.kg = Some(new).filter(|k| *k > 0.0));
+                    } }
+                }
+                div { class: "field", span { "Could you have done more?" }
+                    Choice { label: "Could you have done more?", options: ["No", "A few", "Many"].map(String::from).to_vec(), chosen: more, onchange: move |i: usize| change(&|s| s.left = Some([0, 2, 5][i])) }
+                }
+            }
+        }
+    }
+}
+
+/// The next weight that a set of dumbbells usually has.
+pub fn heavier(kg: f64, step: i32) -> f64 {
+    let by = if kg < 5.0 || (kg == 5.0 && step < 0) {
+        0.5
+    } else if kg < 20.0 || (kg == 20.0 && step < 0) {
+        1.0
+    } else {
+        2.5
+    };
+    (kg + by * f64::from(step)).clamp(0.0, 300.0)
+}
+
+fn clock(seconds: f64) -> String {
+    let s = seconds.ceil() as u32;
+    if s < 60 {
+        s.to_string()
+    } else {
+        format!("{}:{:02}", s / 60, s % 60)
+    }
+}
+
+#[component]
+fn Finished(log: Log) -> Element {
+    let app = use_context::<App>();
+    let daily = use_context::<Daily>();
+    let note = use_signal(String::new);
+    let empty = log.sets.is_empty();
+    let kept = log.clone();
+    rsx! {
+        Head { title: log.name.clone() }
+        section { class: "card finish",
+            span { class: "empty-icon", Glyph { icon: Icon::Check, size: 32 } }
+            h2 { if empty { "Stopped before the first set" } else { "That is done" } }
+            if empty { p { class: "muted", "Nothing was written down." } }
+        }
+        if !empty {
+            section { class: "card", Summary { log: log.clone() } }
+            section { class: "card form", Area { label: "How was it?", value: note } }
+        }
+        button { class: "button lamp full", onclick: move |_| {
+            let text = note.peek().trim().to_string();
+            if text.is_empty() || daily.keep(&Log { note: text, ..kept.clone() }) { app.back(); }
+        }, "Done" }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn weights_go_up_and_down_the_same_way() {
+        let mut kg = 0.0;
+        let mut up = vec![kg];
+        for _ in 0..30 {
+            kg = heavier(kg, 1);
+            up.push(kg);
+        }
+        for want in up.iter().rev().skip(1) {
+            kg = heavier(kg, -1);
+            assert_eq!(kg, *want);
+        }
+        assert_eq!(heavier(0.0, -1), 0.0);
+    }
+
+    #[test]
+    fn short_clock() {
+        assert_eq!((clock(9.2), clock(61.0)), ("10".into(), "1:01".into()));
+    }
+}

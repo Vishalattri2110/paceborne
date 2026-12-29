@@ -148,6 +148,7 @@ pub fn Links() -> Element {
     let open = move |page: Page| app.open(Screen::Training(page));
     rsx! {
         div { class: "rows",
+            Row { icon: Icon::Gym, title: "Workouts", text: "Strength, stretching and yoga with a moving figure", onclick: move |()| app.open(Screen::Daily(crate::screens::daily::Page::Workouts)) }
             Row { icon: Icon::Clock, title: "Records", text: "Best times, longest and highest", onclick: move |()| open(Page::Records) }
             Row { icon: Icon::Run, title: "Race times", text: "From 5 km to the marathon", onclick: move |()| open(Page::Races) }
             Row { icon: Icon::Heart, title: "Zones", text: "Heart rate, pace and power", onclick: move |()| open(Page::Zones) }

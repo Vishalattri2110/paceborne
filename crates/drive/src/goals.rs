@@ -122,6 +122,8 @@ impl Goal {
         match (self.every, p.days_left) {
             (Every::Day, _) => format!("{left} to go today."),
             (_, 1) => format!("{left} to go, and today is the last day."),
+            // Half an activity a day says nothing.
+            (_, n) if self.what.is_counted() && p.per_day < 1.0 => format!("{left} to go in {n} days."),
             (_, n) => format!("{left} to go in {n} days, {} each day.", self.what.text(p.per_day, units)),
         }
     }

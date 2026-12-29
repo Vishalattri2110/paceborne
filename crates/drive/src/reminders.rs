@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Reminders. They are planned for a whole day, so that the system can wake the app at the right
-//! minutes. All are off until switched on, and quiet hours hold for all of them but medicines.
+//! minutes. All are off until switched on. Quiet hours hold for all of them but medicines and the
+//! time for bed, which often lies in them.
 
 use chrono::{Datelike, NaiveDate, Weekday};
 use serde::{Deserialize, Serialize};
@@ -127,7 +128,7 @@ pub struct Reminder {
 pub fn plan(settings: &Settings, day: &Day, date: NaiveDate) -> Vec<Reminder> {
     let mut out: Vec<Reminder> = Vec::new();
     let mut add = |minute: u32, kind: Kind, text: String| {
-        let quiet = settings.quiet.holds(minute % 1440) && kind != Kind::Medicine;
+        let quiet = settings.quiet.holds(minute % 1440) && !matches!(kind, Kind::Medicine | Kind::Bed);
         if settings.on.contains(&kind) && !quiet {
             out.push(Reminder { minute, kind, text });
         }
@@ -209,7 +210,7 @@ mod tests {
     fn quiet_hours_and_the_limit_hold() {
         let day = Day {
             medicines: vec![(6 * 60, "Examplin".into()), (23 * 60, "Examplin".into())],
-            bed: Some(22 * 60 + 15),
+            bed: Some(23 * 60 + 15),
             train: Some(18 * 60),
             streak: Some(("Steps".into(), 12)),
             sat: vec![9, 10, 14, 22],
@@ -218,6 +219,7 @@ mod tests {
         let list = plan(&all_on(), &day, date("2026-03-02"));
         assert_eq!(list.iter().filter(|r| r.kind != Kind::Medicine).count(), 6);
         assert_eq!((list[0].kind, list[0].minute, list.last().unwrap().minute), (Kind::Medicine, 360, 1380));
+        assert!(list.iter().any(|r| (r.kind, r.minute) == (Kind::Bed, 22 * 60 + 45)));
         for kind in [Kind::Bed, Kind::Train, Kind::Streak] {
             assert!(list.iter().any(|r| r.kind == kind), "{kind:?}");
         }

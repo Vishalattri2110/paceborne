@@ -11,11 +11,11 @@ fn s(key: &str, n: u32) -> Step {
     Step::new(key, Amount::Seconds(n))
 }
 
-fn warm() -> Block {
+pub(crate) fn warm() -> Block {
     Block::new("Warm up", 1, 0, 20, vec![s("march", 60), s("arm-circle", 20), r("leg-swing", 8), r("side-bend", 3)])
 }
 
-fn cool() -> Block {
+pub(crate) fn cool() -> Block {
     let steps = vec![s("calf-stretch", 25), s("thigh-stretch", 25), s("hamstring-stretch", 25), s("child", 40)];
     Block::new("Cool down", 1, 5, 0, steps)
 }

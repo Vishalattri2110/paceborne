@@ -61,10 +61,16 @@ impl Set {
     }
 
     fn seconds(&self) -> f64 {
-        let one = moves::find(&self.exercise).map_or(3.0, |e| f64::from(e.moving.seconds()));
-        match self.amount {
-            Amount::Reps(n) => f64::from(n) * one,
+        let e = moves::find(&self.exercise);
+        let one = match self.amount {
+            Amount::Reps(n) => f64::from(n) * e.map_or(3.0, |e| f64::from(e.moving.seconds())),
             Amount::Seconds(s) => f64::from(s),
+        };
+        // The amount is meant for each side, and one set stands for both.
+        if e.is_some_and(|e| e.sides) {
+            one * 2.0
+        } else {
+            one
         }
     }
 

@@ -13,6 +13,7 @@ pub mod figure;
 pub mod floors;
 pub mod history;
 pub mod merge;
+pub mod pairs;
 pub mod readiness;
 pub mod sleep;
 pub mod stats;
@@ -188,6 +189,7 @@ pub fn origin_name(origin: &str) -> String {
     match origin {
         "android" | "com.google.android.healthconnect.controller" => "This phone".into(),
         "paceborne" => "Paceborne".into(),
+        "sample" => "Sample data".into(),
         _ => origin.into(),
     }
 }

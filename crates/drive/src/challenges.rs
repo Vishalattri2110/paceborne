@@ -90,7 +90,7 @@ pub const CHALLENGES: &[Challenge] = &[
     Challenge {
         key: "month-ascent",
         name: "One mountain",
-        text: "1000 metres up in 30 days.",
+        text: "1,000 metres up in 30 days.",
         days: 30,
         rule: Rule::Sum(What::Ascent, 1000.0),
     },

@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 //! A made-up person for the sample mode, and the clock of a run in this process.
 
-use crate::town;
+use crate::{screens::daily::settings::Settings, town};
 use paceborne_core::{filter::Fix, geo::Pos, track::Activity, Command, Input, Phase, Sport};
+use paceborne_drive::{
+    challenges::Taken,
+    goals::{Every, Goal},
+    What,
+};
 use paceborne_formats::course::Course;
-use paceborne_health::{Kind, Reading, Sleep, Stage, StageKind};
+use paceborne_health::{connect::Batch, Kind};
 use paceborne_session::Plan;
 use paceborne_store::{
     profile::{Sensor, Sex},
@@ -19,23 +24,19 @@ use std::{
 
 const DAY: i64 = 86_400_000;
 
-fn wave(i: f64, seed: f64) -> f64 {
-    ((i * 0.37 + seed).sin() + (i * 0.11 + seed * 2.0).sin()) / 2.0
-}
-
 /// Half a year of a made-up person called Robin.
-pub fn fill(store: &Store) -> Result<(), StoreError> {
+pub fn fill(store: &mut Store) -> Result<(), StoreError> {
     let midnight = crate::model::midnight(crate::model::today());
     store.put(
         "profile",
         &Profile {
             welcomed: true,
             name: "Robin".into(),
-            birth_year: Some(1988),
-            sex: Sex::Man,
+            birth_year: Some(paceborne_sample::BORN),
+            sex: Sex::Woman,
             max_heart: Some(182),
-            height_cm: Some(172.0),
-            weight_kg: Some(68.0),
+            height_cm: Some(paceborne_sample::HEIGHT_CM as f32),
+            weight_kg: Some(72.0),
             health_daily: true,
             ..Profile::default()
         },
@@ -66,89 +67,45 @@ pub fn fill(store: &Store) -> Result<(), StoreError> {
     story.base.built.insert("kitchen".into(), 1);
     story.codex.insert("drift".into());
     store.put("story", &story)?;
-    for (kind, start_ms, end_ms, value, value2) in days(midnight) {
-        store.add_reading(&Reading {
-            kind,
-            start_ms,
-            end_ms,
-            value,
-            value2,
-            source: "sample".into(),
-            origin: "Sample tracker".into(),
-            device: String::new(),
-            record: format!("{}-{start_ms}", kind.key()),
-        })?;
-    }
-    for day in 0..42 {
-        store.add_sleep(&night(midnight - day * DAY, day as f64))?;
-    }
-    Ok(())
+    daily(store)
 }
 
-fn days(midnight: i64) -> Vec<(Kind, i64, i64, f64, Option<f64>)> {
-    let mut out = Vec::new();
-    for day in 0..42i64 {
-        let from = midnight - day * DAY;
-        let x = day as f64;
-        for hour in 7..22 {
-            let start = from + hour * 3_600_000;
-            if start > now_ms() {
-                break;
-            }
-            let busy = if matches!(hour, 8 | 12 | 13 | 17 | 18) { 900.0 } else { 260.0 };
-            let steps = (busy * (1.0 + 0.5 * wave(x * 3.0 + hour as f64, 2.0))).max(20.0);
-            let end = (start + 3_600_000).min(now_ms());
-            out.push((Kind::Steps, start, end, steps, None));
-            out.push((Kind::Distance, start, end, steps * 0.74, None));
-        }
-        let morning = from + 6 * 3_600_000;
-        out.push((Kind::RestingHeart, morning, morning, (54.0 + 2.5 * wave(x, 0.3) + x * 0.04).round(), None));
-        out.push((Kind::Hrv, morning, morning, (48.0 + 9.0 * wave(x, 1.7)).round(), None));
-        out.push((Kind::Breathing, morning, morning, 14.2 + 0.6 * wave(x, 4.0), None));
-        if day % 3 == 0 {
-            out.push((Kind::Weight, morning, morning, 68.0 + 0.5 * wave(x, 0.9) + x * 0.02, None));
-        }
+/// Half a year of health, diary and workouts.
+fn daily(store: &mut Store) -> Result<(), StoreError> {
+    let now = now_ms();
+    let sample = paceborne_sample::Sample::new(now, crate::system::offset_min());
+    // The heart rate of every minute is much and nothing looks at more than six weeks of it.
+    let keep = now - 43 * DAY;
+    let readings = sample.readings.into_iter().filter(|r| r.kind != Kind::Heart || r.start_ms > keep).collect();
+    store.save_batch(&Batch { readings, sleeps: sample.sleeps, ..Batch::default() })?;
+    for e in &sample.entries {
+        store.save_entry(e)?;
     }
-    out
-}
-
-fn night(midnight: i64, seed: f64) -> Sleep {
-    let start = midnight - 3_600_000 + (30.0 * wave(seed, 3.0) * 60_000.0) as i64;
-    let mut at = start;
-    let mut stages = Vec::new();
-    let plan = [
-        (StageKind::Awake, 9.0),
-        (StageKind::Light, 26.0),
-        (StageKind::Deep, 41.0),
-        (StageKind::Light, 22.0),
-        (StageKind::Rem, 14.0),
-        (StageKind::Light, 38.0),
-        (StageKind::Deep, 28.0),
-        (StageKind::Awake, 4.0),
-        (StageKind::Light, 44.0),
-        (StageKind::Rem, 31.0),
-        (StageKind::Light, 47.0),
-        (StageKind::Awake, 6.0),
-        (StageKind::Light, 36.0),
-        (StageKind::Rem, 43.0),
-        (StageKind::Light, 24.0),
-        (StageKind::Awake, 5.0),
-    ];
-    for (i, (kind, minutes)) in plan.into_iter().enumerate() {
-        let long = (minutes * (1.0 + 0.25 * wave(i as f64 + seed * 5.0, 0.0)) * 60_000.0) as i64;
-        stages.push(Stage { from_ms: at, to_ms: at + long, kind });
-        at += long;
+    for m in &sample.medicines {
+        store.keep(m)?;
     }
-    Sleep {
-        record: format!("night-{midnight}"),
-        start_ms: start,
-        end_ms: at,
-        offset_min: crate::system::offset_min(),
-        stages,
-        source: "sample".into(),
-        origin: "Sample tracker".into(),
-        device: String::new(),
+    for r in &sample.records {
+        store.keep(r)?;
     }
+    for f in &sample.foods {
+        store.keep(f)?;
+    }
+    for l in &sample.logs {
+        store.keep(l)?;
+    }
+    let taken = |key: &str, days: u64| Taken { key: key.into(), from: crate::model::today() - chrono::Days::new(days) };
+    let goal = |what, every, target| Goal { what, every, target };
+    let settings = Settings {
+        goals: vec![
+            goal(What::Steps, Every::Day, 8000.0),
+            goal(What::Activities, Every::Week, 3.0),
+            goal(What::Calm, Every::Week, 30.0),
+        ],
+        challenges: vec![taken("month-distance", 12), taken("push-up:12", 5)],
+        journey: Some(taken("shore", 9)),
+        ..Settings::default()
+    };
+    store.put(crate::screens::daily::data::KEY, &settings)
 }
 
 /// Starts a run in this process. In the sample mode somebody made up runs it.
