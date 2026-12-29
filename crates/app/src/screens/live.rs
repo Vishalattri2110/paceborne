@@ -204,6 +204,9 @@ fn MissionPanel(mission: MissionState, line: Option<usize>, state: State) -> Ele
                     span { class: "muted", "Your own music now. The story goes on by itself." }
                 }
             }
+            if mission.speaking && !mission.finished {
+                button { class: "text-button", onclick: move |_| run::tell(app, Ask::Skip), "Skip this scene" }
+            }
             div { class: "live-notes", "aria-live": "polite",
                 for (i, text) in news.iter().enumerate() { span { key: "{i}-{text}", class: "note", "{text}" } }
             }

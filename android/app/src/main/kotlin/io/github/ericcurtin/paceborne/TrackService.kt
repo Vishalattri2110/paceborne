@@ -42,6 +42,7 @@ class TrackService : Service(), LocationListener, SensorEventListener {
     private var running = false
     private var listening = false
     private var shown = ""
+    private var pressed = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -209,7 +210,11 @@ class TrackService : Service(), LocationListener, SensorEventListener {
     override fun onSensorChanged(event: SensorEvent) {
         when (event.sensor.type) {
             Sensor.TYPE_STEP_DETECTOR -> Native.steps(1)
-            Sensor.TYPE_PRESSURE -> Native.pressure(event.values[0])
+            // Some phones send far more often than asked.
+            Sensor.TYPE_PRESSURE -> if (event.timestamp - pressed > 1_800_000_000) {
+                pressed = event.timestamp
+                Native.pressure(event.values[0])
+            }
         }
     }
 

@@ -384,7 +384,8 @@ impl Recorder {
         self.fix = Some(Fresh { value: fix.accuracy, ms: self.now });
         self.speed = Some(Fresh { value: speed, ms: self.now });
         self.pos = Some(pos);
-        self.rolled += speed * ((self.now - self.last_fix) as f64 / 1000.0).clamp(0.0, 5.0);
+        let since = (self.now - self.last_fix) as f64 / 1000.0;
+        self.rolled += speed * since.clamp(0.0, 5.0);
         self.last_fix = self.now;
         if was_lost && !self.had_signal {
             self.had_signal = true;
@@ -408,6 +409,11 @@ impl Recorder {
             return;
         };
         let mut way = anchor.distance(pos);
+        if way > f64::from(self.settings.sport.top_speed()) * since.max(1.0) + 60.0 {
+            // The satellites had been wrong for a while, or are now. Nobody ran this.
+            (self.anchor, self.bridged, self.rolled, self.gap) = (Some(pos), 0.0, 0.0, 0.0);
+            return;
+        }
         if self.gap > 0.0 {
             // The system stopped the app for a while. Somebody who is now where they could have got to
             // kept moving; the straight line is the least they covered.
@@ -809,6 +815,19 @@ mod tests {
         run.go(50, 3.0, true, true);
         assert!(run.r.summary().meters < s.meters + 170.0);
         assert!(run.r.summary().moving_s < 460.0);
+    }
+
+    #[test]
+    fn a_jump_of_the_satellites_is_no_way() {
+        let mut run = Run::new(Settings::default());
+        run.give(Input::Do(Command::Start));
+        run.go(100, 3.0, true, true);
+        run.pos = run.pos.moved(0.0, 900.0);
+        run.go(60, 3.0, true, true);
+        run.pos = run.pos.moved(180.0, 900.0);
+        run.go(100, 3.0, true, true);
+        let meters = run.r.summary().meters;
+        assert!((740.0..800.0).contains(&meters), "{meters}");
     }
 
     #[test]
