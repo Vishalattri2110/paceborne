@@ -110,6 +110,8 @@ fn Root() -> Element {
 
 #[component]
 fn Main(app: App) -> Element {
+    #[cfg(target_os = "android")]
+    use_hook(crate::pulse::start);
     use_context_provider(|| app);
     use_future(move || listen(app));
     use_future(move || run::follow(app));
@@ -212,7 +214,11 @@ async fn listen(mut app: App) {
             }
         }
         if event.scan_failed.is_some() {
-            app.warn("The phone could not search for sensors. Switch Bluetooth off and on, then try again.");
+            app.warn(if system::IS_ANDROID {
+                "The phone could not search for sensors. Switch Bluetooth off and on, then try again."
+            } else {
+                "The search for sensors did not start. Is Bluetooth switched on, and may Paceborne use it?"
+            });
         }
         if let Some(read) = event.health_read {
             app.reading.set(false);

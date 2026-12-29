@@ -120,7 +120,7 @@ fn deb(program: &Path) -> Result<PathBuf> {
     let arch = if ARCH == "aarch64" { "arm64" } else { "amd64" };
     let size = fs::metadata(program).map_or(0, |m| m.len() / 1024);
     let control = format!(
-        "Package: paceborne\nVersion: {}\nArchitecture: {arch}\nMaintainer: The Paceborne authors <noreply@github.com>\nInstalled-Size: {size}\nDepends: libwebkit2gtk-4.1-0, libgtk-3-0t64 | libgtk-3-0, libssl3t64 | libssl3, libasound2t64 | libasound2, libc6 (>= 2.35)\nSection: misc\nPriority: optional\nHomepage: {}\nDescription: {SUMMARY}\n Records runs, walks and rides, follows sleep and health, and turns a run into a story.\n All data stays on this computer.\n",
+        "Package: paceborne\nVersion: {}\nArchitecture: {arch}\nMaintainer: The Paceborne authors <noreply@github.com>\nInstalled-Size: {size}\nDepends: libwebkit2gtk-4.1-0, libgtk-3-0t64 | libgtk-3-0, libssl3t64 | libssl3, libasound2t64 | libasound2, libdbus-1-3, libc6 (>= 2.35)\nSection: misc\nPriority: optional\nHomepage: {}\nDescription: {SUMMARY}\n Records runs, walks and rides, follows sleep and health, and turns a run into a story.\n All data stays on this computer.\n",
         version(),
         env!("CARGO_PKG_REPOSITORY"),
     );
@@ -156,7 +156,7 @@ pub fn mac_app() -> Result<PathBuf> {
     copy(&root().join("LICENSE"), &app.join("Contents/Resources/LICENSE"))?;
     copy(&root().join("NOTICE"), &app.join("Contents/Resources/NOTICE"))?;
     let info = plist(
-        "<key>CFBundleIconFile</key><string>paceborne</string>\n<key>LSMinimumSystemVersion</key><string>12.0</string>\n<key>LSApplicationCategoryType</key><string>public.app-category.healthcare-fitness</string>\n<key>NSHighResolutionCapable</key><true/>\n",
+        "<key>CFBundleIconFile</key><string>paceborne</string>\n<key>LSMinimumSystemVersion</key><string>12.0</string>\n<key>LSApplicationCategoryType</key><string>public.app-category.healthcare-fitness</string>\n<key>NSHighResolutionCapable</key><true/>\n<key>NSBluetoothAlwaysUsageDescription</key><string>To read your heart-rate strap, foot pod or bike sensors during an activity.</string>\n",
     );
     write(&app.join("Contents/Info.plist"), info.as_bytes())?;
     crate::run(Command::new("codesign").args(["--force", "--deep", "--sign", "-"]).arg(&app))?;
@@ -191,7 +191,7 @@ pub fn ios_app(simulator: bool) -> Result<PathBuf> {
     }
     let platform = if simulator { "iPhoneSimulator" } else { "iPhoneOS" };
     let info = plist(&format!(
-        "<key>LSRequiresIPhoneOS</key><true/>\n<key>MinimumOSVersion</key><string>15.0</string>\n<key>CFBundleSupportedPlatforms</key><array><string>{platform}</string></array>\n<key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\n<key>UILaunchScreen</key><dict/>\n<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>\n<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\n<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon60</string></array></dict></dict>\n<key>CFBundleIcons~ipad</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon60</string><string>Icon76</string><string>Icon83.5</string></array></dict></dict>\n"
+        "<key>LSRequiresIPhoneOS</key><true/>\n<key>MinimumOSVersion</key><string>15.0</string>\n<key>CFBundleSupportedPlatforms</key><array><string>{platform}</string></array>\n<key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\n<key>NSBluetoothAlwaysUsageDescription</key><string>To read your heart-rate strap, foot pod or bike sensors during an activity.</string>\n<key>UILaunchScreen</key><dict/>\n<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>\n<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\n<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon60</string></array></dict></dict>\n<key>CFBundleIcons~ipad</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon60</string><string>Icon76</string><string>Icon83.5</string></array></dict></dict>\n"
     ));
     write(&app.join("Info.plist"), info.as_bytes())?;
     if simulator {

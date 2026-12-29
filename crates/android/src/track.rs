@@ -8,7 +8,6 @@ use jni::{
     JNIEnv,
 };
 use paceborne_core::{filter::Fix, geo::Pos, Command, Input, Phase};
-use paceborne_device::{Reading, Sensors};
 use paceborne_tracker::{
     link::{now_ms, socket},
     Device, DeviceState, Host, Launch, Order,
@@ -19,7 +18,6 @@ use std::{
 };
 
 static HOST: Mutex<Option<Arc<Host>>> = Mutex::new(None);
-static SENSORS: Mutex<Option<Sensors>> = Mutex::new(None);
 
 fn host() -> Option<Arc<Host>> {
     HOST.lock().unwrap_or_else(PoisonError::into_inner).clone()
@@ -33,7 +31,6 @@ fn text(env: &mut JNIEnv, s: &JString) -> String {
 fn set(dir: &Path, host: Host) -> bool {
     static SERVED: OnceLock<bool> = OnceLock::new();
     *HOST.lock().unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(host));
-    *SENSORS.lock().unwrap_or_else(PoisonError::into_inner) = Some(Sensors::default());
     SERVED.get_or_init(|| socket::serve(dir, self::host).is_ok());
     true
 }
@@ -143,24 +140,9 @@ extern "system" fn Java_io_github_ericcurtin_paceborne_Native_bytes<'a>(
 ) {
     let address = text(&mut env, &address);
     let Ok(bytes) = env.convert_byte_array(&value) else { return };
-    safe((), || {
-        let readings = {
-            let mut sensors = SENSORS.lock().unwrap_or_else(PoisonError::into_inner);
-            sensors.get_or_insert_default().value(&address, characteristic as u16, &bytes)
-        };
-        let Some(host) = host() else { return };
-        for reading in readings {
-            match reading {
-                Reading::Heart(bpm) => host.sensor(now_ms(), Input::Heart(bpm)),
-                Reading::NoContact => host.sensor(now_ms(), Input::HeartLost),
-                Reading::Speed(v) => host.sensor(now_ms(), Input::SensorSpeed(v)),
-                Reading::Cadence(c) => host.sensor(now_ms(), Input::Cadence(c)),
-                Reading::Watts(w) => host.sensor(now_ms(), Input::Power(w.max(0) as u16)),
-                Reading::Battery(b) => host.battery(&address, b),
-                Reading::Beat(_) | Reading::Distance(_) | Reading::Incline(_) => {}
-            }
-        }
-    });
+    if let Some(host) = host() {
+        safe((), || host.bytes(now_ms(), &address, characteristic as u16, &bytes));
+    }
 }
 
 #[no_mangle]

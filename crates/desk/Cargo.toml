@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 [package]
 name = "paceborne-desk"
-description = "Sound for computers and iPhones"
+description = "Sound and Bluetooth sensors for computers and iPhones"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,5 +10,15 @@ authors.workspace = true
 repository.workspace = true
 publish = false
 
+[dependencies]
+paceborne-device.workspace = true
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
+
 [target.'cfg(not(target_os = "android"))'.dependencies]
+btleplug = "0.13"
 cpal = "0.18"
+futures-util = { version = "0.3", default-features = false }
+uuid = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }

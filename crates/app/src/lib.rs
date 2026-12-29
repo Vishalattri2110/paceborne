@@ -2,8 +2,11 @@
 //! The screens. Everything they show and do comes from the other crates.
 
 mod app;
+mod desktop;
 mod model;
 mod options;
+#[cfg(target_os = "android")]
+mod pulse;
 mod run;
 mod screens;
 mod sim;

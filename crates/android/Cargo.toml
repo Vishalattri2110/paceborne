@@ -17,7 +17,6 @@ crate-type = ["cdylib"]
 [target.'cfg(target_os = "android")'.dependencies]
 paceborne-app.workspace = true
 paceborne-core.workspace = true
-paceborne-device.workspace = true
 paceborne-health.workspace = true
 paceborne-session.workspace = true
 paceborne-store.workspace = true

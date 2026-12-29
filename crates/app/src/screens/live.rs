@@ -222,9 +222,13 @@ fn MissionPanel(mission: MissionState, line: Option<usize>, state: State) -> Ele
         state.notices.iter().filter(|n| state.live.moving_s - n.0 < 25.0).filter_map(|n| notice(&n.1, units)).collect();
     rsx! {
         div { class: "live-story",
-            header { b { if mission.finished { "Mission finished" } else { "Part {mission.scene.max(1)} of {mission.scenes}" } } span { "{mission.items} found" } }
+            header { b { if mission.finished { "Mission finished" } else { "Part {mission.scene.max(1)} of {mission.scenes}" } } span { "{mission.items} found" }
+                if mission.speaking && !mission.finished {
+                    button { class: "text-button", onclick: move |_| run::tell(app, Ask::Skip), "Skip this scene" }
+                }
+            }
             div { class: "meter", i { style: "width:{mission.progress * 100.0:.0}%" } }
-            div { class: "caption",
+            div { key: "{line:?}", class: "caption",
                 if let Some((who, text)) = said {
                     b { "{library().person(&who).map_or(who.as_str(), |p| p.name.as_str())}" }
                     "{text}"
@@ -235,9 +239,6 @@ fn MissionPanel(mission: MissionState, line: Option<usize>, state: State) -> Ele
                 } else {
                     span { class: "muted", "Your own music now. The story goes on by itself." }
                 }
-            }
-            if mission.speaking && !mission.finished {
-                button { class: "text-button", onclick: move |_| run::tell(app, Ask::Skip), "Skip this scene" }
             }
             div { class: "live-notes", "aria-live": "polite",
                 for (i, text) in news.iter().enumerate() { span { key: "{i}-{text}", class: "note", "{text}" } }
@@ -265,7 +266,7 @@ fn Controls(phase: Phase, ended: bool) -> Element {
         }
     };
     rsx! {
-        div { class: "push",
+        div { class: "push live-bottom",
             div { class: "live-controls",
                 button { class: "side", "aria-label": "Lap", onclick: move |_| run::tell(app, Ask::Do(Command::Lap)), Glyph { icon: Icon::Lap, size: 28 } }
                 button { class: "main", "aria-label": if paused { "Go on" } else { "Pause" },

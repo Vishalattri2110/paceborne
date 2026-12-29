@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 use paceborne_audio::{Pack, Player, Voices};
 use paceborne_core::{Command, Input, Phase};
+use paceborne_device::{Reading, Sensors};
 use paceborne_session::{Buzz, Effect, Journal, Plan, Session, SessionInput, State};
 use paceborne_store::{
     profile::{OtherSound, Sensor},
@@ -105,6 +106,7 @@ pub struct Host {
     inner: Mutex<Inner>,
     /// Apart from the rest, so that a slow disk never makes the sound stop.
     player: Mutex<Player>,
+    sensors: Mutex<Sensors>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -193,6 +195,7 @@ impl Host {
         Host {
             dir: dir.into(),
             player: Mutex::new(Player::new(voices(dir))),
+            sensors: Mutex::default(),
             inner: Mutex::new(Inner {
                 session,
                 journal,
@@ -225,6 +228,22 @@ impl Host {
 
     pub fn sensor(&self, ms: i64, input: Input) {
         self.input(ms, SessionInput::Sensor(input));
+    }
+
+    /// What a Bluetooth sensor sent.
+    pub fn bytes(&self, ms: i64, address: &str, characteristic: u16, bytes: &[u8]) {
+        let readings = lock(&self.sensors).value(address, characteristic, bytes);
+        for reading in readings {
+            match reading {
+                Reading::Heart(bpm) => self.sensor(ms, Input::Heart(bpm)),
+                Reading::NoContact => self.sensor(ms, Input::HeartLost),
+                Reading::Speed(v) => self.sensor(ms, Input::SensorSpeed(v)),
+                Reading::Cadence(c) => self.sensor(ms, Input::Cadence(c)),
+                Reading::Watts(w) => self.sensor(ms, Input::Power(w.max(0) as u16)),
+                Reading::Battery(b) => self.battery(address, b),
+                Reading::Beat(_) | Reading::Distance(_) | Reading::Incline(_) => {}
+            }
+        }
     }
 
     pub fn command(&self, ms: i64, command: Command) {

@@ -13,6 +13,7 @@ publish = false
 [dependencies]
 paceborne-audio.workspace = true
 paceborne-core.workspace = true
+paceborne-device.workspace = true
 paceborne-session.workspace = true
 paceborne-store.workspace = true
 paceborne-story.workspace = true

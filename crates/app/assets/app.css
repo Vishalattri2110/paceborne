@@ -277,9 +277,11 @@ button.card, .tile { width: 100%; align-items: stretch; }
 .live-cell .name { color: var(--soft); font-size: .875rem; }
 .live-cell.heart .value { color: var(--heart); }
 .live-story { background: var(--card); border-radius: 20px; padding: 1rem; display: flex; flex-direction: column; gap: .625rem; }
-.live-story header { display: flex; justify-content: space-between; gap: .75rem; font-size: .875rem; color: var(--soft); }
+.live-story header { display: flex; align-items: center; min-height: 2.75rem; gap: .75rem; font-size: .875rem; color: var(--soft); }
 .live-story header b { color: var(--ink); font-weight: 600; }
-.caption { min-height: 4.375rem; font-size: 1.0625rem; line-height: 1.4; }
+.live-story header :last-child { margin-left: auto; }
+/* As high as five lines, so that nothing below it moves while people talk. */
+.caption { height: 8.625rem; overflow-y: auto; font-size: 1.0625rem; line-height: 1.4; }
 .caption b { display: block; font-size: .8125rem; color: var(--lamp-text); font-weight: 640; }
 .live-notes { display: flex; flex-wrap: wrap; gap: .375rem; min-height: 2rem; }
 .note { font-size: .875rem; font-weight: 550; background: var(--sunk); border-radius: 10px; padding: .3125rem .625rem; }
@@ -291,6 +293,7 @@ button.card, .tile { width: 100%; align-items: stretch; }
 .choice { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
 .choice .button { min-height: 4.5rem; }
 .choice p { grid-column: 1 / -1; }
+.live-bottom { position: sticky; bottom: 0; background: var(--page); padding-bottom: calc(1rem + var(--bottom)); margin-bottom: calc(-1rem - var(--bottom)); }
 .live-controls { display: flex; align-items: center; justify-content: center; gap: 1.5rem; margin-top: auto; padding-top: .5rem; }
 .live-controls .main { width: 5.75rem; height: 5.75rem; border-radius: 50%; background: var(--lamp); color: var(--lamp-ink); display: grid; place-items: center; }
 .live-controls .side { width: 4.25rem; height: 4.25rem; border-radius: 50%; background: var(--sunk); display: grid; place-items: center; position: relative; overflow: hidden; }

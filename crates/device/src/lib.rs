@@ -72,6 +72,11 @@ pub const SERVICES: [(u16, &str); 5] = [
     (0x1826, "Fitness machine"),
 ];
 
+/// Whether a driver reads this characteristic.
+pub fn is_known(characteristic: u16) -> bool {
+    drivers().iter().any(|d| d.characteristics().contains(&characteristic))
+}
+
 pub fn service_name(service: u16) -> Option<&'static str> {
     SERVICES.iter().find(|s| s.0 == service).map(|s| s.1)
 }

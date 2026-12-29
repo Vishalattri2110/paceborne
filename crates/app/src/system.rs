@@ -77,7 +77,11 @@ pub fn attach(dir: PathBuf, call: Call) {
 
 /// Called by the platform when something happened.
 pub fn event(json: &str) {
-    if let Ok(event) = serde_json::from_str(json) {
+    if let Ok(event) = serde_json::from_str::<Event>(json) {
+        #[cfg(target_os = "android")]
+        if let Some(resumed) = event.resumed {
+            crate::pulse::in_front(resumed);
+        }
         let _ = channel().0.send(event);
     }
 }
@@ -89,6 +93,9 @@ pub fn events() -> Option<UnboundedReceiver<Event>> {
 
 /// Asks the platform. Nothing on platforms without this part.
 pub fn ask(what: Value) -> Value {
+    if !IS_ANDROID {
+        return crate::desktop::ask(&what);
+    }
     HOST.get()
         .and_then(|(_, call)| call(&what.to_string()))
         .and_then(|text| serde_json::from_str(&text).ok())

@@ -9,7 +9,8 @@ use paceborne_core::{
 };
 use paceborne_health::{Kind, Reading, Sleep, Stage, StageKind};
 use paceborne_session::Plan;
-use paceborne_store::{profile::Sex, MissionProgress, Profile, Store, StoreError, StoryProgress};
+use paceborne_store::{
+    profile::{Sensor, Sex}, MissionProgress, Profile, Store, StoreError, StoryProgress};
 use paceborne_tracker::{link::now_ms, Host, Order};
 use std::{
     path::Path,
@@ -219,23 +220,25 @@ fn night(midnight: i64, seed: f64) -> Sleep {
 }
 
 /// Starts a run in this process. In the sample mode somebody made up runs it.
-pub fn start(dir: &Path, plan: Plan, sample: bool) -> std::io::Result<Arc<Host>> {
+pub fn start(dir: &Path, plan: Plan, sensors: &[Sensor], sample: bool) -> std::io::Result<Arc<Host>> {
     std::fs::create_dir_all(dir)?;
     let ms = now_ms();
     let host = Host::begin(dir, plan, ms)?;
     host.command(ms, Command::Start);
-    Ok(run(host, sample))
+    Ok(run(host, sensors, sample))
 }
 
 /// The second hand of a run in this process.
-pub fn run(host: Host, sample: bool) -> Arc<Host> {
+pub fn run(host: Host, sensors: &[Sensor], sample: bool) -> Arc<Host> {
     let host = Arc::new(host);
     let given = host.clone();
+    let connected = (!sample).then(|| crate::desktop::sensors(&host, sensors));
     let _ = std::thread::Builder::new().name("track".into()).spawn(move || {
         let mut meters = 0.0;
         let mut next = Instant::now();
         let mixer = given.clone();
         let sound = paceborne_desk::sound::Sound::new(Arc::new(move |out| mixer.fill(out)));
+        let _connected = connected;
         loop {
             next += Duration::from_secs(1);
             std::thread::sleep(next.saturating_duration_since(Instant::now()));

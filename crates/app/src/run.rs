@@ -109,7 +109,7 @@ pub fn begin(mut app: App, choice: &Choice) {
         } else {
             app.dir()
         };
-        match crate::sim::start(&dir, plan, sample) {
+        match crate::sim::start(&dir, plan, &app.profile.peek().sensors, sample) {
             Ok(host) => Link::Here(host),
             Err(_) => return app.warn("The recording could not start. Is the storage full?"),
         }
@@ -136,7 +136,7 @@ pub fn resume(mut app: App) {
         system::act("resume");
         app.link.set(Some(there(app)));
     } else if let Ok(Some(host)) = Host::resume(&app.dir()) {
-        app.link.set(Some(Link::Here(crate::sim::run(host, false))));
+        app.link.set(Some(Link::Here(crate::sim::run(host, &app.profile.peek().sensors, false))));
     }
 }
 
