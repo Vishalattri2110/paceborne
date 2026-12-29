@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Challenges for one person, for some days. Nobody is compared with anybody else.
+
+use crate::{Facts, What};
+use chrono::{Days, NaiveDate};
+use paceborne_core::{Sport, Units};
+use paceborne_train::totals::Entry;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Rule {
+    /// So much in all the days together.
+    Sum(What, f64),
+    /// So much on a number of the days.
+    Days(What, f64, u32),
+}
+
+pub struct Challenge {
+    pub key: &'static str,
+    pub name: &'static str,
+    pub text: &'static str,
+    pub days: u32,
+    pub rule: Rule,
+}
+
+pub const CHALLENGES: &[Challenge] = &[
+    Challenge {
+        key: "week-steps",
+        name: "Seven days on foot",
+        text: "50,000 steps in a week, in any mix.",
+        days: 7,
+        rule: Rule::Sum(What::Steps, 50_000.0),
+    },
+    Challenge {
+        key: "weekend",
+        name: "Long weekend",
+        text: "30,000 steps in two days.",
+        days: 2,
+        rule: Rule::Sum(What::Steps, 30_000.0),
+    },
+    Challenge {
+        key: "stairs",
+        name: "Leave the lift",
+        text: "10 floors on five days of a week.",
+        days: 7,
+        rule: Rule::Days(What::Floors, 10.0, 5),
+    },
+    Challenge {
+        key: "every-hour",
+        name: "Up and about",
+        text: "A little movement in nine hours of the day, on five days of a week.",
+        days: 7,
+        rule: Rule::Days(What::Hours, 9.0, 5),
+    },
+    Challenge {
+        key: "advice",
+        name: "What the doctors say",
+        text: "150 active minutes in each of four weeks make 600 in the month.",
+        days: 28,
+        rule: Rule::Sum(What::Active, 600.0),
+    },
+    Challenge {
+        key: "early-nights",
+        name: "Two weeks of sleep",
+        text: "Seven hours of sleep in ten of fourteen nights.",
+        days: 14,
+        rule: Rule::Days(What::Sleep, 420.0, 10),
+    },
+    Challenge {
+        key: "calm-week",
+        name: "Five quiet minutes",
+        text: "Five minutes of breathing or meditation on seven days in a row.",
+        days: 7,
+        rule: Rule::Days(What::Calm, 5.0, 7),
+    },
+    Challenge {
+        key: "water",
+        name: "Glass by glass",
+        text: "1.5 litres to drink on ten of fourteen days.",
+        days: 14,
+        rule: Rule::Days(What::Water, 1500.0, 10),
+    },
+    Challenge {
+        key: "month-distance",
+        name: "Fifty in a month",
+        text: "50 km of runs, walks or rides in 30 days.",
+        days: 30,
+        rule: Rule::Sum(What::Meters, 50_000.0),
+    },
+    Challenge {
+        key: "month-ascent",
+        name: "One mountain",
+        text: "1000 metres up in 30 days.",
+        days: 30,
+        rule: Rule::Sum(What::Ascent, 1000.0),
+    },
+    Challenge {
+        key: "strong-month",
+        name: "Strong month",
+        text: "Eight days with ten sets or more in 28 days.",
+        days: 28,
+        rule: Rule::Days(What::Sets, 10.0, 8),
+    },
+    Challenge {
+        key: "story-week",
+        name: "Three missions",
+        text: "Three missions of the story in a week.",
+        days: 7,
+        rule: Rule::Sum(What::Missions, 3.0),
+    },
+];
+
+pub fn find(key: &str) -> Option<&'static Challenge> {
+    CHALLENGES.iter().find(|c| c.key == key)
+}
+
+/// One that somebody took on. The key is that of a challenge, a journey or a thirty-day programme.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Taken {
+    pub key: String,
+    pub from: NaiveDate,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct Standing {
+    pub done: f64,
+    pub target: f64,
+    pub last: NaiveDate,
+    /// Today counts.
+    pub days_left: u32,
+    pub reached: Option<NaiveDate>,
+    /// It is over, or can no longer be reached.
+    pub lost: bool,
+}
+
+impl Challenge {
+    pub fn standing(&self, facts: &Facts, from: NaiveDate, today: NaiveDate) -> Standing {
+        let last = from + Days::new(u64::from(self.days.max(1)) - 1);
+        let days = from.iter_days().take_while(|d| *d <= today.min(last));
+        let (mut done, mut reached) = (0.0, None);
+        let (what, target) = match self.rule {
+            Rule::Sum(what, target) => (what, target),
+            Rule::Days(what, _, n) => (what, f64::from(n)),
+        };
+        for day in days {
+            let value = facts.on(what, day);
+            done += match self.rule {
+                Rule::Sum(..) => value,
+                Rule::Days(_, least, _) => f64::from(u8::from(value >= least)),
+            };
+            if done >= target {
+                reached = reached.or(Some(day));
+            }
+        }
+        let days_left = ((last - today).num_days() + 1).clamp(0, i64::from(self.days)) as u32;
+        let too_late = match self.rule {
+            Rule::Sum(..) => days_left == 0,
+            // Today may be counted already.
+            Rule::Days(..) => done + f64::from(days_left) < target,
+        };
+        Standing { done, target, last, days_left, reached, lost: reached.is_none() && too_late }
+    }
+
+    pub fn progress_text(&self, s: &Standing, units: Units) -> String {
+        match self.rule {
+            Rule::Sum(what, _) => format!("{} of {}", what.text(s.done, units), what.text(s.target, units)),
+            Rule::Days(..) => format!("{} of {} days", s.done, s.target),
+        }
+    }
+}
+
+/// The own best over a distance, as something to beat.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Best {
+    pub sport: Sport,
+    pub meters: f64,
+    pub speed: f64,
+    pub day: NaiveDate,
+    pub activity: String,
+}
+
+/// The fastest activity of each round distance for a sport, with half a per cent of leeway for the
+/// satellites. An activity counts for the longest distance that it reached, up to a quarter more.
+pub fn bests(entries: &[Entry], sport: Sport) -> Vec<Best> {
+    let mut out: Vec<Best> = Vec::new();
+    for meters in [1000.0, 3000.0, 5000.0, 10_000.0, 15_000.0, 21_097.5, 42_195.0, 50_000.0, 100_000.0] {
+        let mine = entries
+            .iter()
+            .filter(|e| e.sport == sport && e.moving_s > 0.0 && (meters * 0.995..meters * 1.25).contains(&e.meters));
+        let best = mine.max_by(|a, b| (a.meters / a.moving_s).total_cmp(&(b.meters / b.moving_s)));
+        out.extend(best.map(|e| Best {
+            sport,
+            meters,
+            speed: e.meters / e.moving_s,
+            day: e.day,
+            activity: e.id.clone(),
+        }));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::facts::tests::{date, entry, even};
+
+    #[test]
+    fn sums_and_counts_days() {
+        let f = Facts::new(vec![])
+            .with(What::Steps, even("2026-03-01", 6, 9000.0))
+            .with(What::Floors, even("2026-03-02", 2, 12.0));
+        let steps = find("week-steps").unwrap();
+        let s = steps.standing(&f, date("2026-03-01"), date("2026-03-04"));
+        assert_eq!((s.done, s.days_left, s.reached, s.lost), (36_000.0, 4, None, false));
+        assert_eq!(steps.progress_text(&s, Units::default()), "36,000 steps of 50,000 steps");
+        assert_eq!(steps.standing(&f, date("2026-03-01"), date("2026-03-20")).reached, Some(date("2026-03-06")));
+        let stairs = find("stairs").unwrap();
+        let s = stairs.standing(&f, date("2026-03-01"), date("2026-03-04"));
+        assert_eq!((s.done, s.lost), (2.0, false));
+        assert!(stairs.standing(&f, date("2026-03-01"), date("2026-03-06")).lost);
+        assert!(steps.standing(&f, date("2026-04-01"), date("2026-04-08")).lost);
+    }
+
+    #[test]
+    fn keys_are_unique_and_goals_possible() {
+        let keys: std::collections::BTreeSet<_> = CHALLENGES.iter().map(|c| c.key).collect();
+        assert_eq!(keys.len(), CHALLENGES.len());
+        assert!(CHALLENGES.iter().all(|c| !matches!(c.rule, Rule::Days(_, _, n) if n > c.days)));
+    }
+
+    #[test]
+    fn finds_what_to_beat() {
+        let mut quick = entry("2026-03-05", 5.1);
+        quick.moving_s = 1500.0;
+        let list = [entry("2026-03-01", 5.0), quick, entry("2026-03-09", 8.0)];
+        let b = bests(&list, Sport::Run);
+        assert_eq!((b.len(), b[0].meters, b[0].day), (1, 5000.0, date("2026-03-05")));
+        assert!(bests(&list, Sport::Ride).is_empty());
+    }
+}

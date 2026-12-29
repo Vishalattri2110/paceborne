@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "paceborne-drive"
+description = "Goals, streaks, badges, levels, challenges, look-backs and reminders"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+chrono.workspace = true
+paceborne-core.workspace = true
+paceborne-health.workspace = true
+paceborne-train.workspace = true
+serde.workspace = true

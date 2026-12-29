@@ -3013,6 +3013,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "paceborne-drive"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "paceborne-core",
+ "paceborne-health",
+ "paceborne-train",
+ "serde",
+]
+
+[[package]]
 name = "paceborne-food"
 version = "0.1.0"
 dependencies = [
@@ -3064,6 +3075,14 @@ dependencies = [
  "thiserror 2.0.27",
  "tiny-skia",
  "ureq",
+]
+
+[[package]]
+name = "paceborne-mind"
+version = "0.1.0"
+dependencies = [
+ "paceborne-health",
+ "serde",
 ]
 
 [[package]]
