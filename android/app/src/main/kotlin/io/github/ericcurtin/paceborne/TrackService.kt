@@ -56,11 +56,19 @@ class TrackService : Service(), LocationListener, SensorEventListener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action ?: "resume"
-        val full = foreground()
+        val full = try {
+            foreground()
+        } catch (_: IllegalStateException) {
+            // Started again from the background, which this system does not allow. The run is on disk.
+            interrupted(this)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         handler.post {
             when (action) {
                 "begin" -> if (!running) start(Native.begin(filesDir.path))
                 "resume" -> if (!running) start(Native.resume(filesDir.path))
+                "go" -> Native.command("resume")
                 else -> Native.command(action)
             }
             if (running && full) listen()
@@ -171,7 +179,7 @@ class TrackService : Service(), LocationListener, SensorEventListener {
         if (Build.VERSION.SDK_INT >= 31) builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         if (since != null) {
             builder.setUsesChronometer(!paused).setWhen(since)
-            val (name, action) = if (paused) "Resume" to "resume" else "Pause" to "pause"
+            val (name, action) = if (paused) "Resume" to "go" else "Pause" to "pause"
             builder.addAction(Notification.Action.Builder(null, name, command(action)).build())
             if (!paused) builder.addAction(Notification.Action.Builder(null, "Lap", command("lap")).build())
         }

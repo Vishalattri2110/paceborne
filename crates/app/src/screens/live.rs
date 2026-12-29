@@ -3,7 +3,7 @@
 
 use crate::{
     model::App,
-    run,
+    run, system,
     ui::{
         charts::RouteShape,
         icons::{sport as sport_icon, Glyph, Icon},
@@ -125,10 +125,42 @@ fn Top(status: Status) -> Element {
         None if live.elapsed_s < 45.0 => ("", "Finding GPS"),
         None => ("poor", "No GPS"),
     };
+    let app = use_context::<App>();
+    let refused = system::IS_ANDROID && !*app.sample.read() && live.sport.is_outdoor() && live.accuracy.is_none();
+    let may = use_memo(move || {
+        let _ = (app.asked.read(), app.phone.read());
+        system::has(system::LOCATION)
+    });
+    // The service starts to listen when it is told to go on.
+    use_effect(move || {
+        let of = |names: &[String]| names.iter().any(|n| n == system::LOCATION);
+        let (granted, refused) = (of(&app.asked.read().granted), of(&app.asked.read().refused));
+        let mut app = app;
+        if granted || refused {
+            app.asked.set(system::Asked::default());
+        }
+        if granted {
+            system::act("resume");
+        } else if refused {
+            app.warn(
+                "Without the position there is no route. You can allow it later in the phone's settings for Paceborne.",
+            );
+        }
+    });
     rsx! {
         div { class: "live-top",
             span { class: "sport", Glyph { icon: sport_icon(live.sport) } "{title}" }
-            if live.sport.is_outdoor() { span { class: "signal {tone}", Glyph { icon: Icon::Signal, size: 16 } "{text}" } }
+            if refused && !may() {
+                button { class: "signal poor press", onclick: move |_| system::request(&[system::LOCATION, system::COARSE]),
+                    Glyph { icon: Icon::Signal, size: 16 } "Allow position"
+                }
+            } else if refused && !app.phone.read().location_on {
+                button { class: "signal poor press", onclick: move |_| system::act("location-settings"),
+                    Glyph { icon: Icon::Signal, size: 16 } "Turn on position"
+                }
+            } else if live.sport.is_outdoor() {
+                span { class: "signal {tone}", Glyph { icon: Icon::Signal, size: 16 } "{text}" }
+            }
             for d in &status.devices {
                 span { key: "{d.address}", class: if d.state == DeviceState::Connected { "signal good" } else { "signal poor" },
                     Glyph { icon: Icon::Bluetooth, size: 16 }
