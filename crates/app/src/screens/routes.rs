@@ -20,11 +20,11 @@ use paceborne_core::{
     geo::{Bounds, Pos},
     units::Units,
 };
-use paceborne_formats::course::{Course, Cue};
+use paceborne_formats::course::{Course, Cue, Turn};
 use paceborne_map::{Overlay, Tone};
 use paceborne_route::{
     profile::{Ground, Hills},
-    Mode, Plan, Profile,
+    Mix, Mode, Plan, Profile, Toil,
 };
 use std::sync::Arc;
 
@@ -220,8 +220,20 @@ pub fn RoutePage(id: String) -> Element {
         let Some(r) = atlas.book.get(&key) else { return Layers::default() };
         let line = r.line();
         chart.fit(Bounds::of(line.iter().copied()));
-        Layers::new(overlays(&line, marks(&r.course)))
+        let mut all = overlays(&line, marks(&r.course));
+        let places = r.course.cues.iter().filter(|c| !c.turn.is_way());
+        all.extend(places.map(|c| Overlay::Pin { pos: c.pos, text: c.name.chars().take(1).collect() }));
+        Layers::new(all)
     });
+    let mut spot = use_signal(|| None::<Pos>);
+    let key = id.clone();
+    let tap = move |tap: Tap| {
+        let on_it =
+            atlas.book.get(&key).is_some_and(|r| r.line().iter().any(|p| p.distance(tap.pos) < tap.reach * 1.5));
+        if on_it {
+            spot.set(Some(tap.pos));
+        }
+    };
     let Some(route) = atlas.book.get(&id) else {
         return rsx! {
             Head { title: "Route" }
@@ -251,7 +263,7 @@ pub fn RoutePage(id: String) -> Element {
     let hidden = *more.read() && private::zones(app).is_some_and(|z| private::touches(&route.line(), &z));
     let gone = id.clone();
     rsx! {
-        MapPage { chart, title: route.course.name.clone(), label: "The route", layers: layers(),
+        MapPage { chart, title: route.course.name.clone(), label: "The route. Enter adds a place in the middle.", layers: layers(), ontap: tap,
             actions: rsx! {
                 button { class: "icon-button", "aria-label": "Star", "aria-pressed": "{route.starred}", onclick: star,
                     span { class: if route.starred { "tone-lamp" }, Glyph { icon: Icon::Star, size: 22 } }
@@ -264,10 +276,14 @@ pub fn RoutePage(id: String) -> Element {
                 Stat { name: "About", value: about(route.seconds) }
             }
             Hillside { values: heights(&route.course), units }
+            if let Some(mix) = route.mix { Grounds { mix } }
+            if let Some(up) = route.up {
+                p { class: "muted", "Estimated effort: " b { "{Toil::of(route.course.meters(), up).name()}" } }
+            }
             div { class: "actions",
                 button { class: "button lamp", onclick: follow, Glyph { icon: Icon::Go, size: 20 } "Follow" }
                 if !route.course.cues.is_empty() {
-                    button { class: "button second", onclick: move |_| cues.set(true), "{route.course.cues.len()} turns" }
+                    button { class: "button second", onclick: move |_| cues.set(true), if route.course.cues.iter().all(|c| c.turn.is_way()) { "{route.course.cues.len()} turns" } else { "Turns and places" } }
                 }
             }
         }
@@ -275,10 +291,26 @@ pub fn RoutePage(id: String) -> Element {
             Sheet { title: "Turns", onclose: move |()| cues.set(false),
                 ol { class: "turns",
                     for (i, cue) in route.course.cues.iter().enumerate() {
-                        li { key: "{i}", span { "{phrase(cue, units)}" } b { "{units.distance_named(cue.dist)}" } }
+                        li { key: "{i}", span { "{phrase(cue, units)}" } b { "{units.distance_named(cue.dist)}" }
+                            if !cue.turn.is_way() {
+                                button { class: "icon-button", "aria-label": "Remove {phrase(cue, units)}", onclick: { let route = route.clone(); move |_| {
+                                    let mut route = route.clone();
+                                    route.course.cues.remove(i);
+                                    atlas.book.keep(route);
+                                } }, Glyph { icon: Icon::Trash, size: 20 } }
+                            }
+                        }
                     }
                 }
             }
+        }
+        if let Some(pos) = *spot.read() {
+            PlaceSheet { onclose: move |()| spot.set(None), onsave: { let route = route.clone(); move |(turn, name): (Turn, String)| {
+                spot.set(None);
+                let mut route = route.clone();
+                route.course.add_place(Cue { pos, turn, name, ..Cue::default() });
+                if atlas.book.keep(route) { app.say("The place is on the route."); }
+            } } }
         }
         if *more.read() {
             Sheet { title: route.course.name.clone(), onclose: move |()| more.set(false),
@@ -287,6 +319,16 @@ pub fn RoutePage(id: String) -> Element {
                         Row { icon: Icon::Edit, title: "Change the way", onclick: { let id = change.id.clone(); move |()| { more.set(false); app.open(Screen::Map(Page::Plan(Some(id.clone())))); } } }
                     }
                     Row { icon: Icon::Edit, title: "Change the name", onclick: { let old = change.course.name.clone(); move |()| { more.set(false); name.set(Some(old.clone())); } } }
+                    Row { icon: Icon::Plus, title: "Make a copy", onclick: { let route = change.clone(); move |()| {
+                        more.set(false);
+                        let copy = route.copy();
+                        let id = copy.id.clone();
+                        if atlas.book.keep(copy) {
+                            app.back();
+                            app.open(Screen::Map(Page::Route(id)));
+                            app.say("This is the copy.");
+                        }
+                    } } }
                     Row { icon: Icon::Fly, title: "Fly over it", text: "The way from the air", onclick: { let id = change.id.clone(); move |()| { more.set(false); app.open(Screen::Map(Page::FlyRoute(id.clone()))); } } }
                     Row { icon: Icon::Flag, title: "Make a segment from it", text: "Your times on a part of the way", onclick: { let id = change.id.clone(); move |()| { more.set(false); app.open(Screen::Map(Page::CutRoute(id.clone()))); } } }
                     Row { icon: Icon::Download, title: "Save the map along it", text: "For places without a connection", onclick: move |()| { more.set(false); saves.set(true); } }
@@ -312,6 +354,36 @@ pub fn RoutePage(id: String) -> Element {
                     route.course.name = text;
                     atlas.book.keep(route);
                 } }
+        }
+    }
+}
+
+const PLACES: [(&str, Turn); 5] = [
+    ("Place", Turn::Note),
+    ("Water", Turn::Water),
+    ("Food", Turn::Food),
+    ("Top", Turn::Summit),
+    ("Danger", Turn::Danger),
+];
+
+/// A place with a name on the route.
+#[component]
+fn PlaceSheet(onclose: EventHandler<()>, onsave: EventHandler<(Turn, String)>) -> Element {
+    let mut kind = use_signal(|| 0);
+    let mut text = use_signal(String::new);
+    let save = move || {
+        let (word, turn) = PLACES[*kind.peek()];
+        let name = text.peek().trim().to_string();
+        onsave.call((turn, if name.is_empty() && turn == Turn::Note { word.into() } else { name }));
+    };
+    rsx! {
+        Sheet { title: "A place on the route", onclose,
+            Segments { label: "Kind of place", options: PLACES.iter().map(|p| p.0.to_string()).collect::<Vec<_>>(), chosen: *kind.read(), onchange: move |i| kind.set(i) }
+            label { class: "field", span { "Name or note" }
+                input { r#type: "text", initial_value: "", maxlength: "80", oninput: move |e| text.set(e.value()), onkeydown: move |e| if e.key() == Key::Enter { save() } }
+            }
+            p { class: "muted", "It is shown before you reach it, and the phone vibrates there." }
+            button { class: "button full", onclick: move |_| save(), "Add" }
         }
     }
 }
@@ -504,9 +576,10 @@ pub fn Planner(id: Option<String>, round: bool) -> Element {
                     Stat { name: "Distance", value: units.distance(p.course.meters()), unit: units.long_name() }
                     if let Some(h) = &p.profile { Stat { name: "Climb", value: units.height(h.up) } }
                     Stat { name: "About", value: about(p.seconds) }
-                    Stat { name: "Paths", value: format!("{:.0} %", 100.0 * p.mix.paths / p.mix.meters.max(1.0)) }
+                    if p.mix.unknown < p.mix.meters { Stat { name: "Paths", value: format!("{:.0} %", 100.0 * p.mix.paths / p.mix.meters.max(1.0)) } }
                 }
                 Hillside { values: heights(&p.course), units }
+                if p.mix.unknown < p.mix.meters { Grounds { mix: p.mix } }
             } else if let Some(text) = error.read().as_ref() {
                 p { class: "tone-bad", role: "status", "{text}" }
             } else if *busy.read() {
@@ -524,7 +597,7 @@ pub fn Planner(id: Option<String>, round: bool) -> Element {
                 }
             }
         }
-        if *options.read() { Options { profile, onclose: move |()| options.set(false) } }
+        if *options.read() { Options { profile, round, onclose: move |()| options.set(false) } }
         if let (true, Some(p)) = (*naming.read(), plan.clone()) {
             NameSheet { title: "Save the route", name: before.as_ref().map_or(suggested.unwrap_or_default(), |r| r.course.name.clone()), onclose: move |()| naming.set(false),
                 onsave: move |name: String| {
@@ -534,12 +607,33 @@ pub fn Planner(id: Option<String>, round: bool) -> Element {
                     let mut route = Saved::new(&name, &p, through, *profile.peek());
                     if let Some(old) = &before {
                         route = Saved { id: old.id.clone(), starred: old.starred, made_ms: old.made_ms, ..route };
+                        route.take_places(&old.course);
                     }
                     let id = route.id.clone();
                     if atlas.book.keep(route) {
                         if is_new { app.replace(Screen::Map(Page::Route(id))) } else { app.back(); }
                     }
                 } }
+        }
+    }
+}
+
+/// How much of the way is paved. What the map does not say stays unknown.
+#[component]
+fn Grounds(mix: Mix) -> Element {
+    let whole = (mix.paved + mix.unpaved + mix.unknown).max(1.0);
+    let part = |v: f64| (v / whole * 100.0).round();
+    let parts =
+        [("Paved", "paved", mix.paved), ("Unpaved", "unpaved", mix.unpaved), ("Not known", "unknown", mix.unknown)];
+    rsx! {
+        div { class: "grounds",
+            // One colour alone says nothing.
+            if parts.iter().filter(|p| part(p.2) > 0.0).count() > 1 {
+                div { class: "grounds-bar", "aria-hidden": "true",
+                    for (_, class, v) in parts { if part(v) > 0.0 { i { class, style: "flex:{part(v)}" } } }
+                }
+            }
+            ul { for (name, class, v) in parts { if part(v) > 0.0 { li { i { class } "{name} " b { "{part(v)} %" } } } } }
         }
     }
 }
@@ -560,7 +654,7 @@ fn through(course: &Course) -> Vec<Pos> {
 
 /// What kind of ways the user wants.
 #[component]
-fn Options(profile: Signal<Profile>, onclose: EventHandler<()>) -> Element {
+fn Options(profile: Signal<Profile>, round: bool, onclose: EventHandler<()>) -> Element {
     let p = *profile.read();
     let grounds = [Ground::Any, Ground::Paved, Ground::Trail];
     let hills = [Hills::Any, Hills::Flat, Hills::Hilly];
@@ -570,6 +664,12 @@ fn Options(profile: Signal<Profile>, onclose: EventHandler<()>) -> Element {
         Sheet { title: "What kind of way?", onclose,
             Segments { label: "Moving", options: MODES.iter().map(|m| m.0.to_string()).collect::<Vec<_>>(), chosen: MODES.iter().position(|m| m.1 == p.mode).unwrap_or(0),
                 onchange: move |i: usize| profile.write().mode = MODES[i].1 }
+            if !round {
+                div { class: "rows flat",
+                    Switch { title: "Straight lines", text: "Where the map has no ways", on: p.straight, onchange: move |on| profile.write().straight = on }
+                }
+            }
+            if round || !p.straight {
             div { class: "field", span { "Ground" }
                 Segments { label: "Ground", options: vec!["Any".into(), "Paved".into(), "Trail".into()], chosen: grounds.iter().position(|g| *g == p.ground).unwrap_or(0),
                     onchange: move |i: usize| profile.write().ground = grounds[i] }
@@ -584,6 +684,7 @@ fn Options(profile: Signal<Profile>, onclose: EventHandler<()>) -> Element {
             }
             div { class: "rows flat",
                 Switch { title: "No steps", text: "For a pushchair or a wheelchair", on: p.no_steps, onchange: move |on| profile.write().no_steps = on }
+            }
             }
             button { class: "button full", onclick: move |_| onclose.call(()), "Done" }
         }

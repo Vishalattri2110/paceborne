@@ -5,14 +5,15 @@ use crate::{atlas::Shelf, model::App, system};
 use dioxus::prelude::*;
 use paceborne_core::{
     geo::{Bounds, Pos},
+    track::Point,
     Sport,
 };
 use paceborne_formats::{course::Course, gpx, tcx};
 use paceborne_map::Missing;
 use paceborne_route::{
     cues,
-    plan::{area_around, area_for_loops, router, Land, Plan, PlanError},
-    search::NoWay,
+    plan::{area_around, area_for_loops, router, straight, Land, Plan, PlanError},
+    search::{Mix, NoWay},
     Mode, Pace, Profile,
 };
 use serde::{Deserialize, Serialize};
@@ -30,6 +31,8 @@ pub struct Saved {
     /// The places that were touched, so that it can be changed.
     pub through: Vec<Pos>,
     pub profile: Profile,
+    /// The ground, for a route from the planner.
+    pub mix: Option<Mix>,
     pub starred: bool,
     pub made_ms: i64,
 }
@@ -46,6 +49,7 @@ impl Saved {
             seconds: plan.seconds,
             through,
             profile,
+            mix: (!profile.straight).then_some(plan.mix),
             starred: false,
             made_ms,
         }
@@ -67,6 +71,38 @@ impl Saved {
             up,
             made_ms,
             ..Saved::default()
+        }
+    }
+
+    pub fn copy(&self) -> Saved {
+        let mut other = Saved { made_ms: paceborne_tracker::link::now_ms(), starred: false, ..self.clone() };
+        other.id = format!("route-{}", other.made_ms);
+        other.course.name = format!("{}, copy", self.course.name);
+        other
+    }
+
+    /// The way of an activity, to go it again.
+    pub fn from_track(name: &str, sport: Sport, points: &[Point]) -> Option<Saved> {
+        // Standing still, the positions wander about. A step of some metres leaves that out.
+        let mut last = None::<Pos>;
+        let ways = points.iter().filter_map(|p| Some((p.pos?, p.alt))).filter(|(pos, _)| {
+            let far = last.is_none_or(|l| l.distance(*pos) >= 8.0);
+            if far {
+                last = Some(*pos);
+            }
+            far
+        });
+        let course = Course::new(name, sport, ways);
+        (course.places.len() > 1 && course.meters() > 20.0).then(|| Saved::from_course(course, 0))
+    }
+
+    /// Takes over the places with names from the route as it was, as far as they are still on it.
+    pub fn take_places(&mut self, old: &Course) {
+        for cue in old.cues.iter().filter(|c| !c.turn.is_way()) {
+            let near = self.course.places.iter().any(|p| p.pos.distance(cue.pos) < 60.0);
+            if near {
+                self.course.add_place(cue.clone());
+            }
         }
     }
 
@@ -241,6 +277,9 @@ pub type LandShelf = std::sync::Mutex<Option<(Bounds, Arc<Land>)>>;
 
 /// Works out routes. Takes a second or more when the area is new.
 pub fn plan(shelf: &Shelf, wish: &Wish) -> Result<Vec<Arc<Plan>>, PlanError> {
+    if wish.profile.straight && wish.round.is_none() {
+        return Ok(vec![Arc::new(straight(&shelf.maps(), &wish.places, &wish.pace)?)]);
+    }
     let area = match wish.round {
         Some(meters) => wish.places.first().and_then(|p| area_for_loops(*p, meters)),
         None => area_around(&wish.places),

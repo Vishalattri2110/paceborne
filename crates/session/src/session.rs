@@ -148,6 +148,8 @@ pub struct WayState {
     pub name: String,
     pub done: f64,
     pub left: f64,
+    /// Metres of climb to the end, if the heights are known.
+    pub up: Option<f64>,
     pub is_off: bool,
     /// Metres to the route, and degrees to the nearest place of it.
     pub back: (f64, f64),
@@ -430,6 +432,7 @@ impl Session {
             name: follower.course().name.clone(),
             done: now.done,
             left: now.left,
+            up: now.up,
             is_off: now.is_off,
             back: back.map_or((0.0, 0.0), |(p, b)| (p.distance(b), p.bearing(b))),
             next: now.next.and_then(|(i, meters)| Some((follower.cue(i)?.clone(), meters))),
@@ -437,11 +440,12 @@ impl Session {
         })
     }
 
-    /// The segment that ends first, or else the last result.
+    /// A starred segment, then the one that ends first, or else the last result.
     fn race(&self) -> Option<RaceState> {
-        let all = self.runners.iter().filter_map(|r| r.now.as_ref());
-        let on = all.clone().filter(|(_, s)| !s.finished).min_by(|a, b| a.1.left.total_cmp(&b.1.left));
-        on.or_else(|| all.max_by(|a, b| a.0.total_cmp(&b.0))).map(|(_, s)| s.clone())
+        let all = self.runners.iter().filter_map(|r| Some((!r.racer.segment().starred, r.now.as_ref()?)));
+        let on = all.clone().filter(|(_, (_, s))| !s.finished);
+        let on = on.min_by(|(s, (_, a)), (t, (_, b))| s.cmp(t).then(a.left.total_cmp(&b.left)));
+        on.or_else(|| all.max_by(|(_, (a, _)), (_, (b, _))| a.total_cmp(b))).map(|(_, (_, s))| s.clone())
     }
 
     /// Compares the runner with the best times on the segments.

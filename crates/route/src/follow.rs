@@ -2,7 +2,7 @@
 //! Goes along a course with a stream of positions: how far it is, what comes next, and whether
 //! somebody has left the way.
 
-use paceborne_core::geo::Pos;
+use paceborne_core::{geo::Pos, track::climb};
 use paceborne_formats::course::{Course, Cue};
 use paceborne_map::tile::between;
 use serde::{Deserialize, Serialize};
@@ -27,6 +27,8 @@ pub struct Progress {
     /// Metres from the start and to the end.
     pub done: f64,
     pub left: f64,
+    /// Metres of climb to the end. Nothing when the course has no heights.
+    pub up: Option<f64>,
     /// Metres beside the way.
     pub beside: f64,
     pub is_off: bool,
@@ -224,10 +226,20 @@ impl Follower {
         Progress {
             done: self.at,
             left: (self.course.meters() - self.at).max(0.0),
+            up: self.up(),
             beside: self.beside,
             is_off: self.off,
             next,
         }
+    }
+
+    fn up(&self) -> Option<f64> {
+        let ahead = &self.course.places[self.course.places.partition_point(|p| p.dist < self.at)..];
+        let known = ahead.iter().filter(|p| p.alt.is_some()).count();
+        // Steps below three metres are noise of the heights.
+        (known > ahead.len() / 2)
+            .then(|| climb(ahead.iter().filter_map(|p| p.alt).map(f64::from), 3.0).map(|(up, _)| up))
+            .flatten()
     }
 
     /// The place to come back to: a little ahead of the nearest one, so that nobody runs back for
@@ -295,6 +307,18 @@ mod tests {
         assert!((news[1].0 - 163.0).abs() < 8.0);
         assert_eq!(*kinds[2], News::Finished);
         assert!(f.progress().left < 20.0);
+    }
+
+    #[test]
+    fn climb_that_is_left() {
+        let places = [5.0, 45.0, 20.0, 50.0, 10.0];
+        let hills = places.iter().enumerate().map(|(i, a)| (HOME.moved(0.0, i as f64 * 200.0), Some(*a)));
+        let mut f = Follower::new(Course::new("", Sport::Run, hills));
+        assert_eq!(f.progress().up, Some(70.0));
+        f.update(0.0, HOME, 5.0);
+        run(&mut f, &[HOME, HOME.moved(0.0, 300.0)], 1.0);
+        assert_eq!(f.progress().up, Some(30.0));
+        assert_eq!(Follower::new(corner()).progress().up, None);
     }
 
     #[test]

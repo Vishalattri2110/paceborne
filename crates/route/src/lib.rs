@@ -12,6 +12,7 @@ pub mod profile;
 pub mod search;
 pub mod segment;
 pub mod time;
+pub mod toil;
 
 pub use follow::{Follower, News};
 pub use graph::Graph;
@@ -22,3 +23,4 @@ pub use profile::{Mode, Profile};
 pub use search::{Mix, NoWay, Route, Router};
 pub use segment::{Effort, Racer, Segment};
 pub use time::Pace;
+pub use toil::Toil;

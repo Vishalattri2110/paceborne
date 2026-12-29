@@ -108,7 +108,10 @@ pub fn NextTurn(way: WayState, units: Units) -> Element {
         let (meters, degrees) = way.back;
         return rsx! {
             div { class: "turn off", role: "alert",
-                TurnSign { degrees: Some(degrees) }
+                // The words name a direction of the compass, so this is a needle and not a turn.
+                span { class: "turn-sign", "aria-hidden": "true",
+                    svg { view_box: "0 0 40 40", path { transform: "rotate({degrees:.0} 20 20)", d: "M20 33V8M11 17L20 7L29 17" } }
+                }
                 span { b { "Off the route" } span { "It is {units.height(meters)} to the {wind(degrees)}" } }
             }
         };
@@ -120,7 +123,10 @@ pub fn NextTurn(way: WayState, units: Units) -> Element {
         div { class: "turn",
             TurnSign { degrees: turn_degrees(cue.turn) }
             span { b { "{near(meters, units)}" } span { "{super::routes::phrase(&cue, units)}" } }
-            span { class: "turn-left", b { "{left}" } span { "left" } }
+            span { class: "turn-left",
+                b { "{left}" }
+                span { if let Some(up) = way.up { "left, {units.height(up)} up" } else { "left" } }
+            }
         }
     }
 }

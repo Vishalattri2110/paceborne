@@ -3,7 +3,7 @@
 //! Everything here takes from some milliseconds to seconds, so it belongs on a thread of its own.
 
 use crate::{
-    cues::course,
+    cues::{course, from_line},
     graph::{Graph, ZOOM},
     loops::{loops, Loop},
     profile::Profile,
@@ -15,7 +15,7 @@ use paceborne_formats::course::Course;
 use paceborne_map::{
     elevation,
     features::Features,
-    tile::{cover, cover_count, grow, Tile},
+    tile::{between, cover, cover_count, grow, Tile},
     Maps, Missing,
 };
 use std::sync::Arc;
@@ -160,6 +160,35 @@ impl Land {
     }
 }
 
+/// The places joined by straight lines, for ground without ways or without a map.
+pub fn straight(maps: &Maps, places: &[Pos], pace: &Pace) -> Result<Plan, PlanError> {
+    let long: f64 = places.windows(2).map(|w| w[0].distance(w[1])).sum();
+    if long < 1.0 {
+        return Err(NoWay::Few.into());
+    }
+    if long > 500_000.0 {
+        return Err(PlanError::TooLarge);
+    }
+    let step = (long / 4000.0).max(20.0);
+    let mut line = Vec::new();
+    for w in places.windows(2) {
+        let n = (w[0].distance(w[1]) / step).ceil().max(1.0) as u32;
+        line.extend((0..n).map(|i| between(w[0], w[1], f64::from(i) / f64::from(n))));
+    }
+    line.extend(places.last());
+    let profile = maps.profile(&line).ok().filter(|p| p.heights.len() > 1);
+    let mut course = Course::new("", pace.sport, line.into_iter().map(|p| (p, None)));
+    if let Some(p) = &profile {
+        for place in &mut course.places {
+            place.alt = p.at(place.dist).map(|h| h as f32);
+        }
+    }
+    from_line(&mut course);
+    let mix = Mix { meters: course.meters(), unknown: course.meters(), ..Mix::default() };
+    let seconds = pace.seconds(course.meters(), profile.as_ref());
+    Ok(Plan { route: Route::default(), course, mix, profile, seconds, score: None })
+}
+
 /// One of the eight directions.
 pub fn compass(degrees: f64) -> &'static str {
     const NAMES: [&str; 8] = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
@@ -232,6 +261,20 @@ mod tests {
         assert!((plan.seconds / (plan.mix.meters / 2.7) - 1.0).abs() < 0.13);
         let loops = land.loops(&maps, &mut router, at(1800, 1400), 2500.0, 2, &pace).unwrap();
         assert!(loops[0].course.name.starts_with("Loop to the ") && loops[0].score > Some(0.4));
+    }
+
+    #[test]
+    fn straight_lines_need_no_ways() {
+        let pace = Pace::usual(Sport::Hike);
+        let places = [at(600, 600), at(1800, 600), at(1800, 3000)];
+        for online in [true, false] {
+            let plan = straight(&maps(online), &places, &pace).unwrap();
+            let long: f64 = places.windows(2).map(|w| w[0].distance(w[1])).sum();
+            assert!((plan.course.meters() - long).abs() < 1.0);
+            assert_eq!(plan.profile.is_some(), online);
+            assert_eq!(plan.course.cues.len(), 1, "one corner");
+        }
+        assert!(straight(&maps(false), &places[..1], &pace).is_err());
     }
 
     #[test]

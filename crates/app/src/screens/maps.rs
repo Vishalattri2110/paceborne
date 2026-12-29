@@ -6,10 +6,12 @@ use crate::{
     atlas::Atlas,
     model::{local, App, Screen},
     ui::{
+        charts::Line,
         icons::{Glyph, Icon},
         map::{use_chart, Agree, Chart, Layers, MapView, Tap},
         parts::{Empty, Head, Row, Segments, Stat, Switch},
     },
+    ways::Saved,
 };
 use dioxus::prelude::*;
 use paceborne_core::{
@@ -307,13 +309,31 @@ fn TracePage(id: String) -> Element {
         .as_ref()
         .and_then(|p| p.pos)
         .map_or_else(Layers::default, |pos| Layers::new(vec![Overlay::Here { pos, accuracy: None, heading: None }]));
+    let graph = use_memo(move || graph(&points.read(), tint()));
+    let keep = {
+        let (id, sport) = (id.clone(), a.sport);
+        move |_| {
+            let title = app.activity(&id).map_or(String::new(), |a| a.title());
+            let Some(route) = Saved::from_track(&title, sport, &points.peek()) else {
+                return app.warn("This way is too short for a route.");
+            };
+            let to = route.id.clone();
+            if atlas.book.keep(route) {
+                app.open(Screen::Map(Page::Route(to)));
+                app.say("Kept with your routes.");
+            }
+        }
+    };
     let when = local(a.start_ms, a.offset_min).format("%-d %B %Y").to_string();
     let title = a.title();
     let flies = id.clone();
     let seconds = here.as_ref().map_or(0.0, |p| f64::from(p.t) / 1000.0);
     rsx! {
         MapPage { chart, title, sub: when, label: "The way of this activity", layers: layers(), over,
-            actions: rsx! { button { class: "icon-button", "aria-label": "Fly over it", onclick: move |_| app.open(Screen::Map(Page::Fly(flies.clone()))), Glyph { icon: Icon::Fly, size: 22 } } },
+            actions: rsx! {
+                button { class: "icon-button", "aria-label": "Keep as a route", onclick: keep, Glyph { icon: Icon::Route, size: 22 } }
+                button { class: "icon-button", "aria-label": "Fly over it", onclick: move |_| app.open(Screen::Map(Page::Fly(flies.clone()))), Glyph { icon: Icon::Fly, size: 22 } }
+            },
             if tints.len() > 1 {
                 Segments { label: "Colour", options: tints.iter().map(|t| t.0.to_string()).collect::<Vec<_>>(),
                     chosen: tints.iter().position(|t| t.1 == tint()).unwrap_or(0),
@@ -324,13 +344,55 @@ fn TracePage(id: String) -> Element {
                 button { class: "round-button", "aria-label": if playing() { "Stop" } else { "Play the way" }, onclick: play,
                     Glyph { icon: if playing() { Icon::Pause } else { Icon::Go }, size: 22 }
                 }
-                input { r#type: "range", min: "0", max: "{last}", step: "1000", value: "{at().unwrap_or(0)}", "aria-label": "Time on the way", "aria-valuetext": "{clock(seconds)}",
-                    style: "--part:{f64::from(at().unwrap_or(0)) / f64::from(last) * 100.0:.1}%",
-                    oninput: move |e| { playing.set(false); at.set(e.value().parse::<f64>().ok().map(|v| v as u32)); } }
+                div { class: "graph",
+                    Line { values: graph.read().values.clone(), label: graph.read().label, tone: graph.read().tone, low: graph.read().low, high: graph.read().high, height: 44 }
+                    input { r#type: "range", min: "0", max: "{last}", step: "1000", value: "{at().unwrap_or(0)}", "aria-label": "Time on the way", "aria-valuetext": "{clock(seconds)}",
+                        style: "--part:{f64::from(at().unwrap_or(0)) / f64::from(last) * 100.0:.1}%",
+                        oninput: move |e| { playing.set(false); at.set(e.value().parse::<f64>().ok().map(|v| v as u32)); } }
+                }
             }
             if let Some(p) = here { Moment { activity: a, point: p, units } }
         }
     }
+}
+
+/// What the line over the slider shows: means over equal parts of the time.
+#[derive(Clone, PartialEq)]
+struct Graph {
+    values: Vec<Option<f64>>,
+    label: &'static str,
+    tone: &'static str,
+    low: Option<f64>,
+    high: Option<f64>,
+}
+
+fn graph(points: &[Point], tint: Tint) -> Graph {
+    const PARTS: usize = 120;
+    let (label, tone, value): (_, _, fn(&Point) -> Option<f64>) = match tint {
+        Tint::Speed => ("Speed over the time", "water", |p| p.speed.filter(|_| p.moving).map(f64::from)),
+        Tint::Heart => ("Heart rate over the time", "heart", |p| p.heart.map(f64::from)),
+        Tint::Height | Tint::Plain => ("Height over the time", "move", |p| p.alt.map(f64::from)),
+    };
+    let long = points.last().map_or(1, |p| p.t).max(1);
+    let mut sums = vec![(0.0, 0u32); PARTS];
+    for p in points {
+        if let Some(v) = value(p) {
+            let part = &mut sums[(u64::from(p.t) * PARTS as u64 / u64::from(long)).min(PARTS as u64 - 1) as usize];
+            *part = (part.0 + v, part.1 + 1);
+        }
+    }
+    let values: Vec<Option<f64>> = sums.into_iter().map(|(sum, n)| (n > 0).then(|| sum / f64::from(n))).collect();
+    let mut known: Vec<f64> = values.iter().flatten().copied().collect();
+    known.sort_by(f64::total_cmp);
+    // A few very slow or fast moments do not press the rest flat.
+    let at = |part: f64| known.get((known.len() as f64 * part) as usize).copied();
+    let (low, high) = match tint {
+        Tint::Speed => (at(0.03).map(|v| v * 0.9), at(0.97).map(|v| v * 1.05)),
+        Tint::Heart => (at(0.0).map(|v| v - 3.0), at(0.999).map(|v| v + 1.0)),
+        // Ten metres at least, or flat ground looks like hills.
+        _ => (at(0.0).map(|v| v - 2.0), at(0.0).zip(at(0.999)).map(|(a, b)| b.max(a + 10.0))),
+    };
+    Graph { values, label, tone, low, high }
 }
 
 /// The numbers at one place of the way.
@@ -339,9 +401,9 @@ fn Moment(activity: Activity, point: Point, units: Units) -> Element {
     let sport = activity.sport;
     let speed = point.speed.map(f64::from);
     rsx! {
-        dl { class: "stats tight",
+        dl { class: "stats tight five",
             Stat { name: "Time", value: clock(f64::from(point.t) / 1000.0) }
-            Stat { name: "Distance", value: units.distance(point.dist), unit: units.long_name() }
+            Stat { name: units.long_name(), value: units.distance(point.dist) }
             if sport.rate() != Rate::None { Stat { name: if sport.rate() == Rate::Speed { "Speed" } else { "Pace" }, value: units.rate(sport, speed) } }
             if let Some(h) = point.heart { Stat { name: "Heart rate", value: "{h}" } }
             if let Some(h) = point.alt { Stat { name: "Height", value: units.height(f64::from(h)) } }

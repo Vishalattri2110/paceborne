@@ -149,6 +149,8 @@ pub fn SegmentPage(id: String) -> Element {
     let mut renames = use_signal(|| false);
     let mut goal = use_signal(|| None::<f64>);
     let mut every = use_signal(|| false);
+    let mut compares = use_signal(|| false);
+    let over = use_signal(Layers::default);
     use_hook(|| atlas.segments.refresh());
     let key = id.clone();
     let layers = use_memo(move || {
@@ -182,7 +184,7 @@ pub fn SegmentPage(id: String) -> Element {
     let gone = s.id.clone();
     let start = s.goal_s.unwrap_or(if best > 0.0 { best } else { s.meters / 3.0 });
     rsx! {
-        MapPage { chart, title: s.name.clone(), sub: s.sport.name(), label: "The segment", layers: layers(),
+        MapPage { chart, title: s.name.clone(), sub: s.sport.name(), label: "The segment", layers: layers(), over: over(),
             actions: rsx! {
                 button { class: "icon-button", "aria-label": "Star", "aria-pressed": "{s.starred}", onclick: move |_| star(&|s| s.starred = !s.starred),
                     span { class: if s.starred { "tone-lamp" }, Glyph { icon: Icon::Star, size: 22 } }
@@ -196,7 +198,9 @@ pub fn SegmentPage(id: String) -> Element {
                 if let (Some(g), false) = (s.goal_s, s.dangerous) { Stat { name: "Goal", value: clock(g) } }
             }
             if s.dangerous {
-                p { class: "muted", "Marked as dangerous. No times are kept in view here, and nothing races you." }
+                p { class: "muted", "Marked as dangerous. Your times are hidden, and nothing races you here." }
+            } else if compares() && m.tries.len() > 1 {
+                super::compare::Compare { mine: m.clone(), over, onclose: move |()| compares.set(false) }
             } else if m.tries.is_empty() {
                 p { class: "muted", "No time yet. Go over it from its start to its end, and your time appears here." }
             } else {
@@ -217,7 +221,10 @@ pub fn SegmentPage(id: String) -> Element {
                         }
                     }
                 }
-                if m.tries.len() > shown { button { class: "button small second", onclick: move |_| every.set(true), "All {m.tries.len()} times" } }
+                div { class: "actions",
+                    if m.tries.len() > shown { button { class: "button small second", onclick: move |_| every.set(true), "All {m.tries.len()} times" } }
+                    if m.tries.len() > 1 { button { class: "button small second", onclick: move |_| compares.set(true), "Compare two" } }
+                }
             }
             Looking {}
         }
@@ -260,7 +267,7 @@ fn gap(seconds: f64) -> String {
     }
 }
 
-fn day(app: App, t: &Try) -> String {
+pub fn day(app: App, t: &Try) -> String {
     let offset = app.activity(&t.activity).map_or(0, |a| a.offset_min);
     local(t.start_ms, offset).format("%-d %B %Y").to_string()
 }

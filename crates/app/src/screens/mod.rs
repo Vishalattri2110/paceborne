@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 pub mod activity;
 pub mod builder;
+pub mod compare;
 pub mod connect;
 pub mod daily;
 pub mod data;

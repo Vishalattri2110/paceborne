@@ -129,6 +129,12 @@ fn along(course: &Course, meters: f64) -> (Pos, f64) {
     (Pos::from_flat(a.pos, (east * part, north * part)), f64::from(a.alt.unwrap_or(20.0)))
 }
 
+/// Metres beside the route: the made-up runner misses a turn once and comes back.
+fn astray(meters: f64) -> f64 {
+    let (from, to) = (250.0, 450.0);
+    (meters - from).min(to - meters).clamp(0.0, 70.0)
+}
+
 /// The second hand of a run in this process.
 pub fn run(host: Host, sensors: &[Sensor], sample: bool) -> Arc<Host> {
     let host = Arc::new(host);
@@ -153,7 +159,11 @@ pub fn run(host: Host, sensors: &[Sensor], sample: bool) -> Arc<Host> {
                 let speed = if walks { 1.4 } else { 2.8 } * if chased { 1.22 } else { 1.0 };
                 meters += speed;
                 let (pos, alt) = match &course {
-                    Some(course) => along(course, meters),
+                    Some(course) => {
+                        let (pos, alt) = along(course, meters);
+                        let ahead = along(course, meters + 5.0).0;
+                        (pos.moved(pos.bearing(ahead) + 90.0, astray(meters)), alt)
+                    }
                     None => town::walk(meters, way, 0.4),
                 };
                 given.sensor(

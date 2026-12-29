@@ -65,11 +65,21 @@ pub struct Profile {
     /// Parks, woods and water, in the same way.
     pub green: f32,
     pub no_steps: bool,
+    /// Joins the places by straight lines and asks no map for ways.
+    pub straight: bool,
 }
 
 impl Default for Profile {
     fn default() -> Profile {
-        Profile { mode: Mode::Run, ground: Ground::Any, hills: Hills::Any, quiet: 1.0, green: 1.0, no_steps: false }
+        Profile {
+            mode: Mode::Run,
+            ground: Ground::Any,
+            hills: Hills::Any,
+            quiet: 1.0,
+            green: 1.0,
+            no_steps: false,
+            straight: false,
+        }
     }
 }
 

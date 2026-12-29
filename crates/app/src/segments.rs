@@ -159,7 +159,9 @@ impl Shelf {
         let all = self.all.peek();
         let mut all: Vec<&Mine> =
             all.iter().filter(|m| !m.segment.dangerous && same_kind(m.segment.sport, sport)).collect();
-        all.sort_by_key(|m| std::cmp::Reverse(m.tries.iter().map(|t| t.start_ms).max().unwrap_or(i64::MAX)));
+        all.sort_by_key(|m| {
+            std::cmp::Reverse((m.segment.starred, m.tries.iter().map(|t| t.start_ms).max().unwrap_or(i64::MAX)))
+        });
         all.into_iter().take(RACES).map(Mine::race).collect()
     }
 

@@ -105,16 +105,18 @@ fn keep(points: &[Point], zones: &[Zone], timed: bool) -> Vec<Point> {
             before = None;
             continue;
         }
+        let mut moving = p.moving;
         match before {
             Some(b) if !jumps_through(b, p, zones) => {
                 t += p.t.saturating_sub(b.t);
                 dist += (p.dist - b.dist).max(0.0);
             }
-            // The next piece follows after one second, as if it were at the same place.
-            _ if !out.is_empty() => t += 1000,
+            // The next piece follows after one second, as after a pause: nothing draws a line
+            // between the two.
+            _ if !out.is_empty() => (t, moving) = (t + 1000, false),
             _ => {}
         }
-        out.push(Point { t: if timed { p.t } else { t }, dist, ..*p });
+        out.push(Point { t: if timed { p.t } else { t }, dist, moving, ..*p });
         before = Some(p);
     }
     out
@@ -207,6 +209,7 @@ mod tests {
                 t: i * 1000,
                 dist: f64::from(i) * 3.0,
                 pos: Some(start.moved(90.0, f64::from(i) * 3.0)),
+                moving: true,
                 ..Point::default()
             })
             .collect();
@@ -218,6 +221,8 @@ mod tests {
         assert!(left.len() < 880 && left.iter().all(|p| p.pos.is_some()));
         let gap = left.windows(2).find(|w| w[0].pos.unwrap().distance(w[1].pos.unwrap()) > 50.0).unwrap();
         assert_eq!((gap[1].t - gap[0].t, gap[1].dist - gap[0].dist), (1000, 0.0));
+        assert_eq!(left.iter().filter(|p| !p.moving).count(), 1);
+        assert!(!gap[1].moving);
         // Two positions far apart with the zone between them.
         let ends = [points[0], points[999]];
         assert_eq!(cut(&ends, &[z])[1].dist, 0.0);

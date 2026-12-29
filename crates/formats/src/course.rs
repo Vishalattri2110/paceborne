@@ -54,6 +54,12 @@ impl Turn {
         Turn::Note,
     ];
 
+    /// A way to go, not a place on it.
+    pub fn is_way(self) -> bool {
+        use Turn::*;
+        matches!(self, Left | SlightLeft | SharpLeft | Right | SlightRight | SharpRight | Straight | UTurn)
+    }
+
     /// The name in TCX files.
     pub fn name(self) -> &'static str {
         match self {
@@ -161,6 +167,16 @@ impl Course {
         self.cues.push(cue);
     }
 
+    /// Puts a place with a name on the way, where it is nearest. Gives the metres beside the way.
+    pub fn add_place(&mut self, mut cue: Cue) -> Option<f64> {
+        let place = self.places.iter().min_by(|a, b| a.pos.distance(cue.pos).total_cmp(&b.pos.distance(cue.pos)))?;
+        let beside = place.pos.distance(cue.pos);
+        (cue.pos, cue.dist) = (place.pos, place.dist);
+        self.cues.push(cue);
+        self.sort_cues();
+        Some(beside)
+    }
+
     pub fn sort_cues(&mut self) {
         self.cues.sort_by(|a, b| a.dist.total_cmp(&b.dist));
     }
@@ -209,5 +225,20 @@ pub(crate) mod tests {
         }
         assert_eq!(Turn::from_name("U-turn"), Turn::UTurn);
         assert_eq!(Turn::from_name("castle"), Turn::Note);
+    }
+
+    #[test]
+    fn places_on_the_way_keep_the_order() {
+        let mut c = sample();
+        let before = c.cues.len();
+        let half = c.places[c.places.len() / 2];
+        let near = half.pos.moved(3.0, 0.0);
+        let beside =
+            c.add_place(Cue { pos: near, name: "Spring".into(), turn: Turn::Water, ..Cue::default() }).unwrap();
+        assert!(beside < 4.0, "{beside}");
+        assert_eq!(c.cues.len(), before + 1);
+        assert!(c.cues.windows(2).all(|w| w[0].dist <= w[1].dist));
+        assert!(!Turn::Water.is_way() && Turn::UTurn.is_way());
+        assert_eq!(Course::default().add_place(Cue::default()), None);
     }
 }
