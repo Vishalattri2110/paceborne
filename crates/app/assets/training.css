@@ -82,6 +82,7 @@
 .own-dock { display: flex; gap: .625rem; }
 .own-dock .button, .own-add .button { flex: 1; }
 .own-add { display: flex; gap: .625rem; }
+.script { font: .875rem/1.5 ui-monospace, monospace; }
 .plan-note { display: flex; gap: .625rem; font-size: .9375rem; background: var(--lamp-wash); color: var(--ink); border-radius: 13px; padding: .6875rem .875rem; }
 .plan-note .glyph { color: var(--lamp-text); margin-top: .125rem; }
 .plan-weeks { display: flex; align-items: flex-end; gap: .1875rem; height: 5.5rem; }

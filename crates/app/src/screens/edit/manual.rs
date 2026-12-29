@@ -127,16 +127,16 @@ pub fn Manual() -> Element {
             }
             div { class: "pair",
                 label { class: "field", span { "Time" }
-                    input { inputmode: "numeric", placeholder: "45 or 1:05:00", value: "{length}", oninput: move |e| length.set(e.value()) }
+                    input { inputmode: "numeric", placeholder: "45 or 1:05:00", initial_value: "{length}", oninput: move |e| length.set(e.value()) }
                 }
                 if has_way {
                     label { class: "field", span { "Distance, {units.long_name()}" }
-                        input { inputmode: "decimal", placeholder: "optional", value: "{way}", oninput: move |e| way.set(e.value()) }
+                        input { inputmode: "decimal", placeholder: "optional", initial_value: "{way}", oninput: move |e| way.set(e.value()) }
                     }
                 }
             }
             label { class: "field", span { "Average heart rate" }
-                input { inputmode: "numeric", placeholder: "optional", value: "{heart}", oninput: move |e| heart.set(e.value()) }
+                input { inputmode: "numeric", placeholder: "optional", initial_value: "{heart}", oninput: move |e| heart.set(e.value()) }
             }
             div { class: "field", span { "How did it feel?" }
                 div { class: "chips",
@@ -147,10 +147,10 @@ pub fn Manual() -> Element {
                 }
             }
             label { class: "field", span { "Name" }
-                input { value: "{name}", placeholder: "optional", maxlength: "80", oninput: move |e| name.set(e.value()) }
+                input { initial_value: "{name}", placeholder: "optional", maxlength: "80", oninput: move |e| name.set(e.value()) }
             }
             label { class: "field", span { "Note" }
-                textarea { rows: "3", value: "{note}", maxlength: "2000", oninput: move |e| note.set(e.value()) }
+                textarea { rows: "3", initial_value: "{note}", maxlength: "2000", oninput: move |e| note.set(e.value()) }
             }
             if let Some(why) = wrong.read().as_ref() { p { class: "failure", role: "alert", "{why}" } }
             button { class: "button full", onclick: save, "Save" }

@@ -105,7 +105,7 @@ fn Begin(onclose: EventHandler<()>) -> Element {
         Sheet { title: "Show where I am", onclose,
             div { class: "form",
                 label { class: "field", span { "What are you up to? You may leave it empty." }
-                    input { maxlength: "100", placeholder: "Long run by the river", value: "{title}", oninput: move |e| title.set(e.value()) }
+                    input { maxlength: "100", placeholder: "Long run by the river", initial_value: "{title}", oninput: move |e| title.set(e.value()) }
                 }
                 Stepper { label: "Ends after", text: if *hours.read() == 1 { "1 hour".to_string() } else { format!("{} hours", hours.read()) }, onstep: move |by: i32| { let h = (i32::from(*hours.peek()) + by).clamp(1, 24); hours.set(h as u8); } }
                 Switch { title: "My followers see it", text: "Off: only those to whom you give the link", on: *followers.read(), onchange: move |on| followers.set(on) }

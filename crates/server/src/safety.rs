@@ -59,7 +59,7 @@ impl Do for Reports {
     fn run(self, ask: &Ask) -> Res<Vec<Report>> {
         ask.owner()?;
         let rows = ask.all(
-            "SELECT id, person, about, target, text, at FROM reports WHERE done=0 ORDER BY at LIMIT 200",
+            "SELECT id, person, about, target, text, at FROM reports WHERE done=0 ORDER BY at, id LIMIT 200",
             [],
             |r| {
                 let report = Report {

@@ -103,8 +103,13 @@ pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// Ids sort in the order they were given, so that things of the same moment stay in order.
 pub fn new_id() -> String {
-    hex(&random::<10>())
+    static LAST: Mutex<u64> = Mutex::new(0);
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |t| t.as_micros() as u64);
+    let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
+    *last = now.max(*last + 1);
+    format!("{:014x}{}", *last, hex(&random::<8>()))
 }
 
 pub fn hashed(token: &str) -> String {

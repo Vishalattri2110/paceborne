@@ -99,9 +99,10 @@ pub fn ItemPage(id: String) -> Element {
                             if !words.is_empty() {
                                 friends.send(Say { id: say.clone(), text: words }, "");
                                 text.set(String::new());
+                                crate::ui::put("comment", "");
                             }
                         },
-                        input { "aria-label": "Your comment", placeholder: "Write a comment", maxlength: "2000", value: "{text}", oninput: move |e| text.set(e.value()) }
+                        input { id: "comment", "aria-label": "Your comment", placeholder: "Write a comment", maxlength: "2000", initial_value: "{text}", oninput: move |e| text.set(e.value()) }
                         button { class: "button small", r#type: "submit", disabled: text.read().trim().is_empty(), "Send" }
                     }
                 }

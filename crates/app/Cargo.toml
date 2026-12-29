@@ -42,6 +42,7 @@ paceborne-store.workspace = true
 paceborne-story.workspace = true
 paceborne-tracker.workspace = true
 paceborne-train.workspace = true
+base64 = "0.22"
 chrono.workspace = true
 dioxus = { version = "=0.7.10", default-features = false, features = ["macro", "html", "signals", "hooks", "launch", "document"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }

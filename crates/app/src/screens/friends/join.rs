@@ -52,7 +52,7 @@ pub fn Join() -> Element {
                     form { class: "card form", onsubmit: move |e| { e.prevent_default(); look(); },
                         label { class: "field", span { "Address of the server" }
                             input { r#type: "text", inputmode: "url", autocapitalize: "none", autocomplete: "off", spellcheck: "false", placeholder: "run.example.org",
-                                value: "{typed}", oninput: move |e| typed.set(e.value()) }
+                                initial_value: "{typed}", oninput: move |e| typed.set(e.value()) }
                         }
                         if !bad.read().is_empty() { p { class: "wrong", role: "alert", "{bad}" } }
                         button { class: "button", r#type: "submit", disabled: *busy.read() || typed.read().trim().is_empty(), if *busy.read() { "Looking\u{2026}" } else { "Go on" } }
@@ -136,18 +136,18 @@ fn Enter(place: String, server: Greeting, onback: EventHandler<()>) -> Element {
             }
             if making {
                 label { class: "field", span { "Name that others see" }
-                    input { value: "{shown}", maxlength: "60", autocomplete: "name", oninput: move |e| shown.set(e.value()) }
+                    input { initial_value: "{shown}", maxlength: "60", autocomplete: "name", oninput: move |e| shown.set(e.value()) }
                 }
             }
             label { class: "field", span { if making { "Name to sign in with: small letters and digits" } else { "Name" } }
-                input { value: "{name}", maxlength: "30", autocapitalize: "none", spellcheck: "false", autocomplete: "username", oninput: move |e| name.set(e.value().to_lowercase()) }
+                input { initial_value: "{name}", maxlength: "30", autocapitalize: "none", spellcheck: "false", autocomplete: "username", oninput: move |e| name.set(e.value().to_lowercase()) }
             }
             label { class: "field", span { if making { "Password, at least {SHORTEST} characters" } else { "Password" } }
-                input { r#type: "password", value: "{password}", autocomplete: if making { "new-password" } else { "current-password" }, oninput: move |e| password.set(e.value()) }
+                input { r#type: "password", initial_value: "{password}", autocomplete: if making { "new-password" } else { "current-password" }, oninput: move |e| password.set(e.value()) }
             }
             if making && !(server.open && !fresh) {
                 label { class: "field", span { "{code}" }
-                    input { value: "{invite}", autocapitalize: "none", spellcheck: "false", autocomplete: "off", oninput: move |e| invite.set(e.value()) }
+                    input { initial_value: "{invite}", autocapitalize: "none", spellcheck: "false", autocomplete: "off", oninput: move |e| invite.set(e.value()) }
                 }
             }
             if !bad.read().is_empty() { p { class: "wrong", role: "alert", "{bad}" } }

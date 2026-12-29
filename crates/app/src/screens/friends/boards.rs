@@ -273,14 +273,14 @@ fn NewChallenge() -> Element {
     rsx! {
         Head { title: "Start a challenge" }
         section { class: "card form",
-            label { class: "field", span { "Name" } input { maxlength: "100", placeholder: "100 km in January", value: "{title}", oninput: move |e| title.set(e.value()) } }
+            label { class: "field", span { "Name" } input { maxlength: "100", placeholder: "100 km in January", initial_value: "{title}", oninput: move |e| title.set(e.value()) } }
             label { class: "field", span { "Who wins" }
                 select { onchange: move |e| if let Some(a) = e.value().parse::<usize>().ok().and_then(|i| AIMS.get(i)) { aim.set(a.0) },
                     for (i, (a, name)) in AIMS.iter().enumerate() { option { key: "{i}", value: "{i}", selected: *a == chosen, "{name}" } }
                 }
             }
             if matches!(chosen, Aim::Fastest | Aim::Together) {
-                label { class: "field", span { "Distance, {units.long_name()}" } input { inputmode: "decimal", value: "{way}", oninput: move |e| way.set(e.value()) } }
+                label { class: "field", span { "Distance, {units.long_name()}" } input { inputmode: "decimal", initial_value: "{way}", oninput: move |e| way.set(e.value()) } }
             }
             div { class: "field", span { "Sports. None chosen means every one." }
                 div { class: "chips",
@@ -296,7 +296,7 @@ fn NewChallenge() -> Element {
                 label { class: "field", span { "First day" } input { r#type: "date", value: "{from}", oninput: move |e| from.set(e.value()) } }
                 label { class: "field", span { "Last day" } input { r#type: "date", value: "{to}", oninput: move |e| to.set(e.value()) } }
             }
-            label { class: "field", span { "More about it" } textarea { rows: "3", maxlength: "2000", value: "{text}", oninput: move |e| text.set(e.value()) } }
+            label { class: "field", span { "More about it" } textarea { rows: "3", maxlength: "2000", initial_value: "{text}", oninput: move |e| text.set(e.value()) } }
             if club.is_none() {
                 div { class: "field", span { "Who may take part" }
                     Segments { label: "Who may take part", options: vec!["Followers".into(), "Everybody".into()], chosen: usize::from(*seen.read() == Seen::All), onchange: move |i: usize| seen.set([Seen::Followers, Seen::All][i]) }

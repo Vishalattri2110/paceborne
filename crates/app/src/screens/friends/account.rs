@@ -189,10 +189,10 @@ fn Profile(me: Me) -> Element {
                 }
             }
             label { class: "field", span { "Name that others see" }
-                input { value: "{m.shown}", maxlength: "60", oninput: move |e| mine.write().shown = e.value() }
+                input { initial_value: "{m.shown}", maxlength: "60", oninput: move |e| mine.write().shown = e.value() }
             }
             label { class: "field", span { "About you" }
-                textarea { rows: "3", maxlength: "2000", value: "{m.text}", oninput: move |e| mine.write().text = e.value() }
+                textarea { rows: "3", maxlength: "2000", initial_value: "{m.text}", oninput: move |e| mine.write().text = e.value() }
             }
             Switch { title: "I let followers in myself", text: "People have to ask first", on: m.approves, onchange: move |on| mine.write().approves = on }
             Switch { title: "Others find me by name", on: m.findable, onchange: move |on| mine.write().findable = on }
@@ -200,7 +200,7 @@ fn Profile(me: Me) -> Element {
                 Segments { label: "Sex", options: SEXES.iter().map(|s| s.1.to_string()).collect::<Vec<_>>(), chosen: sex, onchange: move |i: usize| mine.write().sex = SEXES[i].0 }
             }
             label { class: "field", span { "Year of birth" }
-                input { inputmode: "numeric", maxlength: "4", placeholder: "optional", value: "{born}", oninput: move |e| born.set(e.value()) }
+                input { inputmode: "numeric", maxlength: "4", placeholder: "optional", initial_value: "{born}", oninput: move |e| born.set(e.value()) }
             }
             p { class: "fine", "Nobody is shown these two, but whoever looks at the list of a group can tell that you are in it. Leave them empty to be in no group." }
             button { class: "button", disabled: m.shown.trim().is_empty(), onclick: save, "Save" }
@@ -250,8 +250,8 @@ fn Password(onclose: EventHandler<()>) -> Element {
     rsx! {
         Sheet { title: "Change the password", onclose,
             form { class: "form", onsubmit: save,
-                label { class: "field", span { "The old one" } input { r#type: "password", autocomplete: "current-password", value: "{old}", oninput: move |e| old.set(e.value()) } }
-                label { class: "field", span { "A new one, at least {super::join::SHORTEST} characters" } input { r#type: "password", autocomplete: "new-password", value: "{new}", oninput: move |e| new.set(e.value()) } }
+                label { class: "field", span { "The old one" } input { r#type: "password", autocomplete: "current-password", initial_value: "{old}", oninput: move |e| old.set(e.value()) } }
+                label { class: "field", span { "A new one, at least {super::join::SHORTEST} characters" } input { r#type: "password", autocomplete: "new-password", initial_value: "{new}", oninput: move |e| new.set(e.value()) } }
                 if !bad.read().is_empty() { p { class: "wrong", role: "alert", "{bad}" } }
                 button { class: "button full", r#type: "submit", disabled: old.read().is_empty() || new.read().chars().count() < super::join::SHORTEST, "Change it" }
             }
@@ -302,7 +302,7 @@ fn Goodbye(onclose: EventHandler<()>) -> Element {
         Sheet { title: "Delete the account", onclose,
             form { class: "form", onsubmit: go,
                 p { "Everything you shared, wrote and measured there is deleted at once and does not come back. What is on this device stays." }
-                label { class: "field", span { "Your password" } input { r#type: "password", autocomplete: "current-password", value: "{password}", oninput: move |e| password.set(e.value()) } }
+                label { class: "field", span { "Your password" } input { r#type: "password", autocomplete: "current-password", initial_value: "{password}", oninput: move |e| password.set(e.value()) } }
                 if !bad.read().is_empty() { p { class: "wrong", role: "alert", "{bad}" } }
                 button { class: "button full bad", r#type: "submit", disabled: password.read().is_empty(), "Delete it for good" }
             }

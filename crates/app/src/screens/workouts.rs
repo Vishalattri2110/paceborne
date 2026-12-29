@@ -2,7 +2,7 @@
 //! Interval workouts: the ready ones, and those the user builds from steps and repeats.
 
 use super::training::{
-    session::{goal_text, length_text, Steps},
+    session::{goal_text, length_text},
     Training,
 };
 use crate::{
@@ -288,7 +288,7 @@ fn Editor(first: Own) -> Element {
         section { class: "card form",
             label { class: "field",
                 span { "Name" }
-                input { value: "{now.workout.name}", maxlength: 60, oninput: move |e| draft.write().workout.name = e.value() }
+                input { initial_value: "{now.workout.name}", maxlength: 60, oninput: move |e| draft.write().workout.name = e.value() }
             }
             div { class: "chips", role: "group", "aria-label": "Sport",
                 for s in app.sports() {

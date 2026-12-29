@@ -3,6 +3,7 @@
 //! other products. A damaged file gives an error and never a panic.
 
 pub mod course;
+pub mod exif;
 pub mod export;
 pub mod fit;
 pub mod gpx;

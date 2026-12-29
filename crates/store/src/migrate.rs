@@ -67,6 +67,19 @@ const STEPS: &[&str] = &[
     ALTER TABLE activity ADD COLUMN deleted_ms INTEGER;
     UPDATE activity SET deleted_ms = CAST(strftime('%s', 'now') AS INTEGER) * 1000 WHERE deleted = 1;
 ",
+    "
+    CREATE TABLE photo (
+        id TEXT PRIMARY KEY,
+        activity TEXT NOT NULL,
+        taken_ms INTEGER,
+        lat REAL,
+        lon REAL,
+        text TEXT NOT NULL,
+        small BLOB NOT NULL,
+        data BLOB NOT NULL
+    );
+    CREATE INDEX photo_activity ON photo (activity);
+",
 ];
 
 pub fn run(db: &mut Connection) -> Result {

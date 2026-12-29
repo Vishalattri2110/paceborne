@@ -41,7 +41,7 @@ pub fn FindPeople() -> Element {
     rsx! {
         Head { title: "Find people" }
         label { class: "field", span { "Name" }
-            input { r#type: "search", autocapitalize: "none", spellcheck: "false", value: "{text}", oninput: typed }
+            input { r#type: "search", autocapitalize: "none", spellcheck: "false", initial_value: "{text}", oninput: typed }
         }
         {list}
     }

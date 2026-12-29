@@ -201,11 +201,8 @@ pub fn share_file(app: App, name: &str, kind: &str, text: &str) {
     if std::fs::write(&to, text).is_err() {
         return app.warn("The file could not be written. Is the storage full?");
     }
-    if system::IS_ANDROID {
-        system::ask(serde_json::json!({ "do": "share", "name": name, "type": kind }));
-    } else {
-        app.say(format!("Saved as {}", to.display()));
-    }
+    let what = if system::IS_PHONE { "share" } else { "save" };
+    system::ask(serde_json::json!({ "do": what, "name": name, "type": kind }));
 }
 
 pub fn share_gpx(app: App, course: &Course, private: bool) {

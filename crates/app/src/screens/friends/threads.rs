@@ -116,7 +116,7 @@ fn NewOne(onclose: EventHandler<()>) -> Element {
                 },
             }
             if names.read().len() > 1 {
-                label { class: "field", span { "Name of the group" } input { maxlength: "100", placeholder: "optional", value: "{called}", oninput: move |e| called.set(e.value()) } }
+                label { class: "field", span { "Name of the group" } input { maxlength: "100", placeholder: "optional", initial_value: "{called}", oninput: move |e| called.set(e.value()) } }
             }
             button { class: "button full", disabled: names.read().is_empty(), onclick: begin, "Write" }
         }
@@ -182,11 +182,13 @@ pub fn ThreadView(id: String) -> Element {
         }
         let thread = write.clone();
         text.set(String::new());
+        crate::ui::put("message", "");
         spawn(async move {
             match friends.ask(Write { thread, text: words.clone(), item: None }).await {
                 Ok(m) => all.write().push(m),
                 Err(e) => {
                     // Nothing that was written gets lost.
+                    crate::ui::put("message", &words);
                     text.set(words);
                     app.warn(e);
                 }
@@ -198,6 +200,9 @@ pub fn ThreadView(id: String) -> Element {
         .as_ref()
         .and_then(|t| t.as_ref().ok()?.iter().find(|t| t.id == id).map(title))
         .unwrap_or_else(|| "Messages".into());
+    // Between two people it is clear who wrote.
+    let others: std::collections::HashSet<String> =
+        all.read().iter().filter(|m| !m.by.me).map(|m| m.by.name.clone()).collect();
     rsx! {
         Head { title: name,
             button { class: "icon-button", "aria-label": "Leave", onclick: move |_| sure.set(true), Glyph { icon: Icon::Trash } }
@@ -207,7 +212,7 @@ pub fn ThreadView(id: String) -> Element {
         ul { class: "talk", "aria-live": "polite",
             for m in all.read().iter() {
                 li { key: "{m.id}", class: if m.by.me { "mine" },
-                    if !m.by.me { span { class: "fine", "{m.by.shown}" } }
+                    if !m.by.me && others.len() > 1 { span { class: "fine", "{m.by.shown}" } }
                     p { "{m.text}" }
                     if let Some(item) = &m.item { super::ItemCard { item: item.clone() } }
                     span { class: "fine", "{ago(m.at_ms)}" }
@@ -215,7 +220,7 @@ pub fn ThreadView(id: String) -> Element {
             }
         }
         form { class: "say stay", onsubmit: send,
-            input { "aria-label": "Your message", placeholder: "Message", maxlength: "2000", value: "{text}", oninput: move |e| text.set(e.value()) }
+            input { id: "message", "aria-label": "Your message", placeholder: "Message", maxlength: "2000", initial_value: "{text}", oninput: move |e| text.set(e.value()) }
             button { class: "button small", r#type: "submit", disabled: text.read().trim().is_empty(), "Send" }
         }
         if *sure.read() {

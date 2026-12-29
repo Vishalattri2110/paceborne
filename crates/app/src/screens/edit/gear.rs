@@ -148,17 +148,17 @@ fn Form(gear: Gear, onclose: EventHandler<()>) -> Element {
     rsx! {
         Sheet { title: "Gear", onclose,
             label { class: "field", span { "Name" }
-                input { value: "{g.read().name}", maxlength: "60", placeholder: "Blue road shoes", oninput: move |e| g.write().name = e.value() }
+                input { initial_value: "{g.read().name}", maxlength: "60", placeholder: "Blue road shoes", oninput: move |e| g.write().name = e.value() }
             }
             Segments { label: "Kind", options: vec!["Shoes".into(), "Bike".into(), "Other".into()],
                 chosen: sorts.iter().position(|s| *s == g.read().sort).unwrap_or(0),
                 onchange: move |i: usize| { let mut g = g.write(); g.sort = sorts[i]; g.sports.clear(); } }
             div { class: "pair",
                 label { class: "field", span { "Before, {long_name}" }
-                    input { inputmode: "decimal", placeholder: "0", value: "{before}", oninput: move |e| before.set(e.value()) }
+                    input { inputmode: "decimal", placeholder: "0", initial_value: "{before}", oninput: move |e| before.set(e.value()) }
                 }
                 label { class: "field", span { "Remind at, {long_name}" }
-                    input { inputmode: "decimal", placeholder: "never", value: "{limit}", oninput: move |e| limit.set(e.value()) }
+                    input { inputmode: "decimal", placeholder: "never", initial_value: "{limit}", oninput: move |e| limit.set(e.value()) }
                 }
             }
             div { class: "field", span { "Use it by itself for" }

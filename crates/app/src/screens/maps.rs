@@ -212,14 +212,16 @@ fn shaded(points: &[Point], tint: Tint) -> Vec<(Pos, Option<f64>)> {
 
 /// The way of an activity as a picture in its page.
 #[component]
-pub fn TraceCard(id: String, points: ReadSignal<Vec<Point>>) -> Element {
+pub fn TraceCard(id: String, points: ReadSignal<Vec<Point>>, pins: ReadSignal<Vec<(Pos, String)>>) -> Element {
     let app = use_context::<App>();
     let chart = use_chart();
     let layers = use_memo(move || {
         let points = points.read();
         let way: Arc<[Option<Pos>]> = way(&points).into();
         chart.fit(Bounds::of(way.iter().flatten().copied()));
-        Layers::new(vec![Overlay::Line { way, tone: Tone::Strong }, Overlay::Marks { way: marked(&points) }])
+        let mut all = vec![Overlay::Line { way, tone: Tone::Strong }, Overlay::Marks { way: marked(&points) }];
+        all.extend(pins.read().iter().map(|(pos, text)| Overlay::Pin { pos: *pos, text: text.clone() }));
+        Layers::new(all)
     });
     rsx! {
         div { class: "map-card",

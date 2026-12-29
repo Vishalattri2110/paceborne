@@ -6,10 +6,12 @@ mod diary;
 mod edits;
 mod health;
 mod migrate;
+mod photos;
 pub mod profile;
 pub mod progress;
 
 pub use copy::Take;
+pub use photos::Photo;
 pub use profile::Profile;
 pub use progress::{MissionDone as MissionProgress, StoryProgress};
 

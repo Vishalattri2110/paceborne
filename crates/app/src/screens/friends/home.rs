@@ -24,7 +24,18 @@ pub fn Home() -> Element {
         return rsx! { Outside {} };
     }
     let me = friends.me.read().clone().unwrap_or_default();
-    let count = |n: u32| if n > 0 { n.to_string() } else { String::new() };
+    let count = |n: u32| n.to_string();
+    let places = [
+        (Icon::Speech, "Messages", Page::Threads, me.unread),
+        (Icon::Signal, "Out now", Page::Lives, 0),
+        (Icon::People, "Clubs", Page::Clubs, 0),
+        (Icon::Clock, "Events", Page::Events, 0),
+        (Icon::Flame, "Challenges", Page::Challenges, 0),
+        (Icon::Steps, "This week", Page::Week, 0),
+        (Icon::Route, "Segments", Page::Segments, 0),
+        (Icon::Plus, "Find people", Page::Find, 0),
+        (Icon::Settings, "Account", Page::Account, 0),
+    ];
     rsx! {
         Head { title: "Friends", sub: friends.kept.read().title.clone(),
             button { class: "icon-button", "aria-label": if me.news > 0 { "News, {me.news} new" } else { "News" }, onclick: move |_| open(app, Page::News),
@@ -37,20 +48,19 @@ pub fn Home() -> Element {
                 FeedList {}
             }
             div { class: "feed-side",
-                div { class: "rows",
-                    if me.asks > 0 { Row { icon: Icon::People, tone: "lamp", title: "They want to follow you", value: count(me.asks), onclick: move |()| open(app, Page::News) } }
-                    if me.reports > 0 { Row { icon: Icon::Alert, tone: "lamp", title: "Reports", text: "You own this server", value: count(me.reports), onclick: move |()| open(app, Page::Reports) } }
-                    Row { icon: Icon::Speech, title: "Messages", value: count(me.unread), onclick: move |()| open(app, Page::Threads) }
-                    Row { icon: Icon::Signal, tone: "heart", title: "On the way now", onclick: move |()| open(app, Page::Lives) }
-                    Row { icon: Icon::People, title: "Clubs", onclick: move |()| open(app, Page::Clubs) }
-                    Row { icon: Icon::Clock, title: "Events", onclick: move |()| open(app, Page::Events) }
-                    Row { icon: Icon::Flame, tone: "lamp", title: "Challenges", onclick: move |()| open(app, Page::Challenges) }
-                    Row { icon: Icon::Steps, title: "This week", text: "Steps, distance and effort among friends", onclick: move |()| open(app, Page::Week) }
-                    Row { icon: Icon::Route, title: "Segments", text: "Parts of a way with times", onclick: move |()| open(app, Page::Segments) }
+                if me.asks + me.reports > 0 {
+                    div { class: "rows",
+                        if me.asks > 0 { Row { icon: Icon::People, tone: "lamp", title: "They want to follow you", value: count(me.asks), onclick: move |()| open(app, Page::News) } }
+                        if me.reports > 0 { Row { icon: Icon::Alert, tone: "lamp", title: "Reports", text: "You own this server", value: count(me.reports), onclick: move |()| open(app, Page::Reports) } }
+                    }
                 }
-                div { class: "rows",
-                    Row { icon: Icon::Plus, title: "Find people", onclick: move |()| open(app, Page::Find) }
-                    Row { icon: Icon::Settings, title: "Account", text: "Profile, private places, invitations, sign out", onclick: move |()| open(app, Page::Account) }
+                nav { class: "card places", "aria-label": "Pages of friends",
+                    for (icon, title, page, new) in places {
+                        button { key: "{title}", onclick: move |_| open(app, page.clone()),
+                            span { class: "badge", Glyph { icon, size: 22 } if new > 0 { em { class: "count", "{new}" } } }
+                            "{title}"
+                        }
+                    }
                 }
             }
         }
@@ -123,7 +133,7 @@ pub fn WritePost(#[props(default)] club: Option<Club>, onclose: EventHandler<()>
     rsx! {
         Sheet { title: "Write something", onclose,
             label { class: "field", span { if let Some(c) = &club { "To {c.name}" } else { "To your followers. With @ and a name you call somebody." } }
-                textarea { rows: "5", maxlength: "2000", value: "{text}", oninput: move |e| text.set(e.value()) }
+                textarea { rows: "5", maxlength: "2000", initial_value: "{text}", oninput: move |e| text.set(e.value()) }
             }
             super::account::PictureInput { label: "Picture", large: true, onpicture: move |p| picture.set(p) }
             if let Some(data) = &*picture.read() { img { class: "post-picture", src: super::picture_url(data), alt: "The picture you chose" } }

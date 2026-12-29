@@ -186,6 +186,7 @@ fn Main(app: App) -> Element {
                         Screen::Daily(page) => rsx! { screens::daily::DailyPage { page } },
                         Screen::Friends(page) => rsx! { screens::friends::FriendsPage { page } },
                         Screen::Workouts(page) => rsx! { screens::workouts::Workouts { page } },
+                        Screen::Builder(page) => rsx! { screens::builder::Builder { page } },
                     }
                 }
             }
@@ -224,18 +225,22 @@ async fn listen(mut app: App, atlas: crate::atlas::Atlas, data: screens::data::D
                 }
             }
         }
-        if let Some(files) = event.picked.clone().filter(|_| data.takes_routes()) {
+        let picked = event.picked.map(|files| screens::builder::take(app, files)).filter(|files| !files.is_empty());
+        if let Some(files) = picked.clone().filter(|_| data.takes_routes()) {
             let read = |path: String| {
                 let name = std::path::Path::new(&path).file_name()?.to_string_lossy().into_owned();
                 let bytes = std::fs::read(&path).ok()?;
-                let _ = std::fs::remove_file(&path);
+                if system::IS_ANDROID {
+                    // It is a copy.
+                    let _ = std::fs::remove_file(&path);
+                }
                 Some((name, bytes))
             };
             let files: Vec<_> = files.into_iter().flatten().filter_map(read).collect();
             if !files.is_empty() {
                 screens::routes::read_files(app, atlas, files);
             }
-        } else if let Some(files) = event.picked {
+        } else if let Some(files) = picked {
             data.files(files);
         }
         if let Some(found) = event.device {

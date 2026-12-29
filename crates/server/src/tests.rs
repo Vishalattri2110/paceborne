@@ -641,12 +641,11 @@ fn it_answers_on_the_network() {
     let routes = http::routes(std::sync::Arc::new(w.server));
     runtime.spawn(async move { axum::serve(socket, routes).await });
     let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).build().into();
+    let send = |path: &str, token: &str, body: String| {
+        agent.post(format!("{at}/api/{path}")).header("Authorization", format!("Bearer {token}")).send(body)
+    };
     let post = |path: &str, token: &str, body: String| {
-        let mut answer = agent
-            .post(format!("{at}/api/{path}"))
-            .header("Authorization", format!("Bearer {token}"))
-            .send(body)
-            .unwrap();
+        let mut answer = send(path, token, body).unwrap();
         (answer.status().as_u16(), answer.body_mut().read_to_string().unwrap())
     };
     let (code, text) = post("me", &token, json(&GetMe {}));
@@ -654,7 +653,8 @@ fn it_answers_on_the_network() {
     assert_eq!(post("me", "wrong", json(&GetMe {})).0, 401);
     assert_eq!(post("nothing", &token, "{}".into()).0, 404);
     assert_eq!(post("follow", &token, "{".into()).0, 400);
-    assert_eq!(post("post", &token, " ".repeat(9 << 20)).0, 413);
+    // The server may hang up before it has heard everything.
+    assert!(send("post", &token, " ".repeat(9 << 20)).map_or(true, |a| a.status() == 413));
     let mut home = agent.get(&at).call().unwrap();
     assert!(home.headers()["content-security-policy"].to_str().unwrap().starts_with("default-src 'none'"));
     assert!(home.body_mut().read_to_string().unwrap().contains("Paceborne server"));

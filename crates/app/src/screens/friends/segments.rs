@@ -306,7 +306,7 @@ pub fn CutSegment(id: String, sport: paceborne_core::Sport, onclose: EventHandle
                     input { r#type: "range", min: "0", max: "1000", value: "{ends.read().1}", oninput: move |e| if let Ok(v) = e.value().parse::<u32>() { let mut e = ends.write(); e.1 = v.max(e.0 + 1); } }
                 }
                 p { class: "muted", if short { "A segment is at least 100 m long." } else { "{units.distance_named(to - from)} long" } }
-                label { class: "field", span { "Name" } input { maxlength: "100", placeholder: "Up to the mill", value: "{name}", oninput: move |e| name.set(e.value()) } }
+                label { class: "field", span { "Name" } input { maxlength: "100", placeholder: "Up to the mill", initial_value: "{name}", oninput: move |e| name.set(e.value()) } }
                 p { class: "fine", "Everybody on the server sees the segment. Choose no part where racing is dangerous, such as roads with traffic or crossings." }
                 button { class: "button full", disabled: short || name.read().trim().is_empty(), onclick: move |_| {
                     let ask = AddSegment { name: name.peek().trim().into(), sport, line: line.clone(), up };

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+use super::builder;
 use crate::{
     model::{App, Screen},
     ui::{
@@ -108,6 +109,7 @@ pub fn Story() -> Element {
                 BaseCard {}
                 div { class: "rows",
                     Row { icon: Icon::Book, title: "Codex", text: "People, places and what is known", value: format!("{}", all.codex.iter().filter(|p| story.codex.contains(&p.id)).count()), onclick: move |()| app.open(Screen::Codex) }
+                    Row { icon: Icon::Edit, title: "Your missions", text: "Write one, or open one from a friend", onclick: move |()| app.open(Screen::Builder(builder::Page::List)) }
                 }
                 for (name, list) in extra {
                     section { key: "{name}",
@@ -159,9 +161,9 @@ fn MissionRow(mission: Mission) -> Element {
 #[component]
 pub fn MissionPage(id: String) -> Element {
     let app = use_context::<App>();
-    let Some(mission) = library().mission(&id) else { return rsx! { Head { title: "Mission" } } };
+    let Some(mission) = builder::find(app, &id) else { return rsx! { Head { title: "Mission" } } };
     let story = app.story.read();
-    let (done, open) = (story.is_done(&id), is_open(mission, &story));
+    let (done, open) = (story.is_done(&id), is_open(&mission, &story));
     let before =
         mission.needs.as_deref().and_then(|n| library().mission(n)).map(|m| m.title.clone()).unwrap_or_default();
     let choices = {
@@ -189,13 +191,14 @@ pub fn MissionPage(id: String) -> Element {
                 p { class: "muted", "First finish \u{201c}{before}\u{201d}." }
             }
         }
-        if done { Script { mission: mission.clone() } }
+        if builder::is_own(&id) { builder::OwnActions { id: id.clone() } }
+        if done || builder::is_own(&id) { Script { mission: mission.clone() } }
     }
 }
 
 /// The words of a mission that was heard, to read again.
 #[component]
-fn Script(mission: Mission) -> Element {
+pub fn Script(mission: Mission, #[props(default)] open: bool) -> Element {
     let mut lines: Vec<(String, String)> = Vec::new();
     mission.walk(&mut |b| {
         if let Beat::Say { who, text, .. } = b {
@@ -204,7 +207,7 @@ fn Script(mission: Mission) -> Element {
         }
     });
     rsx! {
-        details { class: "card",
+        details { class: "card", open,
             summary { b { "Read it" } }
             p { class: "fine", "Both ways of every choice and chase are here." }
             div { class: "prose",

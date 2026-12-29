@@ -324,7 +324,7 @@ fn EditEvent() -> Element {
         Head { title: if new { "Plan an event" } else { "Change the event" } }
         div { class: "columns",
             section { class: "card form",
-                label { class: "field", span { "What" } input { maxlength: "100", placeholder: "Easy Tuesday", value: "{e.title}", oninput: move |v| set(&|e| e.title = v.value()) } }
+                label { class: "field", span { "What" } input { maxlength: "100", placeholder: "Easy Tuesday", initial_value: "{e.title}", oninput: move |v| set(&|e| e.title = v.value()) } }
                 label { class: "field", span { "Sport" }
                     select { onchange: move |v| if let Some(s) = Sport::from_key(&v.value()) { set(&|e| e.sport = s) },
                         for &s in Sport::ALL { option { key: "{s.key()}", value: "{s.key()}", selected: e.sport == s, "{s.name()}" } }
@@ -335,18 +335,18 @@ fn EditEvent() -> Element {
                     label { class: "field", span { "Begins at" } input { r#type: "time", value: "{time}", oninput: move |v| time.set(v.value()) } }
                 }
                 div { class: "pair",
-                    label { class: "field", span { "Minutes" } input { inputmode: "numeric", value: "{minutes}", oninput: move |v| minutes.set(v.value()) } }
-                    label { class: "field", span { "Places" } input { inputmode: "numeric", placeholder: "no limit", value: "{places}", oninput: move |v| places.set(v.value()) } }
+                    label { class: "field", span { "Minutes" } input { inputmode: "numeric", initial_value: "{minutes}", oninput: move |v| minutes.set(v.value()) } }
+                    label { class: "field", span { "Places" } input { inputmode: "numeric", placeholder: "no limit", initial_value: "{places}", oninput: move |v| places.set(v.value()) } }
                 }
                 div { class: "field", span { "Again" }
                     Segments { label: "How often", options: ["Once", "Daily", "Weekly", "2 weeks"].map(String::from).to_vec(), chosen: every.iter().position(|d| *d == e.every_days).unwrap_or(0),
                         onchange: move |i: usize| set(&|e| e.every_days = every[i]) }
                 }
-                label { class: "field", span { "Groups, one in a line" } textarea { rows: "3", placeholder: "Easy, 6:30\nFast, 5:00", value: "{groups}", oninput: move |v| groups.set(v.value()) } }
-                label { class: "field", span { "More about it" } textarea { rows: "3", maxlength: "2000", value: "{e.text}", oninput: move |v| set(&|e| e.text = v.value()) } }
+                label { class: "field", span { "Groups, one in a line" } textarea { rows: "3", placeholder: "Easy, 6:30\nFast, 5:00", initial_value: "{groups}", oninput: move |v| groups.set(v.value()) } }
+                label { class: "field", span { "More about it" } textarea { rows: "3", maxlength: "2000", initial_value: "{e.text}", oninput: move |v| set(&|e| e.text = v.value()) } }
             }
             section { class: "card form",
-                label { class: "field", span { "Where you meet" } input { maxlength: "100", placeholder: "The gate of the park", value: "{e.place}", oninput: move |v| set(&|e| e.place = v.value()) } }
+                label { class: "field", span { "Where you meet" } input { maxlength: "100", placeholder: "The gate of the park", initial_value: "{e.place}", oninput: move |v| set(&|e| e.place = v.value()) } }
                 div { class: "field", span { "Press the place on the map" } PlacePick { pos: e.pos, onpick: move |p| set(&|e| e.pos = Some(p)) } }
                 if e.pos.is_some() { button { class: "text-button", onclick: move |_| set(&|e| e.pos = None), "Without a place on the map" } }
                 if !routes.is_empty() || !e.way.is_empty() {

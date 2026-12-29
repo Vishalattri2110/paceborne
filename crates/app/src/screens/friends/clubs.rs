@@ -88,8 +88,8 @@ fn EditClub(#[props(default)] club: Option<Club>, onclose: EventHandler<()>) -> 
     rsx! {
         Sheet { title: if new { "Start a club" } else { "Change the club" }, onclose,
             div { class: "form",
-                label { class: "field", span { "Name" } input { maxlength: "100", value: "{name}", oninput: move |e| name.set(e.value()) } }
-                label { class: "field", span { "About it" } textarea { rows: "3", maxlength: "2000", value: "{text}", oninput: move |e| text.set(e.value()) } }
+                label { class: "field", span { "Name" } input { maxlength: "100", initial_value: "{name}", oninput: move |e| name.set(e.value()) } }
+                label { class: "field", span { "About it" } textarea { rows: "3", maxlength: "2000", initial_value: "{text}", oninput: move |e| text.set(e.value()) } }
                 Switch { title: "Anybody may come in", text: "Otherwise they ask, and you let them in", on: *free.read(), onchange: move |on| free.set(on) }
                 button { class: "button full", disabled: name.read().trim().is_empty(), onclick: save, "Save" }
             }

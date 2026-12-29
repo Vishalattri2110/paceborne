@@ -17,7 +17,7 @@ use crate::{
 };
 use dioxus::prelude::*;
 use paceborne_core::Sport;
-use paceborne_story::{director::Plan as Length, library::library};
+use paceborne_story::director::Plan as Length;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
@@ -62,7 +62,7 @@ pub fn Start(mission: Option<String>) -> Element {
     });
     let next = next_mission(&app.story.read()).map(|m| m.0.id.clone());
     let id = mission.clone().or(next);
-    let of_story = id.as_deref().and_then(|id| library().mission(id)).cloned();
+    let of_story = id.as_deref().and_then(|id| super::builder::find(app, id));
     let mut sport = use_signal(|| match &session {
         Some((sport, _)) if mission.is_none() => *sport,
         _ => app.profile.peek().last_sport,

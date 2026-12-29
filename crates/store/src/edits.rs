@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! The bin, and activities that were made from others.
 
-use crate::{Borrowed, Result, Store};
+use crate::{photos::hand_over, Borrowed, Result, Store};
 use paceborne_core::{edit, Activity, Point};
 use rusqlite::params;
 
@@ -34,6 +34,10 @@ impl Store {
             [before_ms],
         )?;
         self.db.execute(
+            "DELETE FROM photo WHERE activity IN (SELECT id FROM activity WHERE deleted = 1 AND deleted_ms < ?1)",
+            [before_ms],
+        )?;
+        self.db.execute(
             "UPDATE activity SET deleted = 2, start_ms = 0, sport = '', json = '' WHERE deleted = 1 AND deleted_ms < ?1",
             [before_ms],
         )?;
@@ -49,6 +53,8 @@ impl Store {
         for (activity, points) in new {
             Borrowed(&tx).insert(activity, points)?;
         }
+        let new: Vec<Activity> = new.iter().map(|(a, _)| a.clone()).collect();
+        hand_over(&tx, old, &new)?;
         tx.commit()?;
         Ok(())
     }
@@ -99,6 +105,11 @@ impl Store {
         for id in &origins {
             tx.execute("UPDATE activity SET deleted = 0, deleted_ms = NULL WHERE id = ?1", [id])?;
         }
+        let back: Vec<Activity> = {
+            let mut read = tx.prepare("SELECT json FROM activity WHERE id = ?1")?;
+            origins.iter().filter_map(|id| Store::read(read.query_row([id], |r| r.get(0)).ok()?)).collect()
+        };
+        hand_over(&tx, &gone, &back)?;
         tx.commit()?;
         Ok(origins)
     }

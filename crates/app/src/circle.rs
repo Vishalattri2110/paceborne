@@ -9,6 +9,7 @@ use crate::{
     screens::friends::{net::WeekShown, Friends},
     town,
 };
+use chrono::{Datelike, Days};
 use paceborne_core::Sport;
 use paceborne_social::*;
 use paceborne_tracker::link::now_ms;
@@ -116,7 +117,7 @@ fn settle(address: &str, code: &str) -> Res<()> {
             device: "Sample".into(),
         };
         let one = One { address, token: ask(address, None, &call)?.token };
-        let mine = Mine { shown: shown.into(), text: text.into(), findable: true, ..Mine::default() };
+        let mine = Mine { shown: shown.into(), text: text.into(), approves: true, findable: true, ..Mine::default() };
         one.ask(SetMe { mine })?;
         all.push(one);
     }
@@ -143,6 +144,8 @@ fn settle(address: &str, code: &str) -> Res<()> {
         one.ask(JoinClub { id: club.id.clone(), on: true })?;
     }
     let (night, now) = (midnight(today()), now_ms());
+    let saturday =
+        midnight(week_of(today()) + Days::new(if today().weekday().num_days_from_monday() < 5 { 5 } else { 12 }));
     let at = |days: i64, hour: i64| (night - days * DAY + hour * HOUR).min(now - 2 * HOUR);
 
     // The segment comes first, so that everything after it is timed there.
@@ -155,8 +158,8 @@ fn settle(address: &str, code: &str) -> Res<()> {
     jonas.out("To the lighthouse and back", Sport::Walk, at(2, 15), 5000.0, 690.0, 0.7)?;
     tove.out("Hills", Sport::Run, at(2, 7), 5000.0, 312.0, 0.9)?;
     let morning = at(1, 8);
-    let ours = robin.out("Saturday at the harbour", Sport::Run, morning, 5000.0, 345.0, 0.1)?;
-    mika.out("With the club", Sport::Run, morning + 4000, 5000.0, 341.0, 0.3)?;
+    let ours = robin.out("Harbour lap", Sport::Run, morning, 5000.0, 345.0, 0.1)?;
+    mika.out("With Robin and Tove", Sport::Run, morning + 4000, 5000.0, 341.0, 0.3)?;
     tove.out("Chatting all the way", Sport::Run, morning + 9000, 5000.0, 349.0, 0.6)?;
     for one in [mika, tove, jonas, ines] {
         one.ask(Cheer { id: ours.id.clone(), on: true })?;
@@ -176,7 +179,7 @@ fn settle(address: &str, code: &str) -> Res<()> {
     let event = Event {
         title: "Saturday at the harbour".into(),
         text: "We wait at every corner. Coffee after.".into(),
-        at_ms: night + 3 * DAY + 9 * HOUR,
+        at_ms: saturday + 9 * HOUR,
         offset_min: crate::system::offset_min(),
         minutes: 60,
         place: "The clock on the quay".into(),

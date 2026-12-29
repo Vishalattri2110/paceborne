@@ -43,6 +43,7 @@ pub enum Screen {
     Daily(crate::screens::daily::Page),
     Friends(crate::screens::friends::Page),
     Workouts(crate::screens::workouts::Page),
+    Builder(crate::screens::builder::Page),
 }
 
 impl Screen {
@@ -78,6 +79,7 @@ impl Screen {
             Screen::Daily(page) => page.name(),
             Screen::Friends(page) => page.name(),
             Screen::Workouts(page) => page.name(),
+            Screen::Builder(_) => "builder",
         }
     }
 
@@ -120,6 +122,9 @@ impl Screen {
                 }
                 if let Some(page) = name.strip_prefix("daily:") {
                     return crate::screens::daily::Page::from_name(page).map(Screen::Daily);
+                }
+                if let Some(page) = name.strip_prefix("builder:") {
+                    return Some(Screen::Builder(crate::screens::builder::Page::from_name(page)));
                 }
                 if let Some(page) = name.strip_prefix("workouts:") {
                     return Some(Screen::Workouts(crate::screens::workouts::Page::from_name(page)));

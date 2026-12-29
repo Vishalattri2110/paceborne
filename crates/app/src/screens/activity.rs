@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 use crate::{
     model::{local, App, Screen},
-    screens::{maps::TraceCard, private},
+    screens::{maps::TraceCard, photos, private, tags},
     system,
     ui::{
         charts::Line,
         icons::{Glyph, Icon},
-        parts::{Empty, Head, Sheet, Stat, Switch},
+        parts::{Empty, Head, Sheet, Stat},
     },
 };
 use dioxus::prelude::*;
@@ -18,7 +18,7 @@ use paceborne_core::{
 };
 use paceborne_diary::gear::Gear;
 use paceborne_files::give::{file_name, Format};
-use paceborne_story::{base::item_name, director::Outcome, library::library};
+use paceborne_story::{base::item_name, director::Outcome};
 
 /// A mean for each of about 120 parts of the time.
 fn thin(points: &[Point], value: impl Fn(&Point) -> Option<f64>) -> Vec<Option<f64>> {
@@ -38,6 +38,8 @@ pub fn ActivityPage(id: String) -> Element {
     let units = app.profile.read().units;
     let key = id.clone();
     let points = use_memo(move || app.store().borrow().points(&key).unwrap_or_default());
+    let key = id.clone();
+    let photos = use_signal(move || app.store().borrow().photos(&key).unwrap_or_default());
     let mut menu = use_signal(|| false);
     let Some(a) = app.activity(&id) else {
         return rsx! {
@@ -63,7 +65,7 @@ pub fn ActivityPage(id: String) -> Element {
         Head { title: a.title(), sub: when,
             button { class: "icon-button", "aria-label": "Edit, share or delete", onclick: move |_| menu.set(true), Glyph { icon: Icon::Edit, size: 22 } }
         }
-        if has_route { TraceCard { id: id.clone(), points: track } }
+        if has_route { TraceCard { id: id.clone(), points: track, pins: photos::pins(&photos.read(), &points, a.start_ms) } }
         div { class: "columns",
             div {
                 section { class: "card",
@@ -85,6 +87,7 @@ pub fn ActivityPage(id: String) -> Element {
                         if let Some(n) = s.steps { Stat { name: "Steps", value: count(i64::from(n)) } }
                         if let Some(k) = s.kcal { Stat { name: "Energy, estimate", value: "{k.round()}", unit: "kcal" } }
                     }
+                    tags::Tags { activity: a.clone() }
                     if !a.note.is_empty() { p { class: "prose", "{a.note}" } }
                     if a.source != "paceborne" && a.source != "sample" {
                         p { class: "fine", "From {system::origin_name(&a.origin)}" }
@@ -94,6 +97,7 @@ pub fn ActivityPage(id: String) -> Element {
                     }
                 }
                 if let Some(outcome) = outcome { StoryResult { outcome } }
+                photos::Photos { activity: a.clone(), photos }
                 super::training::extra::Extra { id: a.id.clone() }
                 if has_route && a.sport.is_outdoor() { super::segments::ActivitySegments { activity: a.clone() } }
                 if parts.len() > 1 {
@@ -142,7 +146,7 @@ fn Chart(title: String, values: Vec<Option<f64>>, tone: String, low: String, sec
 #[component]
 fn StoryResult(outcome: Outcome) -> Element {
     let app = use_context::<App>();
-    let Some(mission) = library().mission(&outcome.mission) else { return rsx! {} };
+    let Some(mission) = super::builder::find(app, &outcome.mission) else { return rsx! {} };
     let id = mission.id.clone();
     rsx! {
         section { class: "card",
@@ -177,8 +181,7 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
     let mut felt = use_signal(|| activity.felt);
     let (saved, removed, shared) = (activity.clone(), activity.id.clone(), activity.clone());
     let mut gear = use_signal(|| activity.gear.clone());
-    let mut race = use_signal(|| activity.race);
-    let mut commute = use_signal(|| activity.commute);
+    let words_on_it = use_signal(|| tags::of(&activity));
     let hidden = use_hook(|| private::is_hidden(app, &activity.id));
     let leave_out = use_signal(|| true);
     let things: Vec<Gear> = app.store().borrow().kept().unwrap_or_default();
@@ -189,10 +192,10 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
     rsx! {
         Sheet { title: "This activity", onclose,
             label { class: "field", span { "Name" }
-                input { value: "{name}", placeholder: "{activity.title()}", maxlength: "80", oninput: move |e| name.set(e.value()) }
+                input { initial_value: "{name}", placeholder: "{activity.title()}", maxlength: "80", oninput: move |e| name.set(e.value()) }
             }
             label { class: "field", span { "Note" }
-                textarea { rows: "3", value: "{note}", maxlength: "2000", oninput: move |e| note.set(e.value()) }
+                textarea { rows: "3", initial_value: "{note}", maxlength: "2000", oninput: move |e| note.set(e.value()) }
             }
             div { class: "field", span { "How did it feel?" }
                 div { class: "chips",
@@ -212,10 +215,11 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
                     }
                 }
             }
-            Switch { title: "A race", on: *race.read(), onchange: move |on| race.set(on) }
-            Switch { title: "On the way to work", on: *commute.read(), onchange: move |on| commute.set(on) }
+            tags::TagInput { tags: words_on_it }
             button { class: "button full", onclick: move |_| {
-                app.save_activity(Activity { name: name.read().trim().into(), note: note.read().trim().into(), felt: *felt.read(), gear: gear.read().clone(), race: *race.read(), commute: *commute.read(), ..saved.clone() });
+                let mut new = Activity { name: name.read().trim().into(), note: note.read().trim().into(), felt: *felt.read(), gear: gear.read().clone(), ..saved.clone() };
+                tags::set(&mut new, &words_on_it.read());
+                app.save_activity(new);
                 onclose.call(());
             }, "Save" }
             private::LeaveOut { hidden, on: leave_out }

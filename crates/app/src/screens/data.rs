@@ -445,10 +445,10 @@ fn NewPassword(onclose: EventHandler<()>) -> Element {
                 },
                 p { "Four or five words that do not belong together are good and easy to keep. Write them down: without them the backup is worthless." }
                 label { class: "field", span { "Password" }
-                    input { r#type: "password", autocomplete: "new-password", value: "{first}", oninput: move |e| first.set(e.value()) }
+                    input { r#type: "password", autocomplete: "new-password", initial_value: "{first}", oninput: move |e| first.set(e.value()) }
                 }
                 label { class: "field", span { "Once more" }
-                    input { r#type: "password", autocomplete: "new-password", value: "{second}", oninput: move |e| second.set(e.value()) }
+                    input { r#type: "password", autocomplete: "new-password", initial_value: "{second}", oninput: move |e| second.set(e.value()) }
                 }
                 p { class: "fine", role: "status",
                     if !long { "At least {backup::SHORTEST} characters." } else if !same { "The two are not the same yet." } else { "Good." }
@@ -474,7 +474,7 @@ fn Unlock(file: PathBuf, running: bool) -> Element {
                     p { "Finish the recording first." }
                 } else {
                     label { class: "field", span { "Password of the backup" }
-                        input { r#type: "password", autocomplete: "current-password", value: "{password}", oninput: move |e| password.set(e.value()) }
+                        input { r#type: "password", autocomplete: "current-password", initial_value: "{password}", oninput: move |e| password.set(e.value()) }
                     }
                     button { class: "button", disabled: empty, onclick: move |_| data.restore(add.clone(), password.peek().clone(), Take::Add), "Add what is missing here" }
                     if *sure.read() {

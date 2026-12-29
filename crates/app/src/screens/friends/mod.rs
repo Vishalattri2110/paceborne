@@ -217,7 +217,8 @@ pub fn Face(person: Person, #[props(default)] big: bool) -> Element {
     });
     let picture = friends.faces.read().get(&person.name).cloned().flatten().filter(|_| has);
     let letters: String = person.shown.split_whitespace().filter_map(|w| w.chars().next()).take(2).collect();
-    let tone = person.name.bytes().fold(0u32, |n, b| n.wrapping_mul(31).wrapping_add(u32::from(b))) % 5;
+    let mixed = person.name.bytes().fold(0u32, |n, b| n.wrapping_mul(31).wrapping_add(u32::from(b)));
+    let tone = (mixed ^ (mixed >> 5)) % 5;
     rsx! {
         span { class: if big { "face big t{tone}" } else { "face t{tone}" }, "aria-hidden": "true",
             if let Some(picture) = picture { img { src: picture_url(&picture), alt: "" } } else { "{letters.to_uppercase()}" }
@@ -396,7 +397,7 @@ pub fn Tell(about: paceborne_social::About, target: String, onclose: EventHandle
         crate::ui::parts::Sheet { title: "Report", onclose,
             p { "The owner of the server sees what you report and your name, and can hide it. The person does not find out who it was." }
             label { class: "field", span { "What is wrong with it?" }
-                textarea { rows: "3", maxlength: "2000", value: "{text}", oninput: move |e| text.set(e.value()) }
+                textarea { rows: "3", maxlength: "2000", initial_value: "{text}", oninput: move |e| text.set(e.value()) }
             }
             button { class: "button full", disabled: text.read().trim().is_empty(), onclick: move |_| {
                 friends.send(paceborne_social::Tell { about, target: target.clone(), text: text.peek().trim().into() }, "Reported.");

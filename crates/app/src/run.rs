@@ -29,7 +29,7 @@ pub struct Choice {
 pub fn plan(app: App, choice: &Choice) -> Plan {
     let profile = app.profile.peek();
     let mission = choice.mission.as_deref().and_then(|id| {
-        let mission = paceborne_story::library::library().mission(id)?.clone();
+        let mission = crate::screens::builder::find(app, id)?;
         let length = choice.length.unwrap_or(Length::Seconds(f64::from(mission.minutes) * 60.0));
         Some(MissionPlan {
             length,

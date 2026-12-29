@@ -47,7 +47,7 @@
 :root[data-theme="dark"] .count { color: var(--page); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .count { color: var(--page); } }
 .one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.profile-head { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.profile-head { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .file-button { position: relative; overflow: hidden; cursor: pointer; }
 .file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .file-button:focus-within { outline: 3px solid var(--lamp); outline-offset: 2px; }
@@ -68,3 +68,10 @@ blockquote { margin: 0; padding-left: .875rem; border-left: 3px solid var(--line
 .together-list li { display: flex; align-items: center; gap: .625rem; }
 .together-list span { margin-left: auto; color: var(--soft); }
 .way-dot { width: .75rem; height: .75rem; border-radius: 50%; background: var(--way); flex: none; }
+
+/* The pages of friends as a small grid, so that the news of the others come at once */
+.places { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr)); gap: .25rem; padding: .625rem; }
+.places button { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .375rem; padding: .5rem 0; border-radius: 13px; font-size: .8125rem; font-weight: 560; color: var(--ink); }
+.places button:hover { background: var(--sunk); }
+.places .badge { position: relative; }
+.count { position: absolute; top: -.3125rem; right: -.4375rem; min-width: 1.25rem; padding: 0 .3125rem; border-radius: 1rem; background: var(--heart); color: var(--card); font-size: .75rem; line-height: 1.25rem; font-weight: 640; font-style: normal; }
