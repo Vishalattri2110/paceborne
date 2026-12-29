@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "paceborne-route"
+description = "Routes on the device: planning, turn cues, following, segments, privacy zones"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+paceborne-core.workspace = true
+paceborne-formats.workspace = true
+paceborne-map.workspace = true
+paceborne-train.workspace = true
+serde.workspace = true
+thiserror.workspace = true

@@ -1,0 +1,466 @@
+// SPDX-License-Identifier: Apache-2.0
+//! The best way between places (A* by Hart, Nilsson and Raphael, 1968).
+
+use crate::{
+    graph::{Graph, Snap},
+    profile::Profile,
+};
+use paceborne_core::geo::Pos;
+use paceborne_map::features::{Road, Surface};
+use serde::{Deserialize, Serialize};
+use std::{cmp::Ordering, collections::BinaryHeap};
+
+/// One edge in the direction of travel, or a part of it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Step {
+    pub edge: u32,
+    pub forward: bool,
+    /// Metres from the node `a` of the edge where it is entered and left.
+    pub from: f32,
+    pub to: f32,
+}
+
+impl Step {
+    fn whole(graph: &Graph, edge: u32, forward: bool) -> Step {
+        let long = graph.edges[edge as usize].meters;
+        let (from, to) = if forward { (0.0, long) } else { (long, 0.0) };
+        Step { edge, forward, from, to }
+    }
+
+    pub fn meters(&self) -> f32 {
+        (self.to - self.from).abs()
+    }
+
+    fn is_back_of(&self, other: &Step) -> bool {
+        self.edge == other.edge && self.forward != other.forward && (self.from - other.to).abs() < 0.01
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum NoWay {
+    /// The number of the place, from 0.
+    #[error("there is no way near this place")]
+    Far(usize),
+    #[error("these places are not connected by ways that are on the map here")]
+    Apart(usize),
+    #[error("a route needs two places")]
+    Few,
+}
+
+/// How a route is made up, in metres.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Mix {
+    pub meters: f64,
+    pub paved: f64,
+    pub unpaved: f64,
+    /// The map does not say.
+    pub unknown: f64,
+    pub green: f64,
+    /// On or along large roads.
+    pub busy: f64,
+    pub paths: f64,
+    pub steps: f64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Route {
+    pub steps: Vec<Step>,
+    pub cost: f32,
+}
+
+/// How far a place may be from the next way.
+pub const REACH: f64 = 400.0;
+
+#[derive(Clone, Copy, PartialEq)]
+struct Next {
+    guess: f32,
+    cost: f32,
+    node: u32,
+}
+
+impl Eq for Next {}
+
+impl Ord for Next {
+    fn cmp(&self, other: &Next) -> Ordering {
+        // The heap gives the largest first, and the least is wanted.
+        other.guess.total_cmp(&self.guess).then_with(|| other.node.cmp(&self.node))
+    }
+}
+
+impl PartialOrd for Next {
+    fn partial_cmp(&self, other: &Next) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+/// Finds ways in one network. It keeps its memory between searches.
+pub struct Router<'a> {
+    pub graph: &'a Graph,
+    pub profile: Profile,
+    /// A factor for the cost of each edge, below 1 for the ones that are liked.
+    pub liking: Option<&'a [f32]>,
+    cost: Vec<f32>,
+    /// The edge by which a node was reached, with its direction.
+    by: Vec<(u32, bool)>,
+    touched: Vec<u32>,
+}
+
+const NONE: u32 = u32::MAX;
+
+impl<'a> Router<'a> {
+    pub fn new(graph: &'a Graph, profile: Profile) -> Router<'a> {
+        let n = graph.node_count();
+        Router {
+            graph,
+            profile,
+            liking: None,
+            cost: vec![f32::INFINITY; n],
+            by: vec![(NONE, true); n],
+            touched: vec![],
+        }
+    }
+
+    pub(crate) fn edge_cost(&self, edge: u32, forward: bool) -> Option<f32> {
+        let cost = self.profile.cost(self.graph, edge, forward)?;
+        let liking = self.liking.and_then(|l| l.get(edge as usize)).map_or(1.0, |l| l.clamp(0.6, 1.0));
+        Some(cost * liking)
+    }
+
+    pub fn snap(&self, pos: Pos, meters: f64) -> Option<Snap> {
+        self.graph.snap(pos, meters, |e| {
+            self.profile.cost(self.graph, e, true).or_else(|| self.profile.cost(self.graph, e, false)).is_some()
+        })
+    }
+
+    /// From place to place in order.
+    pub fn route(&mut self, places: &[Pos]) -> Result<Route, NoWay> {
+        if places.len() < 2 {
+            return Err(NoWay::Few);
+        }
+        let snaps: Vec<Snap> = places
+            .iter()
+            .enumerate()
+            .map(|(i, p)| self.snap(*p, REACH).ok_or(NoWay::Far(i)))
+            .collect::<Result<_, _>>()?;
+        let mut out = Route::default();
+        for (i, w) in snaps.windows(2).enumerate() {
+            let leg = self.between(&w[0], &w[1], &|_| 1.0).ok_or(NoWay::Apart(i))?;
+            out.cost += leg.cost;
+            out.steps.extend(leg.steps);
+        }
+        out.join();
+        Ok(out)
+    }
+
+    /// The best way between two places on edges. `extra` makes single edges dearer, never cheaper.
+    pub fn between(&mut self, from: &Snap, to: &Snap, extra: &dyn Fn(u32) -> f32) -> Option<Route> {
+        for n in self.touched.drain(..) {
+            self.cost[n as usize] = f32::INFINITY;
+        }
+        let price =
+            |this: &Router, edge: u32, forward: bool| Some(this.edge_cost(edge, forward)? * extra(edge).max(1.0));
+        let graph = self.graph;
+        let (start, goal) = (&graph.edges[from.edge as usize], &graph.edges[to.edge as usize]);
+        let least = self.profile.least() * if self.liking.is_some() { 0.6 } else { 1.0 };
+        // What is left from each end of the last edge.
+        let part = |meters: f32, edge: u32| meters / graph.edges[edge as usize].meters.max(0.01);
+        let ends = [
+            (goal.a, true, price(self, to.edge, true).map(|c| c * part(to.along, to.edge))),
+            (goal.b, false, price(self, to.edge, false).map(|c| c * part(goal.meters - to.along, to.edge))),
+        ];
+        let mut best: Option<(f32, u32, bool)> = None;
+        let mut direct = None;
+        if from.edge == to.edge {
+            let forward = to.along >= from.along;
+            if let Some(c) = price(self, from.edge, forward) {
+                let c = c * part((to.along - from.along).abs(), from.edge);
+                direct = Some(Step { edge: from.edge, forward, from: from.along, to: to.along });
+                best = Some((c, NONE, forward));
+            }
+        }
+        let guess = |n: u32| graph.apart(n, goal.a).min(graph.apart(n, goal.b)) * least;
+        let mut heap = BinaryHeap::new();
+        for (node, forward, meters) in [(start.b, true, start.meters - from.along), (start.a, false, from.along)] {
+            if let Some(c) = price(self, from.edge, forward) {
+                let c = c * part(meters, from.edge);
+                if c < self.cost[node as usize] {
+                    self.cost[node as usize] = c;
+                    self.by[node as usize] = (NONE, forward);
+                    self.touched.push(node);
+                    heap.push(Next { guess: c + guess(node), cost: c, node });
+                }
+            }
+        }
+        while let Some(next) = heap.pop() {
+            if best.is_some_and(|b| b.0 <= next.guess) {
+                break;
+            }
+            if next.cost > self.cost[next.node as usize] {
+                continue;
+            }
+            for (node, forward, rest) in &ends {
+                if let (true, Some(rest)) = (*node == next.node, rest) {
+                    let all = next.cost + rest;
+                    if best.is_none_or(|b| all < b.0) {
+                        best = Some((all, next.node, *forward));
+                    }
+                }
+            }
+            for &edge in graph.links(next.node) {
+                let e = &graph.edges[edge as usize];
+                for (here, there, forward) in [(e.a, e.b, true), (e.b, e.a, false)] {
+                    if here != next.node || here == there {
+                        continue;
+                    }
+                    let Some(c) = price(self, edge, forward) else { continue };
+                    let c = next.cost + c;
+                    if c < self.cost[there as usize] {
+                        if self.cost[there as usize].is_infinite() {
+                            self.touched.push(there);
+                        }
+                        self.cost[there as usize] = c;
+                        self.by[there as usize] = (edge, forward);
+                        heap.push(Next { guess: c + guess(there), cost: c, node: there });
+                    }
+                }
+            }
+        }
+        let (cost, last, forward) = best?;
+        if last == NONE {
+            return Some(Route { steps: direct.into_iter().collect(), cost });
+        }
+        let end = Step { edge: to.edge, forward, from: if forward { 0.0 } else { goal.meters }, to: to.along };
+        let mut steps = vec![end];
+        let mut node = last;
+        loop {
+            let (edge, forward) = self.by[node as usize];
+            if edge == NONE {
+                let to = if forward { start.meters } else { 0.0 };
+                steps.push(Step { edge: from.edge, forward, from: from.along, to });
+                break;
+            }
+            steps.push(Step::whole(graph, edge, forward));
+            let e = &graph.edges[edge as usize];
+            node = if forward { e.a } else { e.b };
+        }
+        steps.reverse();
+        steps.retain(|s| s.meters() > 0.01);
+        Some(Route { steps, cost })
+    }
+}
+
+impl Route {
+    /// Makes one step of two that follow each other on the same edge.
+    fn join(&mut self) {
+        let mut out: Vec<Step> = Vec::with_capacity(self.steps.len());
+        for s in self.steps.drain(..) {
+            match out.last_mut() {
+                Some(l) if l.edge == s.edge && l.forward == s.forward && (l.to - s.from).abs() < 0.01 => l.to = s.to,
+                _ => out.push(s),
+            }
+        }
+        self.steps = out;
+    }
+
+    /// Takes out stretches that go somewhere and straight back again.
+    pub fn without_spurs(mut self) -> Route {
+        let mut out: Vec<Step> = Vec::with_capacity(self.steps.len());
+        for s in self.steps.drain(..) {
+            match out.last() {
+                Some(l) if s.is_back_of(l) && (s.to - l.from).abs() < 0.01 => {
+                    out.pop();
+                }
+                _ => out.push(s),
+            }
+        }
+        // The same over the start of a loop.
+        while out.len() > 2
+            && out[out.len() - 1].is_back_of(&out[0])
+            && (out[0].from - out[out.len() - 1].to).abs() < 0.01
+        {
+            out.pop();
+            out.remove(0);
+        }
+        self.steps = out;
+        self
+    }
+
+    pub fn meters(&self) -> f64 {
+        self.steps.iter().map(|s| f64::from(s.meters())).sum()
+    }
+
+    /// All places along the way.
+    pub fn line(&self, graph: &Graph) -> Vec<Pos> {
+        let mut out: Vec<Pos> = Vec::new();
+        for s in &self.steps {
+            for p in s.line(graph) {
+                if out.last().is_none_or(|l| l.distance(p) > 0.05) {
+                    out.push(p);
+                }
+            }
+        }
+        out
+    }
+
+    pub fn mix(&self, graph: &Graph) -> Mix {
+        let mut m = Mix::default();
+        for s in &self.steps {
+            let long = f64::from(s.meters());
+            let info = graph.info(s.edge);
+            m.meters += long;
+            *match info.surface {
+                Surface::Paved => &mut m.paved,
+                Surface::Unpaved => &mut m.unpaved,
+                // Streets are paved unless the map says otherwise.
+                Surface::Unknown if info.road <= Road::Street => &mut m.paved,
+                Surface::Unknown => &mut m.unknown,
+            } += long;
+            if graph.edges[s.edge as usize].green {
+                m.green += long;
+            }
+            if info.road <= Road::Secondary {
+                m.busy += long;
+            }
+            if info.road.is_path() {
+                m.paths += long;
+            }
+            if info.road == Road::Steps {
+                m.steps += long;
+            }
+        }
+        m
+    }
+}
+
+impl Step {
+    pub fn line(&self, graph: &Graph) -> Vec<Pos> {
+        let whole = graph.line(self.edge);
+        let long = graph.edges[self.edge as usize].meters;
+        let (low, high) = (self.from.min(self.to), self.from.max(self.to));
+        let mut out = vec![graph.at(self.edge, low)];
+        if low <= 0.0 && high >= long {
+            out = whole;
+        } else {
+            let mut way = 0.0;
+            for w in whole.windows(2) {
+                way += w[0].distance(w[1]) as f32;
+                if way > low && way < high {
+                    out.push(w[1]);
+                }
+            }
+            out.push(graph.at(self.edge, high));
+        }
+        if !self.forward {
+            out.reverse();
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::{
+        graph::tests::{town, town_tile, Line, T},
+        profile::Mode,
+    };
+    use paceborne_map::Features;
+
+    pub fn at(x: i32, y: i32) -> Pos {
+        T.pos(f64::from(x) / 4096.0, f64::from(y) / 4096.0)
+    }
+
+    /// Streets in a grid of 400 units, about 160 m, with a large road through the middle.
+    pub fn grid() -> Features {
+        Features::read(&grid_tile(), "").unwrap()
+    }
+
+    pub fn grid_tile() -> Vec<u8> {
+        let across: Vec<[(i32, i32); 2]> = (0..10).map(|i| [(200, 200 + i * 400), (3800, 200 + i * 400)]).collect();
+        let down: Vec<[(i32, i32); 2]> = (0..10).map(|i| [(200 + i * 400, 200), (200 + i * 400, 3800)]).collect();
+        let mut lines: Vec<Line> = Vec::new();
+        let names = ["A Row", "B Row", "C Row", "D Row", "E Row", "F Row", "G Row", "H Row", "I Row", "J Row"];
+        for (i, l) in across.iter().enumerate() {
+            lines.push((if i == 5 { "primary" } else { "minor" }, names[i], l));
+        }
+        let names = [
+            "1 Street",
+            "2 Street",
+            "3 Street",
+            "4 Street",
+            "5 Street",
+            "6 Street",
+            "7 Street",
+            "8 Street",
+            "9 Street",
+            "10 Street",
+        ];
+        for (i, l) in down.iter().enumerate() {
+            lines.push(("minor", names[i], l));
+        }
+        town_tile(&lines)
+    }
+
+    #[test]
+    fn finds_the_short_and_the_quiet_way() {
+        let f = grid();
+        let g = Graph::new(&[(T, &f)]);
+        assert_eq!(g.node_count(), 100);
+        let mut r = Router::new(&g, Profile::new(Mode::Run));
+        let unit = T.meters() / 4096.0;
+        // Along the large road it would be 2800 units, and one street beside it a little more.
+        let way = r.route(&[at(600, 2200), at(3400, 2200)]).unwrap();
+        assert!((way.meters() / unit - 3600.0).abs() < 20.0, "{}", way.meters() / unit);
+        assert!(way.mix(&g).busy < 5.0);
+        r.profile.quiet = 0.0;
+        let way = r.route(&[at(600, 2200), at(3400, 2200)]).unwrap();
+        assert!((way.meters() / unit - 2800.0).abs() < 5.0);
+        assert!((way.mix(&g).busy - way.meters()).abs() < 1.0);
+        let line = way.line(&g);
+        assert!(line[0].distance(at(600, 2200)) < 1.0 && line[line.len() - 1].distance(at(3400, 2200)) < 1.0);
+    }
+
+    #[test]
+    fn starts_and_ends_within_an_edge() {
+        let f = grid();
+        let g = Graph::new(&[(T, &f)]);
+        let mut r = Router::new(&g, Profile::new(Mode::Walk));
+        let unit = T.meters() / 4096.0;
+        let long = |r: &mut Router, a, b| r.route(&[a, b]).unwrap().meters() / unit;
+        assert!((long(&mut r, at(300, 210), at(500, 190)) - 200.0).abs() < 3.0, "on one edge");
+        assert!((long(&mut r, at(500, 190), at(300, 210)) - 200.0).abs() < 3.0, "and back");
+        assert!((long(&mut r, at(300, 200), at(600, 350)) - 450.0).abs() < 3.0);
+        // Over a place on the way it is one step again, and out and back is not.
+        let way = r.route(&[at(300, 200), at(400, 200), at(500, 200)]).unwrap();
+        assert_eq!(way.steps.len(), 1);
+        let back = r.route(&[at(300, 200), at(500, 200), at(300, 200)]).unwrap();
+        assert!((back.meters() / unit - 400.0).abs() < 3.0);
+        assert!(back.without_spurs().steps.is_empty());
+    }
+
+    #[test]
+    fn says_why_there_is_no_way() {
+        let f = town(&[("minor", "", &[(0, 100), (1000, 100)]), ("minor", "", &[(0, 3000), (1000, 3000)])]);
+        let g = Graph::new(&[(T, &f)]);
+        let mut r = Router::new(&g, Profile::default());
+        assert_eq!(r.route(&[at(500, 100), at(500, 3000)]), Err(NoWay::Apart(0)));
+        assert_eq!(r.route(&[at(500, 100), at(4000, 2000)]), Err(NoWay::Far(1)));
+        assert_eq!(r.route(&[at(500, 100)]), Err(NoWay::Few));
+        assert_eq!(Router::new(&Graph::default(), Profile::default()).route(&[at(0, 0), at(1, 1)]), Err(NoWay::Far(0)));
+    }
+
+    #[test]
+    fn hills_can_be_avoided() {
+        let f = grid();
+        let mut g = Graph::new(&[(T, &f)]);
+        // A steep ridge on the straight way, open only at the bottom of the map.
+        g.set_heights(|p| {
+            Some(if (p.lon - at(2200, 0).lon).abs() < 1e-3 && p.lat > at(0, 3700).lat { 110.0 } else { 0.0 })
+        });
+        let mut r = Router::new(&g, Profile::default());
+        let short = r.route(&[at(600, 2600), at(3400, 2600)]).unwrap();
+        r.profile.hills = crate::profile::Hills::Flat;
+        let flat = r.route(&[at(600, 2600), at(3400, 2600)]).unwrap();
+        assert!(flat.meters() > short.meters() + 500.0, "{} {}", flat.meters(), short.meters());
+    }
+}
