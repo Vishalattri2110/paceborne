@@ -436,7 +436,7 @@ impl Recorder {
         let from = self.recent_steps.iter().find(|s| self.now - s.0 <= span)?.0;
         let sum: u32 = self.recent_steps.iter().filter(|s| s.0 > from).map(|s| s.1).sum();
         let ms = self.now - from;
-        (ms >= 3000 && sum > 0).then(|| sum as f32 * 60_000.0 / ms as f32)
+        (ms >= 3000 && sum > 0).then_some(sum as f32 * 60_000.0 / ms as f32)
     }
 
     fn sensor_now(&self) -> Option<f64> {
@@ -583,7 +583,7 @@ impl Recorder {
             moving_s: self.moving_s,
             meters: self.dist,
             speed: self.smooth.filter(|_| running),
-            avg_speed: (self.moving_s >= 5.0 && self.dist > 5.0).then(|| self.dist / self.moving_s),
+            avg_speed: (self.moving_s >= 5.0 && self.dist > 5.0).then_some(self.dist / self.moving_s),
             lap_meters: self.dist - self.lap_from.1,
             lap_s: self.moving_s - self.lap_from.2,
             lap: self.laps.len() + 1,
@@ -607,7 +607,7 @@ impl Recorder {
         let mut s = crate::track::summarize(&self.points);
         s.meters = self.dist;
         s.moving_s = self.moving_s;
-        s.avg_speed = (s.moving_s > 0.0 && s.meters > 1.0).then(|| s.meters / s.moving_s);
+        s.avg_speed = (s.moving_s > 0.0 && s.meters > 1.0).then_some(s.meters / s.moving_s);
         (s.ascent, s.descent) = match self.climb.anchor {
             Some(_) => (Some(self.climb.up), Some(self.climb.down)),
             None => (None, None),

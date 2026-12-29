@@ -8,6 +8,7 @@ pub mod ogg;
 pub mod pack;
 pub mod player;
 mod synth;
+mod wav;
 
 pub use pack::{Pack, Voices};
 pub use player::Player;

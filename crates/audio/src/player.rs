@@ -58,6 +58,8 @@ pub struct Player {
 const GAP: f32 = 0.22;
 /// Clips of the coach follow each other almost at once.
 const CUE_GAP: f32 = 0.05;
+/// Words that are said in a second.
+const WORDS: f32 = 2.6;
 /// How fast volumes move, for each frame.
 const EASE: f32 = 1.0 / (0.25 * RATE);
 
@@ -113,6 +115,11 @@ impl Player {
     /// Stands still, for a phone call or pulled headphones.
     pub fn hold(&mut self, held: bool) {
         self.held = held;
+    }
+
+    /// Ends the talk after the line that is heard now.
+    pub fn cut(&mut self) {
+        self.batches.iter_mut().filter(|b| b.number.is_some()).for_each(|b| b.sounds.clear());
     }
 
     /// Forgets everything. What was waiting counts as played.
@@ -173,11 +180,15 @@ impl Player {
                 continue;
             };
             match sound {
-                Sound::Voice { clip, .. } => {
+                Sound::Voice { clip, text, .. } => {
                     let gap = if is_story { GAP } else { CUE_GAP };
                     if let Some(mut sound) = self.voices.load(&clip) {
                         sound.resize(sound.len() + frames(gap), 0.0);
                         self.voice = Some(Voice::Clip { sound, at: 0 });
+                    } else if is_story {
+                        // Without a voice the line stays on the screen for as long as it takes to say.
+                        let words = text.split_whitespace().count() as f32;
+                        self.voice = Some(Voice::Wait(frames(0.6 + words / WORDS)));
                     }
                 }
                 Sound::Pause(seconds) => self.voice = Some(Voice::Wait(frames(seconds.clamp(0.0, 30.0)))),
@@ -276,12 +287,12 @@ mod tests {
         let mut p = Player::new(Voices::default());
         assert!(!p.is_active() && !p.fill(&mut [0; 64]));
         let line = Sound::Voice { clip: "x".into(), who: "iona".into(), style: String::new(), text: "Hi".into() };
-        // A clip that is missing is left out, and the scene still ends.
+        // A clip that is missing is quiet for a moment, and the scene still ends.
         p.story(4, vec![Sound::Sfx("radio-on".into()), line, Sound::Pause(1.0), Sound::Music("calm".into())]);
         assert!(p.is_active());
         play(&mut p, 0.2);
         assert_eq!((p.now(), p.take_done()), (Some((4, 0)), vec![]));
-        let sound = play(&mut p, 3.5);
+        let sound = play(&mut p, 4.7);
         assert_eq!(p.take_done(), [4]);
         assert!(sound.iter().any(|x| x.abs() > 1500));
         play(&mut p, 1.0);

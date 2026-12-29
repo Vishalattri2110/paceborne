@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Turns the bytes of Bluetooth sensors into values. The services and their formats are published
+//! by the Bluetooth SIG (Assigned Numbers and the GATT Specification Supplement).
+//!
+//! A kind of sensor is one `Driver` in one file with recorded test data. The host connects, passes
+//! every value it is sent to `Sensor::value` and gets back what it means.
+
+mod bike;
+mod heart;
+mod machine;
+mod run;
+
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Reading {
+    /// Beats per minute.
+    Heart(u8),
+    /// Milliseconds between two beats.
+    Beat(f32),
+    /// The sensor says that it does not touch the skin.
+    NoContact,
+    /// Metres per second.
+    Speed(f32),
+    /// Steps or turns per minute.
+    Cadence(f32),
+    Watts(i16),
+    /// Metres since the machine was started.
+    Distance(f64),
+    /// Per cent.
+    Incline(f32),
+    Battery(u8),
+}
+
+/// One kind of sensor.
+pub trait Driver: Send {
+    /// Short numbers of the characteristics that this driver reads.
+    fn characteristics(&self) -> &'static [u16];
+    fn value(&mut self, characteristic: u16, bytes: &[u8]) -> Vec<Reading>;
+}
+
+pub fn drivers() -> Vec<Box<dyn Driver>> {
+    vec![
+        Box::new(heart::Heart),
+        Box::new(run::Run),
+        Box::<bike::Bike>::default(),
+        Box::new(machine::Machine),
+        Box::new(Battery),
+    ]
+}
+
+struct Battery;
+
+impl Driver for Battery {
+    fn characteristics(&self) -> &'static [u16] {
+        &[0x2A19]
+    }
+
+    fn value(&mut self, _: u16, bytes: &[u8]) -> Vec<Reading> {
+        bytes.first().filter(|b| **b <= 100).map(|b| Reading::Battery(*b)).into_iter().collect()
+    }
+}
+
+/// The services of sensors that can be used in a recording.
+pub const SERVICES: [(u16, &str); 5] = [
+    (0x180D, "Heart rate"),
+    (0x1814, "Running speed and cadence"),
+    (0x1816, "Cycling speed and cadence"),
+    (0x1818, "Cycling power"),
+    (0x1826, "Fitness machine"),
+];
+
+pub fn service_name(service: u16) -> Option<&'static str> {
+    SERVICES.iter().find(|s| s.0 == service).map(|s| s.1)
+}
+
+/// A connected device, which can have several services at once.
+pub struct Sensor {
+    drivers: Vec<Box<dyn Driver>>,
+}
+
+impl Default for Sensor {
+    fn default() -> Self {
+        Sensor { drivers: drivers() }
+    }
+}
+
+impl Sensor {
+    pub fn value(&mut self, characteristic: u16, bytes: &[u8]) -> Vec<Reading> {
+        self.drivers
+            .iter_mut()
+            .find(|d| d.characteristics().contains(&characteristic))
+            .map_or_else(Vec::new, |d| d.value(characteristic, bytes))
+    }
+}
+
+/// All devices of a run by their addresses.
+#[derive(Default)]
+pub struct Sensors(BTreeMap<String, Sensor>);
+
+impl Sensors {
+    pub fn value(&mut self, address: &str, characteristic: u16, bytes: &[u8]) -> Vec<Reading> {
+        if !self.0.contains_key(address) {
+            self.0.insert(address.into(), Sensor::default());
+        }
+        self.0.get_mut(address).map_or_else(Vec::new, |s| s.value(characteristic, bytes))
+    }
+}
+
+/// Reads numbers from the front of a value. Everything is little-endian.
+struct Bytes<'a>(&'a [u8]);
+
+impl Bytes<'_> {
+    fn u8(&mut self) -> Option<u8> {
+        let (first, rest) = self.0.split_first()?;
+        self.0 = rest;
+        Some(*first)
+    }
+
+    fn u16(&mut self) -> Option<u16> {
+        Some(u16::from_le_bytes([self.u8()?, self.u8()?]))
+    }
+
+    fn i16(&mut self) -> Option<i16> {
+        self.u16().map(|v| v as i16)
+    }
+
+    fn u24(&mut self) -> Option<u32> {
+        Some(u32::from_le_bytes([self.u8()?, self.u8()?, self.u8()?, 0]))
+    }
+
+    fn u32(&mut self) -> Option<u32> {
+        Some(u32::from(self.u16()?) | u32::from(self.u16()?) << 16)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn short_and_unknown_values_are_no_harm() {
+        let mut sensors = Sensors::default();
+        for characteristic in [0x2A37, 0x2A53, 0x2A5B, 0x2A63, 0x2ACD, 0x2AD2, 0x2AD1, 0x2A19, 0x1234] {
+            for length in 0..24 {
+                for fill in [0x00, 0xff, 0x5a] {
+                    sensors.value("x", characteristic, &vec![fill; length]);
+                }
+            }
+        }
+        assert_eq!(sensors.value("x", 0x2A19, &[87]), [Reading::Battery(87)]);
+    }
+}

@@ -1,0 +1,422 @@
+// SPDX-License-Identifier: Apache-2.0
+//! What the screens share.
+
+use crate::{options::Options, system};
+use chrono::{DateTime, Datelike as _, Days, FixedOffset, Local, NaiveDate, TimeZone as _, Utc};
+use dioxus::prelude::*;
+use paceborne_core::{Activity, Sport};
+use paceborne_health::Day;
+use paceborne_store::{Profile, Store, StoryProgress};
+use paceborne_tracker::{link::Link, Status};
+use std::{cell::RefCell, collections::BTreeMap, path::PathBuf, rc::Rc};
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Screen {
+    Today,
+    Train,
+    Story,
+    Health,
+    /// Choose what to record. A mission can be chosen already.
+    Start(Option<String>),
+    Live,
+    Activity(String),
+    Mission(String),
+    Base,
+    Codex,
+    Settings,
+    About,
+    Sensors,
+    KeepAlive,
+    Connect,
+    HealthPrivacy,
+    Kind(paceborne_health::Kind),
+    Sleep,
+}
+
+impl Screen {
+    pub const TABS: [Screen; 4] = [Screen::Today, Screen::Train, Screen::Story, Screen::Health];
+
+    pub fn name(&self) -> &'static str {
+        match self {
+            Screen::Today => "Today",
+            Screen::Train => "Train",
+            Screen::Story => "Story",
+            Screen::Health => "Health",
+            Screen::Start(_) => "Start",
+            Screen::Live => "Recording",
+            Screen::Activity(_) => "Activity",
+            Screen::Mission(_) => "Mission",
+            Screen::Base => "Harrow Light",
+            Screen::Codex => "Codex",
+            Screen::Settings => "Settings",
+            Screen::About => "About",
+            Screen::Sensors => "Sensors",
+            Screen::KeepAlive => "Keep recording",
+            Screen::Connect => "Trackers and watches",
+            Screen::HealthPrivacy => "Your health data",
+            Screen::Kind(kind) => kind.name(),
+            Screen::Sleep => "Sleep",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Screen> {
+        Some(match name {
+            "today" => Screen::Today,
+            "train" => Screen::Train,
+            "story" => Screen::Story,
+            "health" => Screen::Health,
+            "start" => Screen::Start(None),
+            "live" => Screen::Live,
+            "base" => Screen::Base,
+            "codex" => Screen::Codex,
+            "settings" => Screen::Settings,
+            "about" => Screen::About,
+            "sensors" => Screen::Sensors,
+            "keep-alive" => Screen::KeepAlive,
+            "connect" => Screen::Connect,
+            "health-privacy" => Screen::HealthPrivacy,
+            "sleep" => Screen::Sleep,
+            _ => {
+                if let Some(id) = name.strip_prefix("mission:") {
+                    return Some(Screen::Mission(id.into()));
+                }
+                if let Some(id) = name.strip_prefix("activity:") {
+                    return Some(Screen::Activity(id.into()));
+                }
+                return name.strip_prefix("kind:").and_then(paceborne_health::Kind::from_key).map(Screen::Kind);
+            }
+        })
+    }
+}
+
+/// A short message at the bottom.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Toast {
+    pub text: String,
+    pub bad: bool,
+    /// Brings a deleted activity back.
+    pub undo: Option<String>,
+    pub number: u32,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub struct App {
+    pub profile: Signal<Profile>,
+    pub activities: Signal<Vec<Activity>>,
+    pub story: Signal<StoryProgress>,
+    /// The open screens; the first is a tab.
+    pub path: Signal<Vec<Screen>>,
+    /// The run of the moment, or nothing.
+    pub live: Signal<Option<Status>>,
+    pub link: Signal<Option<Link>>,
+    pub toast: Signal<Option<Toast>>,
+    pub insets: Signal<system::Insets>,
+    pub phone: Signal<system::Phone>,
+    /// The app is in front.
+    pub awake: Signal<bool>,
+    pub sample: Signal<bool>,
+    pub days: Signal<BTreeMap<NaiveDate, Day>>,
+    pub origins: Signal<Vec<(String, i64)>>,
+    /// Answers of the system to the last request for permissions.
+    pub asked: Signal<system::Asked>,
+    pub found: Signal<Vec<system::Found>>,
+    /// Health Connect is being read.
+    pub reading: Signal<bool>,
+    store: Signal<Rc<RefCell<Store>>>,
+    dir: Signal<PathBuf>,
+}
+
+pub fn today() -> NaiveDate {
+    Local::now().date_naive()
+}
+
+pub fn year() -> i32 {
+    today().year()
+}
+
+/// Midnight where the device is.
+pub fn midnight(date: NaiveDate) -> i64 {
+    let naive = date.and_hms_opt(0, 0, 0).unwrap_or_default();
+    // Where the clock jumps at midnight the day begins an hour later.
+    let local = Local
+        .from_local_datetime(&naive)
+        .earliest()
+        .or_else(|| Local.from_local_datetime(&(naive + chrono::Duration::hours(1))).earliest());
+    local.map_or_else(|| naive.and_utc().timestamp_millis(), |t| t.timestamp_millis())
+}
+
+/// The clock where an activity was recorded.
+pub fn local(ms: i64, offset_min: i32) -> DateTime<FixedOffset> {
+    let zone = FixedOffset::east_opt(offset_min * 60).unwrap_or_else(|| FixedOffset::east_opt(0).unwrap());
+    Utc.timestamp_millis_opt(ms).single().unwrap_or_default().with_timezone(&zone)
+}
+
+pub fn date_of(a: &Activity) -> NaiveDate {
+    local(a.start_ms, a.offset_min).date_naive()
+}
+
+/// `Today`, `Yesterday`, `Tuesday`, `12 March`, `12 March 2024`.
+pub fn day_name(date: NaiveDate) -> String {
+    let now = today();
+    match (now - date).num_days() {
+        0 => "Today".into(),
+        1 => "Yesterday".into(),
+        2..=6 => date.format("%A").to_string(),
+        _ if date.year() == now.year() => date.format("%-d %B").to_string(),
+        _ => date.format("%-d %B %Y").to_string(),
+    }
+}
+
+/// Monday of the week.
+pub fn week_of(date: NaiveDate) -> NaiveDate {
+    date - Days::new(u64::from(date.weekday().num_days_from_monday()))
+}
+
+/// `just now`, `12 min ago`, `3 h ago`, `yesterday`.
+pub fn ago(ms: i64) -> String {
+    let minutes = (paceborne_tracker::link::now_ms() - ms) / 60_000;
+    match minutes {
+        ..=1 => "just now".into(),
+        2..=59 => format!("{minutes} min ago"),
+        60..=1439 => format!("{} h ago", minutes / 60),
+        1440..=2879 => "yesterday".into(),
+        _ => format!("{} days ago", minutes / 1440),
+    }
+}
+
+impl App {
+    /// Opens the database. A damaged or newer one is reported and left untouched.
+    pub fn create(options: &Options) -> Result<App, String> {
+        let dir = options.data_dir.clone().unwrap_or_else(system::data_dir);
+        let store = if options.sample {
+            let store = Store::in_memory().map_err(|e| e.to_string())?;
+            crate::sim::fill(&store).map_err(|e| e.to_string())?;
+            store
+        } else {
+            Store::open(&dir).map_err(|e| e.to_string())?
+        };
+        let mut profile = store.profile().map_err(|e| e.to_string())?;
+        if let Some(theme) = options.theme {
+            profile.theme = theme;
+        }
+        let first = options.screen.as_deref().and_then(Screen::from_name);
+        let mut path = vec![Screen::Today];
+        match first {
+            Some(tab) if Screen::TABS.contains(&tab) => path[0] = tab,
+            Some(other) => path.push(other),
+            None => {}
+        }
+        let app = App {
+            activities: Signal::new(store.activities().map_err(|e| e.to_string())?),
+            story: Signal::new(store.story().map_err(|e| e.to_string())?),
+            profile: Signal::new(profile),
+            path: Signal::new(path),
+            live: Signal::new(None),
+            link: Signal::new(None),
+            toast: Signal::new(None),
+            insets: Signal::new(system::Insets::default()),
+            phone: Signal::new(system::phone()),
+            awake: Signal::new(true),
+            sample: Signal::new(options.sample),
+            days: Signal::new(BTreeMap::new()),
+            origins: Signal::new(store.origins().unwrap_or_default()),
+            asked: Signal::new(system::Asked::default()),
+            found: Signal::new(Vec::new()),
+            reading: Signal::new(false),
+            store: Signal::new(Rc::new(RefCell::new(store))),
+            dir: Signal::new(dir),
+        };
+        Ok(app)
+    }
+
+    pub fn dir(self) -> PathBuf {
+        self.dir.peek().clone()
+    }
+
+    pub fn store(self) -> Rc<RefCell<Store>> {
+        self.store.peek().clone()
+    }
+
+    pub fn screen(self) -> Screen {
+        self.path.read().last().cloned().unwrap_or(Screen::Today)
+    }
+
+    pub fn tab(self) -> Screen {
+        self.path.read().first().cloned().unwrap_or(Screen::Today)
+    }
+
+    /// Opens a screen over the present one, or a tab from its start.
+    pub fn open(mut self, screen: Screen) {
+        if Screen::TABS.contains(&screen) {
+            self.path.set(vec![screen]);
+        } else if self.path.peek().last() != Some(&screen) {
+            self.path.write().push(screen);
+        }
+        scroll_up();
+    }
+
+    /// Puts another screen in the place of the present one.
+    pub fn replace(mut self, screen: Screen) {
+        let mut path = self.path.peek().clone();
+        path.pop();
+        if path.is_empty() {
+            path.push(Screen::Today);
+        }
+        path.push(screen);
+        self.path.set(path);
+        scroll_up();
+    }
+
+    /// False when there is nothing to go back to.
+    pub fn back(mut self) -> bool {
+        if self.path.peek().len() > 1 {
+            self.path.write().pop();
+            return true;
+        }
+        if self.path.peek()[0] != Screen::Today {
+            self.path.set(vec![Screen::Today]);
+            return true;
+        }
+        false
+    }
+
+    pub fn say(mut self, text: impl Into<String>) {
+        self.toast(text.into(), false, None);
+    }
+
+    pub fn warn(mut self, text: impl Into<String>) {
+        self.toast(text.into(), true, None);
+    }
+
+    pub fn toast(&mut self, text: String, bad: bool, undo: Option<String>) {
+        let number = self.toast.peek().as_ref().map_or(0, |t| t.number) + 1;
+        self.toast.set(Some(Toast { text, bad, undo, number }));
+    }
+
+    /// Changes the profile and keeps it.
+    pub fn set(mut self, change: impl FnOnce(&mut Profile)) {
+        change(&mut self.profile.write());
+        let saved = self.store().borrow().put("profile", &*self.profile.peek());
+        if saved.is_err() {
+            self.warn("The change could not be saved. Is the storage full?");
+        }
+    }
+
+    pub fn set_story(mut self, change: impl FnOnce(&mut StoryProgress)) {
+        change(&mut self.story.write());
+        if self.store().borrow().put("story", &*self.story.peek()).is_err() {
+            self.warn("The change could not be saved. Is the storage full?");
+        }
+    }
+
+    /// Reads again what another process may have written.
+    pub fn reload(mut self) {
+        let store = self.store();
+        let store = store.borrow();
+        if let (Ok(activities), Ok(story), Ok(profile)) = (store.activities(), store.story(), store.profile()) {
+            if *self.activities.peek() != activities {
+                self.activities.set(activities);
+            }
+            if *self.story.peek() != story {
+                self.story.set(story);
+            }
+            if *self.profile.peek() != profile {
+                self.profile.set(profile);
+            }
+        }
+        self.origins.set(store.origins().unwrap_or_default());
+        self.days.write().clear();
+    }
+
+    pub fn activity(self, id: &str) -> Option<Activity> {
+        self.activities.read().iter().find(|a| a.id == id).cloned()
+    }
+
+    pub fn save_activity(mut self, activity: Activity) {
+        if self.store().borrow().save(&activity, None).is_err() {
+            return self.warn("The change could not be saved. Is the storage full?");
+        }
+        if let Some(old) = self.activities.write().iter_mut().find(|a| a.id == activity.id) {
+            *old = activity;
+        }
+    }
+
+    pub fn delete_activity(mut self, id: &str) {
+        if self.store().borrow().delete(id).is_ok() {
+            self.activities.write().retain(|a| a.id != id);
+            self.toast("Activity deleted".into(), false, Some(id.into()));
+        }
+    }
+
+    pub fn undo_delete(mut self, id: &str) {
+        let _ = self.store().borrow().restore(id);
+        self.toast.set(None);
+        self.reload();
+    }
+
+    /// What is known about a day, read once.
+    pub fn day(self, date: NaiveDate) -> Day {
+        if let Some(day) = self.days.read().get(&date) {
+            return day.clone();
+        }
+        let (from, to) = (midnight(date), midnight(date + Days::new(1)));
+        let store = self.store();
+        let store = store.borrow();
+        let readings = store.readings(from, to).unwrap_or_default();
+        let sleeps = store.sleeps(from, to).unwrap_or_default();
+        let day = Day::new(&readings, &sleeps, from, to, &self.profile.read().origins);
+        let mut days = self.days;
+        // Written outside of the drawing of the screen, which must not change what it reads.
+        let copy = day.clone();
+        spawn(async move {
+            days.write().insert(date, copy);
+        });
+        day
+    }
+
+    pub fn has_health(self) -> bool {
+        !self.origins.read().is_empty()
+    }
+
+    /// The sports to offer first.
+    pub fn sports(self) -> Vec<Sport> {
+        let mut out = vec![self.profile.read().last_sport];
+        for s in paceborne_store::favourites(&self.activities.read()).into_iter().chain([
+            Sport::Run,
+            Sport::Walk,
+            Sport::Ride,
+            Sport::Hike,
+            Sport::Treadmill,
+        ]) {
+            if !out.contains(&s) {
+                out.push(s);
+            }
+        }
+        out.truncate(6);
+        out
+    }
+}
+
+pub fn scroll_up() {
+    document::eval("document.querySelector('.page')?.scrollTo(0, 0);");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn weeks_begin_on_monday() {
+        let date = |s: &str| s.parse::<NaiveDate>().unwrap();
+        assert_eq!(week_of(date("2026-12-27")), date("2026-12-21"));
+        assert_eq!(week_of(date("2026-12-21")), date("2026-12-21"));
+    }
+
+    #[test]
+    fn screens_have_names_for_the_command_line() {
+        for name in ["today", "settings", "mission:s01m01", "kind:steps", "connect"] {
+            assert!(Screen::from_name(name).is_some(), "{name}");
+        }
+        assert!(Screen::from_name("nowhere").is_none());
+    }
+}

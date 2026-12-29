@@ -1,0 +1,307 @@
+// SPDX-License-Identifier: Apache-2.0
+use crate::{
+    model::{App, Screen},
+    ui::{
+        icons::{Glyph, Icon},
+        parts::{Head, Row, Stat, TabHead},
+    },
+};
+use dioxus::prelude::*;
+use paceborne_store::StoryProgress;
+use paceborne_story::{
+    base::{item_name, Cannot, BUILDINGS},
+    format::{Beat, Kind, Mission},
+    library::library,
+};
+
+/// The mission to go on with: one that was left, or the first of the story that was not heard.
+/// Also the scene at which it goes on.
+pub fn next_mission(story: &StoryProgress) -> Option<(&'static Mission, usize)> {
+    let all = library();
+    let left = story
+        .missions
+        .iter()
+        .filter(|(_, d)| d.next_scene > 0)
+        .max_by_key(|(_, d)| d.last_ms)
+        .and_then(|(id, d)| Some((all.mission(id)?, d.next_scene)));
+    left.or_else(|| all.missions.iter().find(|m| m.kind == Kind::Story && !story.is_done(&m.id)).map(|m| (m, 0)))
+}
+
+fn is_open(mission: &Mission, story: &StoryProgress) -> bool {
+    mission.needs.as_ref().is_none_or(|n| story.is_done(n))
+}
+
+/// The headland with its light, drawn for the head of the story.
+#[component]
+pub fn Coast() -> Element {
+    rsx! {
+        svg { class: "view", view_box: "0 0 400 280", preserve_aspect_ratio: "xMaxYMax slice", "aria-hidden": "true",
+            path { d: "M318 92 40 20v64z", fill: "#ffd694", opacity: ".2" }
+            path { d: "M318 92 400 62v44z", fill: "#ffd694", opacity: ".22" }
+            path { d: "M0 236c60-8 120 4 190-2s140-10 210 2v44H0z", fill: "#16222f", opacity: ".85" }
+            path { d: "M226 238c22-6 34-28 58-36s50-6 70-2 34 8 46 6v74H214z", fill: "#0d1620" }
+            path { d: "M311 104h14l5 98h-24z", fill: "#e9e4da" }
+            path { d: "M309.500 132h17l1.200 22h-19.400zM307.500 176h21l1.200 22h-23.400z", fill: "#a5452f" }
+            path { d: "M310 104h16v-3h-16zM312 86h12v15h-12z", fill: "#0d1620" }
+            path { d: "M313.500 88h9v11h-9z", fill: "#ffc35c" }
+            path { d: "M311 86l7-7 7 7z", fill: "#0d1620" }
+            path { d: "M340 206v-14l9-6 9 6v14zM356 206v-10h16v10z", fill: "#23303d" }
+            path { d: "M345 198h3v4h-3zM361 200h3v3h-3zM366 200h3v3h-3z", fill: "#ffc35c" }
+            path { d: "M0 252c40 3 80-3 130 0s90 5 140 0 90-3 130 1", stroke: "#5f7488", stroke_width: "1.2", fill: "none", opacity: ".5" }
+            path { d: "M20 264c50 3 70-3 120 0s70 4 120 0", stroke: "#5f7488", stroke_width: "1.2", fill: "none", opacity: ".4" }
+        }
+    }
+}
+
+#[component]
+pub fn Story() -> Element {
+    let app = use_context::<App>();
+    let story = app.story.read();
+    let all = library();
+    let done = all.season(1).filter(|m| story.is_done(&m.id)).count();
+    let count = all.season(1).count();
+    let next = next_mission(&story);
+    let mut every = use_signal(|| false);
+    let here = next.and_then(|(n, _)| all.season(1).position(|m| m.id == n.id)).unwrap_or(0);
+    let listed: Vec<&'static Mission> = all
+        .season(1)
+        .enumerate()
+        .filter(|(i, _)| *every.read() || (*i + 1 >= here && *i < here + 4))
+        .map(|(_, m)| m)
+        .collect();
+    let extra: Vec<(&str, Vec<&'static Mission>)> = [
+        ("Side missions", Kind::Side),
+        ("With intervals", Kind::Interval),
+        ("Race day", Kind::Race),
+        ("Eight weeks to half an hour", Kind::Beginner),
+    ]
+    .into_iter()
+    .map(|(name, kind)| (name, all.missions.iter().filter(|m| m.kind == kind).collect::<Vec<_>>()))
+    .filter(|(_, list)| !list.is_empty())
+    .collect();
+    rsx! {
+        TabHead { title: "Story" }
+        div { class: "columns",
+            div {
+                if let Some((mission, scene)) = next {
+                    section { class: "scene",
+                        Coast {}
+                        p { class: "over", if scene > 0 { "Go on at part {scene + 1}" } else { "Season 1, mission {mission.number}" } }
+                        h2 { "{mission.title}" }
+                        p { "{mission.summary}" }
+                        div { class: "actions",
+                            button { class: "button lamp", onclick: { let id = mission.id.clone(); move |_| app.open(Screen::Start(Some(id.clone()))) }, Glyph { icon: Icon::Go, size: 20 } "Start" }
+                        }
+                    }
+                }
+                section {
+                    div { class: "section-head", style: "margin-bottom:.5rem", h2 { "Season 1" } span { class: "muted", "{done} of {count}" } }
+                    div { class: "rows",
+                        for m in listed { MissionRow { key: "{m.id}", mission: m.clone() } }
+                    }
+                    if !*every.read() && count > 5 {
+                        button { class: "text-button", onclick: move |_| every.set(true), "Show all {count}" }
+                    }
+                }
+            }
+            div {
+                BaseCard {}
+                div { class: "rows",
+                    Row { icon: Icon::Book, title: "Codex", text: "People, places and what is known", value: format!("{}", all.codex.iter().filter(|p| story.codex.contains(&p.id)).count()), onclick: move |()| app.open(Screen::Codex) }
+                }
+                for (name, list) in extra {
+                    section { key: "{name}",
+                        div { class: "section-head", style: "margin-bottom:.5rem", h2 { "{name}" } span { class: "muted", "{list.iter().filter(|m| story.is_done(&m.id)).count()} of {list.len()}" } }
+                        Few { list: list.into_iter().cloned().collect::<Vec<_>>() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The first open ones of a list, and all of them when asked.
+#[component]
+fn Few(list: Vec<Mission>) -> Element {
+    let app = use_context::<App>();
+    let mut every = use_signal(|| false);
+    let story = app.story.read();
+    let from = list.iter().position(|m| !story.is_done(&m.id)).unwrap_or(0);
+    let shown: Vec<Mission> =
+        if *every.read() { list.clone() } else { list.iter().skip(from).take(3).cloned().collect() };
+    let more = shown.len() < list.len();
+    rsx! {
+        div { class: "rows", for m in shown { MissionRow { key: "{m.id}", mission: m } } }
+        if more { button { class: "text-button", onclick: move |_| every.set(true), "Show all {list.len()}" } }
+    }
+}
+
+#[component]
+fn MissionRow(mission: Mission) -> Element {
+    let app = use_context::<App>();
+    let story = app.story.read();
+    let (done, open) = (story.is_done(&mission.id), is_open(&mission, &story));
+    let next = !done && open;
+    let id = mission.id.clone();
+    rsx! {
+        button { class: if open { "row" } else { "row locked" }, onclick: move |_| app.open(Screen::Mission(id.clone())),
+            span { class: if done { "mission-number done" } else if next { "mission-number next" } else { "mission-number" },
+                if done { Glyph { icon: Icon::Check, size: 20 } } else if open { "{mission.number}" } else { Glyph { icon: Icon::Lock, size: 18 } }
+            }
+            span { class: "row-text", b { "{mission.title}" }
+                span { if open { "{mission.minutes} min" } else { "Opens after the one before" } }
+            }
+            Glyph { icon: Icon::Next, size: 18 }
+        }
+    }
+}
+
+#[component]
+pub fn MissionPage(id: String) -> Element {
+    let app = use_context::<App>();
+    let Some(mission) = library().mission(&id) else { return rsx! { Head { title: "Mission" } } };
+    let story = app.story.read();
+    let (done, open) = (story.is_done(&id), is_open(mission, &story));
+    let before =
+        mission.needs.as_deref().and_then(|n| library().mission(n)).map(|m| m.title.clone()).unwrap_or_default();
+    let choices = {
+        let mut n = 0;
+        mission.walk(&mut |b| n += usize::from(matches!(b, Beat::Choice { .. })));
+        n
+    };
+    let start = id.clone();
+    rsx! {
+        Head { title: mission.title.clone(), sub: if mission.season > 0 { format!("Season {}, mission {}", mission.season, mission.number) } else { String::new() } }
+        section { class: "card",
+            p { "{mission.summary}" }
+            dl { class: "stats",
+                Stat { name: "Planned", value: "{mission.minutes}", unit: "min" }
+                Stat { name: "Parts", value: "{mission.scenes.len()}" }
+                Stat { name: "Chases", value: "{mission.chases()}" }
+                if choices > 0 { Stat { name: "Choices", value: "{choices}" } }
+            }
+            if !mission.want.is_empty() {
+                p { class: "muted", "Worth looking for: {mission.want.iter().map(|w| item_name(w).to_lowercase()).collect::<Vec<_>>().join(\", \")}." }
+            }
+            if open {
+                button { class: "button lamp full", onclick: move |_| app.open(Screen::Start(Some(start.clone()))), Glyph { icon: Icon::Go, size: 20 } if done { "Run it again" } else { "Start" } }
+            } else {
+                p { class: "muted", "First finish \u{201c}{before}\u{201d}." }
+            }
+        }
+        if done { Script { mission: mission.clone() } }
+    }
+}
+
+/// The words of a mission that was heard, to read again.
+#[component]
+fn Script(mission: Mission) -> Element {
+    let mut lines: Vec<(String, String)> = Vec::new();
+    mission.walk(&mut |b| {
+        if let Beat::Say { who, text, .. } = b {
+            let name = library().person(who).map_or_else(|| who.clone(), |p| p.name.clone());
+            lines.push((name, text.clone()));
+        }
+    });
+    rsx! {
+        details { class: "card",
+            summary { b { "Read it" } }
+            p { class: "fine", "Both ways of every choice and chase are here." }
+            div { class: "prose",
+                for (i, (who, text)) in lines.iter().enumerate() { p { key: "{i}", b { "{who}: " } "{text}" } }
+            }
+        }
+    }
+}
+
+#[component]
+fn BaseCard() -> Element {
+    let app = use_context::<App>();
+    let story = app.story.read();
+    let ready = BUILDINGS.iter().filter(|b| story.base.can_build(b.id).is_ok()).count();
+    rsx! {
+        button { class: "card press", onclick: move |_| app.open(Screen::Base),
+            div { class: "section-head", style: "margin:0",
+                h2 { "Harrow Light" }
+                span { class: "muted", "{story.base.people()} people" }
+            }
+            div { class: "meter", i { style: "width:{(story.base.progress() * 100.0).max(2.0):.0}%" } }
+            p { class: "muted",
+                {if ready == 1 { "You have enough for one piece of work.".to_string() } else if ready > 1 { format!("You have enough for {ready} pieces of work.") } else { "Bring things home from your runs to build it up.".to_string() }}
+            }
+        }
+    }
+}
+
+#[component]
+pub fn BasePage() -> Element {
+    let app = use_context::<App>();
+    let story = app.story.read();
+    let base = &story.base;
+    rsx! {
+        Head { title: "Harrow Light", sub: format!("{} people live here", base.people()) }
+        section { class: "card",
+            h2 { "In the store" }
+            if base.items.is_empty() {
+                p { class: "muted", "Empty shelves. Everything you find on a mission ends up here." }
+            } else {
+                div { class: "items",
+                    for (item, n) in &base.items { span { key: "{item}", class: "item", "{n} \u{d7} {item_name(item)}" } }
+                }
+            }
+        }
+        div { class: "tiles", style: "grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))",
+            for b in &BUILDINGS {
+                section { key: "{b.id}", class: "card",
+                    div { class: "section-head", style: "margin:0",
+                        h2 { "{b.name}" }
+                        span { class: "muted", if base.level(b.id) == 0 { "Not built" } else { "Level {base.level(b.id)} of {b.levels}" } }
+                    }
+                    p { class: "muted", "{b.about}" }
+                    match base.can_build(b.id) {
+                        Err(Cannot::Finished) => rsx! { p { class: "tone-move", b { "Finished" } } },
+                        Err(Cannot::NeedsFirst(after)) => rsx! {
+                            p { class: "fine", "First build: {BUILDINGS.iter().find(|o| o.id == after).map_or(after, |o| o.name)}." }
+                        },
+                        other => rsx! {
+                            div { class: "items",
+                                for (item, n) in base.cost(b) {
+                                    span { key: "{item}", class: if base.items.get(item).copied().unwrap_or(0) >= n { "item" } else { "item short" },
+                                        "{base.items.get(item).copied().unwrap_or(0)}/{n} {item_name(item)}"
+                                    }
+                                }
+                            }
+                            button { class: "button small full", disabled: other.is_err(),
+                                onclick: move |_| {
+                                    app.set_story(|s| { let _ = s.base.build(b.id); });
+                                    app.say(format!("{}: work done", b.name));
+                                },
+                                if base.level(b.id) == 0 { "Build" } else { "Improve" }
+                            }
+                        },
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn CodexPage() -> Element {
+    let app = use_context::<App>();
+    let story = app.story.read();
+    let all = &library().codex;
+    let known: Vec<_> = all.iter().filter(|p| story.codex.contains(&p.id)).collect();
+    rsx! {
+        Head { title: "Codex", sub: format!("{} of {} pages", known.len(), all.len()) }
+        if known.is_empty() {
+            p { class: "muted", "Pages open while you run the missions." }
+        }
+        for page in known {
+            details { key: "{page.id}", class: "card",
+                summary { b { "{page.title}" } }
+                div { class: "prose", for (i, part) in page.text.split("\n\n").enumerate() { p { key: "{i}", "{part}" } } }
+            }
+        }
+    }
+}

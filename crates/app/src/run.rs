@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Starting a recording and following it.
+
+use crate::{
+    model::{App, Screen},
+    system,
+};
+use dioxus::prelude::*;
+use paceborne_core::{recorder::Settings, workout::Workout, Command, Phase, Sport};
+use paceborne_session::{MissionPlan, Plan};
+use paceborne_story::director::Plan as Length;
+use paceborne_tracker::{
+    link::{now_ms, Ask, Link},
+    Host, Launch, Status,
+};
+use std::time::Duration;
+
+/// What was chosen on the start screen.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Choice {
+    pub sport: Sport,
+    pub mission: Option<String>,
+    pub from_scene: usize,
+    pub length: Option<Length>,
+    pub workout: Option<Workout>,
+}
+
+pub fn plan(app: App, choice: &Choice) -> Plan {
+    let profile = app.profile.peek();
+    let mission = choice.mission.as_deref().and_then(|id| {
+        let mission = paceborne_story::library::library().mission(id)?.clone();
+        let length = choice.length.unwrap_or(Length::Seconds(f64::from(mission.minutes) * 60.0));
+        Some(MissionPlan {
+            length,
+            chase: profile.chase,
+            flags: app.story.peek().flags.clone(),
+            from_scene: choice.from_scene,
+            seed: now_ms() as u64,
+            mission,
+        })
+    });
+    Plan {
+        id: String::new(),
+        settings: Settings {
+            sport: choice.sport,
+            auto_pause: profile.auto_pause,
+            auto_lap: profile.auto_lap.then(|| profile.units.long()),
+            height_cm: profile.height_cm.unwrap_or(170.0),
+            stride: profile.stride_for(choice.sport),
+        },
+        units: profile.units,
+        cues: profile.cues.clone(),
+        body: profile.body(crate::model::year()),
+        offset_min: system::offset_min(),
+        goal: if mission.is_none() { choice.length } else { None },
+        mission,
+        workout: choice.workout.clone(),
+        gear: None,
+    }
+}
+
+/// The permissions that this recording still needs, with the reason for each.
+pub fn missing(app: App, sport: Sport) -> Vec<(&'static str, &'static str, &'static str)> {
+    let mut out = Vec::new();
+    if !system::IS_ANDROID {
+        return out;
+    }
+    let phone = app.phone.peek();
+    if sport.is_outdoor() && phone.gps && !system::has(system::LOCATION) {
+        out.push((
+            system::LOCATION,
+            "Position",
+            "To measure distance and pace and to draw your route. It is used only while you record and never leaves the phone.",
+        ));
+    }
+    if sport.has_steps() && phone.steps && phone.android >= 29 && !system::has(system::STEPS) {
+        out.push((
+            system::STEPS,
+            "Physical activity",
+            "To count steps. They carry the distance through tunnels, under trees and on a treadmill.",
+        ));
+    }
+    if phone.android >= 33 && !system::has(system::NOTIFY) {
+        out.push((
+            system::NOTIFY,
+            "Notifications",
+            "To show time and distance on the lock screen, with a pause button.",
+        ));
+    }
+    out
+}
+
+pub fn begin(mut app: App, choice: &Choice) {
+    let plan = plan(app, choice);
+    let sport = choice.sport;
+    app.set(|p| p.last_sport = sport);
+    let sample = *app.sample.peek();
+    let link = if system::IS_ANDROID && !sample {
+        let profile = app.profile.peek();
+        let launch = Launch { plan, devices: profile.sensors.clone(), other_sound: profile.other_sound };
+        if launch.write(&app.dir()).is_err() {
+            return app.warn("The recording could not start. Is the storage full?");
+        }
+        system::act("begin");
+        there(app)
+    } else {
+        let dir = if sample {
+            std::env::temp_dir().join(format!("paceborne-sample-{}", std::process::id()))
+        } else {
+            app.dir()
+        };
+        match crate::sim::start(&dir, plan, sample) {
+            Ok(host) => Link::Here(host),
+            Err(_) => return app.warn("The recording could not start. Is the storage full?"),
+        }
+    };
+    app.live.set(None);
+    app.link.set(Some(link));
+    app.open(Screen::Live);
+}
+
+fn there(app: App) -> Link {
+    Link::There(app.dir().join("run.sock"))
+}
+
+pub fn tell(mut app: App, ask: Ask) {
+    let link = app.link.peek().clone();
+    if let Some(status) = link.and_then(|l| l.ask(&ask)) {
+        app.live.set(Some(status));
+    }
+}
+
+/// Goes on with a run after the system ended its process, or after the phone was switched off.
+pub fn resume(mut app: App) {
+    if system::IS_ANDROID {
+        system::act("resume");
+        app.link.set(Some(there(app)));
+    } else if let Ok(Some(host)) = Host::resume(&app.dir()) {
+        app.link.set(Some(Link::Here(crate::sim::run(host, false))));
+    }
+}
+
+pub fn is_waiting(app: App) -> bool {
+    !*app.sample.peek() && app.link.peek().is_none() && Host::is_waiting(&app.dir())
+}
+
+/// Looks at the run about once a second while somebody can see it.
+pub async fn follow(mut app: App) {
+    if system::IS_ANDROID && !*app.sample.peek() && Host::is_waiting(&app.dir()) {
+        let link = there(app);
+        // Somebody who opens the app during a run wants to see the run.
+        if let Some(status) = link.ask(&Ask::Status) {
+            app.live.set(Some(status));
+            app.open(Screen::Live);
+        }
+        app.link.set(Some(link));
+    }
+    let mut silent = 0;
+    loop {
+        tokio::time::sleep(Duration::from_millis(if *app.awake.peek() { 500 } else { 2000 })).await;
+        let Some(link) = app.link.peek().clone() else {
+            silent = 0;
+            continue;
+        };
+        if !*app.awake.peek() {
+            continue;
+        }
+        // The socket answers at once, but a busy phone may take its time.
+        let status = tokio::task::spawn_blocking(move || link.ask(&Ask::Status)).await.ok().flatten();
+        match status {
+            Some(status) => {
+                silent = 0;
+                let ended = status.state.live.phase == Phase::Finished;
+                let saved = status.saved.clone().filter(|_| ended);
+                if app.live.peek().as_ref() != Some(&status) {
+                    app.live.set(Some(status));
+                }
+                if let Some(id) = saved {
+                    show_result(app, &id);
+                }
+            }
+            None => {
+                silent += 1;
+                // The service has closed after the last words of the story.
+                if silent >= 6 {
+                    app.link.set(None);
+                    app.live.set(None);
+                    app.reload();
+                    silent = 0;
+                }
+            }
+        }
+    }
+}
+
+/// From the live screen to the finished activity, once.
+fn show_result(app: App, id: &str) {
+    if app.screen() != Screen::Live {
+        if app.activity(id).is_none() {
+            app.reload();
+        }
+        return;
+    }
+    if *app.sample.peek() {
+        if let Some(Link::Here(host)) = &*app.link.peek() {
+            let recording = host.recording();
+            let _ = app.store().borrow().save(&recording.activity, Some(&recording.points));
+        }
+    }
+    app.reload();
+    app.replace(Screen::Activity(id.into()));
+}
+
+pub fn finish(app: App) {
+    tell(app, Ask::Do(Command::Finish));
+}
+
+/// True while a run is on, also when it rests.
+pub fn is_on(status: &Option<Status>) -> bool {
+    status.as_ref().is_some_and(|s| matches!(s.state.live.phase, Phase::Running | Phase::Resting | Phase::Paused))
+}

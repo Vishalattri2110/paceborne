@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "paceborne-android"
+description = "The library inside the Android package: what Kotlin calls, and what is asked of Kotlin"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "paceborne"
+crate-type = ["cdylib"]
+
+[target.'cfg(target_os = "android")'.dependencies]
+paceborne-app.workspace = true
+paceborne-core.workspace = true
+paceborne-device.workspace = true
+paceborne-health.workspace = true
+paceborne-session.workspace = true
+paceborne-store.workspace = true
+paceborne-tracker.workspace = true
+jni = "0.21"
+serde_json.workspace = true

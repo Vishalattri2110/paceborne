@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: Apache-2.0
+package io.github.ericcurtin.paceborne
+
+import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import java.io.File
+
+class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(TRACK, "Recording", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Time and distance while an activity is recorded"
+                setShowBadge(false)
+            },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(ALERT, "Recording was interrupted", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Shown when the phone stopped a recording that can go on"
+            },
+        )
+    }
+
+    companion object {
+        const val TRACK = "track"
+        const val ALERT = "alert"
+
+        /** Copies the voices out of the package once for each version. */
+        fun unpackVoices(context: Context) {
+            val dir = File(context.filesDir, "voices").apply { mkdirs() }
+            val mark = File(dir, "version")
+            if (mark.isFile && mark.readText() == BuildConfig.VERSION_NAME) return
+            for (name in context.assets.list("").orEmpty().filter { it.endsWith(".pack") }) {
+                // Packs of the app come first in the order of names, downloaded ones win over them.
+                val to = File(dir, "0-$name")
+                val part = File(dir, "$name.part")
+                context.assets.open(name).use { from -> part.outputStream().use { from.copyTo(it) } }
+                part.renameTo(to)
+            }
+            mark.writeText(BuildConfig.VERSION_NAME)
+        }
+    }
+}

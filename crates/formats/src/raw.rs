@@ -199,7 +199,7 @@ impl Build {
         better(&mut s.max_power, said.max_power.filter(|p| *p > 0.0));
         better(&mut s.kcal, said.kcal.filter(|k| *k > 0.0));
         s.steps = said.steps.or(s.steps);
-        s.avg_speed = (s.moving_s > 0.0 && s.meters > 0.0).then(|| s.meters / s.moving_s);
+        s.avg_speed = (s.moving_s > 0.0 && s.meters > 0.0).then_some(s.meters / s.moving_s);
         s
     }
 

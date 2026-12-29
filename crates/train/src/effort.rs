@@ -138,7 +138,7 @@ pub fn by_heart(athlete: &Athlete, points: &[Point]) -> Option<Effort> {
     }
     let raw = impulse(athlete, points)?;
     let hour = 60.0 * weight(athlete.reserve(athlete.threshold_heart()?.value)?, athlete.male);
-    (hour > 0.0).then(|| Effort { score: raw / hour * 100.0, method: Method::Heart, raw })
+    (hour > 0.0).then_some(Effort { score: raw / hour * 100.0, method: Method::Heart, raw })
 }
 
 pub fn by_heart_zones(athlete: &Athlete, points: &[Point]) -> Option<Effort> {
@@ -159,7 +159,7 @@ pub fn by_pace(athlete: &Athlete, sport: Sport, points: &[Point]) -> Option<Effo
 /// An hour that feels "very hard", 7 of 10, is taken as an hour at the threshold.
 pub fn by_feel(felt: u8, moving_s: f64) -> Option<Effort> {
     let raw = moving_s / 60.0 * f64::from(felt);
-    ((1..=10).contains(&felt) && moving_s > 0.0).then(|| Effort {
+    ((1..=10).contains(&felt) && moving_s > 0.0).then_some(Effort {
         score: raw / 420.0 * 100.0,
         method: Method::Felt,
         raw,

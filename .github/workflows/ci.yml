@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: Apache-2.0
+# Checks every push. When all jobs of a push to main are green, its packages become one release.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A release that is being made is finished first.
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  LINUX_PACKAGES: libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev libssl-dev libasound2-dev libdbus-1-dev
+  PACEBORNE_VERSION: 0.1.${{ github.run_number }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $LINUX_PACKAGES
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo xtask check
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+      - run: cargo deny check licenses bans sources
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: rustup toolchain install stable --profile minimal --target aarch64-linux-android && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Unpack the release key
+        if: github.event_name == 'push'
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          umask 077
+          printf %s "$KEY" | base64 -d > "$RUNNER_TEMP/paceborne.keystore"
+          echo "PACEBORNE_KEYSTORE=$RUNNER_TEMP/paceborne.keystore" >> "$GITHUB_ENV"
+      - run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}" cargo xtask package android
+        env:
+          PACEBORNE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: dist/*.apk
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+      # A draft until everything is there, so nobody ever sees half a release.
+      - run: |
+          (cd packages && sha256sum * > SHA256SUMS)
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Paceborne $TAG" --notes-file .github/release-notes.md
+          gh release upload "$TAG" packages/*
+          gh release edit "$TAG" --draft=false --prerelease

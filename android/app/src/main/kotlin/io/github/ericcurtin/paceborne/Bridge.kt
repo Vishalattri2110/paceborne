@@ -1,0 +1,252 @@
+// SPDX-License-Identifier: Apache-2.0
+package io.github.ericcurtin.paceborne
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.NotificationManager
+import android.bluetooth.BluetoothManager
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanFilter
+import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanSettings
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.location.LocationManager
+import android.net.Uri
+import android.os.Build
+import android.os.ParcelUuid
+import android.os.PowerManager
+import android.provider.OpenableColumns
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.UUID
+
+/** What the screen, which is written in Rust, asks the system for. */
+object Bridge {
+    @Volatile var activity: MainActivity? = null
+
+    @JvmStatic
+    fun call(text: String): String {
+        val activity = activity ?: return "{}"
+        val ask = JSONObject(text)
+        return try {
+            answer(activity, ask.getString("do"), ask)
+        } catch (e: Exception) {
+            JSONObject().put("error", e.message ?: e.javaClass.simpleName)
+        }.toString()
+    }
+
+    private fun answer(activity: MainActivity, what: String, ask: JSONObject): JSONObject {
+        val out = JSONObject()
+        when (what) {
+            "permissions" -> {
+                val names = ask.getJSONArray("names")
+                for (i in 0 until names.length()) out.put(names.getString(i), activity.has(names.getString(i)))
+            }
+            "request" -> {
+                val names = ask.getJSONArray("names")
+                val all = Array(names.length()) { names.getString(it) }
+                activity.runOnUiThread { activity.ask(all) }
+            }
+            "begin", "resume" -> activity.startForegroundService(TrackService.intent(activity, what))
+            "phone" -> phone(activity, out)
+            "battery" -> open(activity, batteryScreens(activity, ask.optString("which")))
+            "app-settings" -> open(activity, listOf(details(activity)))
+            "location-settings" -> open(activity, listOf(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)))
+            "bluetooth-settings" -> open(activity, listOf(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)))
+            "health-settings" -> open(activity, Health.settings(activity))
+            "health-state" -> out.put("state", Health.state(activity))
+            "health-read" -> Health.read(activity.applicationContext, true)
+            "health-daily" -> HealthJob.plan(activity, ask.getBoolean("on"))
+            "health-write" -> Health.write(activity.applicationContext, ask.getJSONObject("activity"))
+            "health-apps" -> out.put("apps", healthApps(activity))
+            "app-name" -> out.put("name", appName(activity, ask.getString("package")))
+            "open-app" -> {
+                val intent = activity.packageManager.getLaunchIntentForPackage(ask.getString("package"))
+                out.put("opened", intent != null)
+                intent?.let { activity.startActivity(it) }
+            }
+            "share" -> share(activity, ask.getString("name"), ask.getString("type"))
+            "pick" -> activity.runOnUiThread { activity.pick(arrayOf("*/*")) }
+            "scan" -> scan(activity, ask.getBoolean("on"))
+            "bars" -> bars(ask.getBoolean("dark"))
+            "awake" -> activity.runOnUiThread { activity.window.decorView.keepScreenOn = ask.getBoolean("on") }
+            "leave" -> activity.runOnUiThread { activity.moveTaskToBack(true) }
+            else -> error("unknown request $what")
+        }
+        return out
+    }
+
+    /** Light or dark icons in the status bar. */
+    fun bars(dark: Boolean) {
+        val activity = activity ?: return
+        activity.runOnUiThread {
+            val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+            bars.isAppearanceLightStatusBars = !dark
+            bars.isAppearanceLightNavigationBars = !dark
+        }
+    }
+
+    private fun phone(activity: MainActivity, out: JSONObject) {
+        val location = activity.getSystemService(LocationManager::class.java)
+        val power = activity.getSystemService(PowerManager::class.java)
+        val sensors = activity.getSystemService(android.hardware.SensorManager::class.java)
+        val bluetooth = activity.getSystemService(BluetoothManager::class.java)
+        val dark = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        out.put("maker", Build.MANUFACTURER)
+            .put("model", Build.MODEL)
+            .put("android", Build.VERSION.SDK_INT)
+            .put("version", BuildConfig.VERSION_NAME)
+            .put("gps", location.allProviders.contains(LocationManager.GPS_PROVIDER))
+            .put("location_on", Build.VERSION.SDK_INT < 28 || location.isLocationEnabled)
+            .put("steps", sensors.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_DETECTOR) != null)
+            .put("pressure", sensors.getDefaultSensor(android.hardware.Sensor.TYPE_PRESSURE) != null)
+            .put("battery_free", power.isIgnoringBatteryOptimizations(activity.packageName))
+            .put("notifications", activity.getSystemService(NotificationManager::class.java).areNotificationsEnabled())
+            .put("bluetooth", bluetooth?.adapter != null)
+            .put("bluetooth_on", bluetooth?.adapter?.isEnabled == true)
+            .put("dark", dark == Configuration.UI_MODE_NIGHT_YES)
+    }
+
+    /** The name that the system shows for an app. Null when it is not installed or not visible. */
+    private fun appName(context: Context, app: String): String? = try {
+        val packages = context.packageManager
+        packages.getApplicationLabel(packages.getApplicationInfo(app, 0)).toString()
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    /** Installed apps that ask for the right to write to Health Connect and have a screen to open. */
+    private fun healthApps(context: Context): JSONArray {
+        val packages = context.packageManager
+        val explain = listOf(
+            Intent("androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"),
+            Intent("android.intent.action.VIEW_PERMISSION_USAGE").addCategory("android.intent.category.HEALTH_PERMISSIONS"),
+        )
+        val names = explain.flatMap { packages.queryIntentActivities(it, 0) }.map { it.activityInfo.packageName }
+        val found = names.distinct().filter { it != context.packageName && mayWrite(packages, it) }
+            .mapNotNull { app -> appName(context, app)?.let { app to it } }
+            .sortedBy { it.second.lowercase() }
+        val out = JSONArray()
+        for ((app, name) in found) out.put(JSONObject().put("package", app).put("name", name))
+        return out
+    }
+
+    private fun mayWrite(packages: PackageManager, app: String): Boolean {
+        if (packages.getLaunchIntentForPackage(app) == null) return false
+        val asked = try {
+            packages.getPackageInfo(app, PackageManager.GET_PERMISSIONS).requestedPermissions
+        } catch (_: PackageManager.NameNotFoundException) {
+            null
+        }
+        return asked.orEmpty().any { it.startsWith("android.permission.health.WRITE_") }
+    }
+
+    private fun details(context: Context) =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+
+    /** The makers hide these screens in different places. The first that exists is opened. */
+    @SuppressLint("BatteryLife")
+    private fun batteryScreens(context: Context, which: String): List<Intent> {
+        fun screen(app: String, name: String) = Intent().setComponent(ComponentName(app, name))
+        return when (which) {
+            "autostart" -> listOf(
+                screen("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+                screen("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+                screen("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
+                screen("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
+                screen("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"),
+                details(context),
+            )
+            "saver" -> listOf(
+                Intent().setComponent(ComponentName("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity"))
+                    .putExtra("package_name", context.packageName).putExtra("package_label", "Paceborne"),
+                details(context),
+            )
+            else -> listOf(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")),
+                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                details(context),
+            )
+        }
+    }
+
+    private fun open(activity: MainActivity, screens: List<Intent>) {
+        activity.runOnUiThread {
+            for (intent in screens) {
+                try {
+                    activity.startActivity(intent)
+                    return@runOnUiThread
+                } catch (_: Exception) {
+                    // Not on this phone; the next one is tried.
+                }
+            }
+        }
+    }
+
+    /** The file lies in the share folder of the cache already. */
+    private fun share(activity: MainActivity, name: String, type: String) {
+        val file = File(File(activity.cacheDir, "share"), name)
+        val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.files", file)
+        val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        activity.runOnUiThread { activity.startActivity(Intent.createChooser(send, null)) }
+    }
+
+    /** Copies picked files to the cache, where Rust reads them. */
+    fun picked(context: Context, uris: List<Uri>) {
+        Thread {
+            val dir = File(context.cacheDir, "picked").apply { deleteRecursively(); mkdirs() }
+            val files = JSONArray()
+            for ((i, uri) in uris.withIndex()) {
+                try {
+                    val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "file"
+                    val to = File(dir, "$i-${name.replace('/', '_')}")
+                    context.contentResolver.openInputStream(uri)?.use { from -> to.outputStream().use { from.copyTo(it) } }
+                    files.put(to.path)
+                } catch (_: Exception) {
+                    files.put(JSONObject.NULL)
+                }
+            }
+            Native.event(JSONObject().put("picked", files).toString())
+        }.start()
+    }
+
+    private val found = object : ScanCallback() {
+        @SuppressLint("MissingPermission")
+        override fun onScanResult(callbackType: Int, result: ScanResult) {
+            val services = JSONArray()
+            result.scanRecord?.serviceUuids?.forEach { services.put((it.uuid.mostSignificantBits ushr 32).toInt()) }
+            val device = JSONObject()
+                .put("address", result.device.address)
+                .put("name", result.scanRecord?.deviceName ?: result.device.name ?: "")
+                .put("signal", result.rssi)
+                .put("services", services)
+            Native.event(JSONObject().put("device", device).toString())
+        }
+
+        override fun onScanFailed(errorCode: Int) {
+            Native.event(JSONObject().put("scan_failed", errorCode).toString())
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun scan(activity: MainActivity, on: Boolean) {
+        if (Build.VERSION.SDK_INT >= 31 && !activity.has(Manifest.permission.BLUETOOTH_SCAN)) return
+        val scanner = activity.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeScanner ?: return
+        scanner.stopScan(found)
+        if (!on) return
+        val filters = Sensors.SERVICES.map {
+            ScanFilter.Builder().setServiceUuid(ParcelUuid(Sensors.uuid(it))).build()
+        }
+        scanner.startScan(filters, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), found)
+    }
+}

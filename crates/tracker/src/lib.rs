@@ -4,5 +4,6 @@
 
 mod host;
 pub mod link;
+pub mod speak;
 
-pub use host::{Device, DeviceState, Host, Order, Status};
+pub use host::{Device, DeviceState, Host, Launch, Note, Order, Status, SPOKEN};

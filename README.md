@@ -3,7 +3,7 @@
 Health, activity and story running in one app. Free, open, and private by default: no account, no telemetry, no ads,
 nothing locked.
 
-**Early work.** There is nothing to install yet. The first package will be for Android phones.
+**Early work.** The first packages are for Android phones: see [INSTALL.md](INSTALL.md). [docs/FEATURES.md](docs/FEATURES.md) says honestly what is there and what is not.
 
 - Record a run, walk, hike or ride with the screen off.
 - Run through an original story: missions play between your own music, and chases follow your own pace.
@@ -12,6 +12,14 @@ nothing locked.
 It is written in Rust for Android, iPhone, macOS, Windows and Linux.
 
 Paceborne is not a medical device.
+
+## Read more
+
+- [Features](docs/FEATURES.md), one by one, with their state
+- [Devices](docs/DEVICES.md): trackers, watches, straps and scales
+- [What the training numbers mean](docs/TRAINING.md)
+- [Files that can be imported and exported](docs/IMPORT.md)
+- [Write your own mission](docs/MISSIONS.md)
 
 ## Licence
 

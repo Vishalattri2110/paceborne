@@ -12,10 +12,11 @@ publish = false
 
 [dependencies]
 paceborne-core.workspace = true
+paceborne-health.workspace = true
 paceborne-session.workspace = true
 paceborne-story.workspace = true
 # SQLite is in the public domain and is built in, so every system has the same version.
-rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
+rusqlite = { version = "0.44", default-features = false, features = ["bundled", "cache"] }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

@@ -59,6 +59,22 @@ pub struct Profile {
     /// The maker's battery settings were shown.
     pub battery_seen: bool,
     pub goals: Goals,
+    /// Sensors that connect by themselves when a recording starts.
+    pub sensors: Vec<Sensor>,
+    /// Where daily values come from, the most trusted first.
+    pub origins: Vec<String>,
+    /// Read Health Connect about once an hour.
+    pub health_daily: bool,
+    /// Write own recordings to Health Connect.
+    pub health_write: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Sensor {
+    pub address: String,
+    pub name: String,
+    pub services: Vec<u16>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -99,6 +115,10 @@ impl Default for Profile {
             stride: BTreeMap::new(),
             battery_seen: false,
             goals: Goals::default(),
+            sensors: Vec::new(),
+            origins: Vec::new(),
+            health_daily: false,
+            health_write: false,
         }
     }
 }

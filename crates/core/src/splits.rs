@@ -15,7 +15,7 @@ pub struct Split {
 
 impl Split {
     pub fn speed(&self) -> Option<f64> {
-        (self.seconds > 0.0).then(|| self.meters / self.seconds)
+        (self.seconds > 0.0).then_some(self.meters / self.seconds)
     }
 }
 
@@ -45,7 +45,7 @@ pub fn splits(points: &[Point], length: f64) -> Vec<Split> {
             let time = if meters > 0.0 { seconds * part / meters } else { 0.0 };
             now.meters = length;
             now.seconds += time;
-            now.heart = (beat_s > 0.0).then(|| beats / beat_s);
+            now.heart = (beat_s > 0.0).then_some(beats / beat_s);
             out.push(std::mem::take(&mut now));
             (beats, beat_s) = (0.0, 0.0);
             meters -= part;
@@ -55,7 +55,7 @@ pub fn splits(points: &[Point], length: f64) -> Vec<Split> {
         now.seconds += seconds;
     }
     if now.meters > length * 0.02 {
-        now.heart = (beat_s > 0.0).then(|| beats / beat_s);
+        now.heart = (beat_s > 0.0).then_some(beats / beat_s);
         out.push(now);
     }
     out

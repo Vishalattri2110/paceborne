@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: Apache-2.0
+//! The process of the screen.
+
+use crate::safe;
+use jni::{
+    objects::{GlobalRef, JClass, JString, JValue},
+    sys::jboolean,
+    JNIEnv, JavaVM,
+};
+use paceborne_store::Store;
+use std::{path::Path, sync::OnceLock};
+
+static BRIDGE: OnceLock<(JavaVM, GlobalRef)> = OnceLock::new();
+
+fn text(env: &mut JNIEnv, s: &JString) -> String {
+    env.get_string(s).map(Into::into).unwrap_or_default()
+}
+
+#[no_mangle]
+extern "system" fn Java_io_github_ericcurtin_paceborne_Native_attach<'a>(
+    mut env: JNIEnv<'a>,
+    _: JClass<'a>,
+    dir: JString<'a>,
+    bridge: JClass<'a>,
+) {
+    let dir = text(&mut env, &dir);
+    if let (Ok(vm), Ok(class)) = (env.get_java_vm(), env.new_global_ref(bridge)) {
+        let _ = BRIDGE.set((vm, class));
+    }
+    paceborne_app::system::attach(dir.into(), call);
+}
+
+#[no_mangle]
+extern "system" fn Java_io_github_ericcurtin_paceborne_Native_event<'a>(
+    mut env: JNIEnv<'a>,
+    _: JClass<'a>,
+    json: JString<'a>,
+) {
+    let json = text(&mut env, &json);
+    safe((), || paceborne_app::system::event(&json));
+}
+
+#[no_mangle]
+extern "system" fn Java_io_github_ericcurtin_paceborne_Native_health<'a>(
+    mut env: JNIEnv<'a>,
+    _: JClass<'a>,
+    dir: JString<'a>,
+    json: JString<'a>,
+) -> jboolean {
+    let (dir, json) = (text(&mut env, &dir), text(&mut env, &json));
+    let stored = safe(false, || {
+        let Ok(batch) = paceborne_health::connect::read(&json) else { return false };
+        Store::open(Path::new(&dir)).and_then(|mut s| s.save_batch(&batch)).is_ok()
+    });
+    jboolean::from(stored)
+}
+
+/// Asks Kotlin for something. Both sides speak JSON.
+fn call(ask: &str) -> Option<String> {
+    let (vm, class) = BRIDGE.get()?;
+    let mut env = vm.attach_current_thread().ok()?;
+    let ask = env.new_string(ask).ok()?;
+    // SAFETY: the reference was made from a class and lives as long as the process.
+    let class: &JClass = <&JClass>::from(class.as_obj());
+    let answer =
+        env.call_static_method(class, "call", "(Ljava/lang/String;)Ljava/lang/String;", &[JValue::Object(&ask)]);
+    if env.exception_check().unwrap_or(false) {
+        let _ = env.exception_clear();
+        return None;
+    }
+    let answer: JString = answer.ok()?.l().ok()?.into();
+    let answer = env.get_string(&answer).ok()?;
+    Some(answer.into())
+}

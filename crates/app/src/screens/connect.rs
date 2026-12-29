@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Health Connect: the store on the phone that trackers write to.
+
+use super::sensors::Broadcast;
+use crate::{
+    model::App,
+    system,
+    ui::{
+        icons::{Glyph, Icon},
+        parts::{Head, Row, Switch},
+    },
+};
+use dioxus::prelude::*;
+use serde_json::json;
+
+const PREFIX: &str = "android.permission.health.";
+
+const READ: [&str; 22] = [
+    "READ_STEPS",
+    "READ_DISTANCE",
+    "READ_FLOORS_CLIMBED",
+    "READ_ELEVATION_GAINED",
+    "READ_TOTAL_CALORIES_BURNED",
+    "READ_ACTIVE_CALORIES_BURNED",
+    "READ_EXERCISE",
+    "READ_EXERCISE_ROUTES",
+    "READ_VO2_MAX",
+    "READ_HEART_RATE",
+    "READ_RESTING_HEART_RATE",
+    "READ_HEART_RATE_VARIABILITY",
+    "READ_RESPIRATORY_RATE",
+    "READ_OXYGEN_SATURATION",
+    "READ_SKIN_TEMPERATURE",
+    "READ_BODY_TEMPERATURE",
+    "READ_SLEEP",
+    "READ_WEIGHT",
+    "READ_BODY_FAT",
+    "READ_BLOOD_PRESSURE",
+    "READ_BLOOD_GLUCOSE",
+    "READ_HYDRATION",
+];
+const MORE: [&str; 2] = ["READ_HEALTH_DATA_HISTORY", "READ_HEALTH_DATA_IN_BACKGROUND"];
+const WRITE: [&str; 3] = ["WRITE_EXERCISE", "WRITE_EXERCISE_ROUTE", "WRITE_DISTANCE"];
+
+fn full(names: &[&str]) -> Vec<String> {
+    names.iter().map(|n| format!("{PREFIX}{n}")).collect()
+}
+
+fn granted(names: &[&str]) -> usize {
+    let answer = system::ask(json!({ "do": "permissions", "names": full(names) }));
+    answer.as_object().map_or(0, |all| all.values().filter(|v| v.as_bool() == Some(true)).count())
+}
+
+fn ask_for(names: &[&str]) {
+    system::ask(json!({ "do": "request", "names": full(names) }));
+}
+
+/// Reads what is new, when anything may be read.
+pub fn refresh(mut app: App) {
+    if system::IS_ANDROID && !*app.sample.peek() && !*app.reading.peek() && granted(&READ) > 0 {
+        app.reading.set(true);
+        system::act("health-read");
+        if app.profile.peek().health_daily {
+            system::ask(json!({ "do": "health-daily", "on": true }));
+        }
+    }
+}
+
+#[component]
+pub fn Connect() -> Element {
+    let mut app = use_context::<App>();
+    let ready = use_hook(|| system::ask(json!({ "do": "health-state" }))["state"] == "ready");
+    let mut may = use_signal(|| granted(&READ));
+    let mut more = use_signal(|| MORE.map(|m| granted(&[m]) == 1));
+    let mut writes = use_signal(|| granted(&WRITE) > 0);
+    use_effect(move || {
+        let _ = app.asked.read();
+        let before = *may.peek();
+        may.set(granted(&READ));
+        more.set(MORE.map(|m| granted(&[m]) == 1));
+        writes.set(granted(&WRITE) > 0);
+        if *may.peek() > before {
+            refresh(app);
+        }
+    });
+    let reading = *app.reading.read();
+    let daily = app.profile.read().health_daily && more.read()[1];
+    let write_on = app.profile.read().health_write && *writes.read();
+    if !ready {
+        return rsx! {
+            Head { title: "Trackers and watches" }
+            section { class: "card",
+                h2 { "This phone has no Health Connect" }
+                p { class: "muted", "Paceborne reads trackers through Health Connect, which is part of Android from version 14 on. Heart-rate sensors work here all the same." }
+            }
+            Broadcast {}
+        };
+    }
+    rsx! {
+        Head { title: "Trackers and watches" }
+        section { class: "card",
+            div { class: "hero",
+                span { class: "badge heart", Glyph { icon: Icon::Pulse, size: 22 } }
+                div { h2 { "Health Connect" }
+                    p { class: "muted", if *may.read() == 0 { "Not connected" } else if reading { "Reading" } else { "Connected: {may} of {READ.len()} kinds of data" } }
+                }
+            }
+            p { class: "muted", "Android keeps the values of your tracker, watch, ring or scale in one place on the phone. Paceborne copies them from there. Nothing leaves the phone." }
+            if *may.read() == 0 {
+                button { class: "button lamp full", onclick: |_| ask_for(&READ), "Choose what Paceborne may read" }
+                p { class: "fine", "If nothing happens when you touch it, Android has stopped asking. " button { class: "text-button", style: "min-height:0;padding:0", onclick: |_| system::act("health-settings"), "Open its settings" } }
+            } else {
+                div { class: "actions",
+                    button { class: "button small", disabled: reading, onclick: move |_| { app.reading.set(false); refresh(app); }, if reading { "Reading" } else { "Read now" } }
+                    button { class: "button small second", onclick: |_| system::act("health-settings"), "Permissions" }
+                }
+            }
+        }
+        if *may.read() > 0 {
+            div { class: "rows",
+                Switch { title: "Keep up in the background", text: "About once an hour, also when the app is closed", on: daily, onchange: move |on: bool| {
+                    if on && !more.peek()[1] { ask_for(&MORE[1..]); }
+                    app.set(|p| p.health_daily = on);
+                    system::ask(json!({ "do": "health-daily", "on": on }));
+                } }
+                if !more.read()[0] {
+                    Row { icon: Icon::Clock, title: "Read older data too", text: "Without this, Android gives only the last 30 days.", onclick: |()| ask_for(&MORE[..1]) }
+                }
+                Switch { title: "Write my recordings to Health Connect", text: "Sport, time, distance and route, for your other apps. What came from there is never written back.", on: write_on, onchange: move |on: bool| {
+                    if on && !*writes.peek() { ask_for(&WRITE); }
+                    app.set(|p| p.health_write = on);
+                } }
+            }
+        }
+        MakerApp {}
+        Broadcast {}
+    }
+}
+
+/// The steps for a tracker, watch, ring or scale, whose own app has to pass the data on.
+#[component]
+fn MakerApp() -> Element {
+    let app = use_context::<App>();
+    let apps = use_memo(move || {
+        // Looked up again when somebody comes back from another app.
+        let _ = app.awake.read();
+        system::health_apps()
+    });
+    rsx! {
+        section { class: "card",
+            h2 { "The app of your tracker" }
+            p { class: "muted", "The app of the maker stays installed: it sets the tracker up, updates it and fetches its data. It passes them on when you allow it once:" }
+            ol { class: "steps",
+                li { div { "Open the app of the maker and look in its settings or its profile for " b { "Health Connect" } ", connections or partner apps." } }
+                li { div { "Switch the connection on for this phone." } }
+                li { div { "Allow all, and also the access in the background." } }
+                li { div { "Come back here and choose what Paceborne may read." } }
+            }
+            p { class: "fine", "New values often take a quarter of an hour. To have them sooner, open the app of the maker and let it fetch them. Many of these apps do not pass on blood oxygen, zone minutes, ECG and stress, so these can be missing here. Not every tracker counts floors." }
+        }
+        if !apps.read().is_empty() {
+            div { class: "rows",
+                for a in apps.read().iter().cloned() {
+                    Row { key: "{a.package}", icon: Icon::Link, title: "Open {a.name}", text: "May write to Health Connect",
+                        onclick: move |()| { system::ask(json!({ "do": "open-app", "package": a.package.clone() })); }
+                    }
+                }
+            }
+        } else {
+            p { class: "fine", "No other app on this phone can write to Health Connect yet. Install the app of your tracker first." }
+        }
+    }
+}
+
+/// Shown when Android's own health settings ask what the data is for.
+#[component]
+pub fn Privacy() -> Element {
+    rsx! {
+        Head { title: "Your health data" }
+        section { class: "card prose",
+            p { b { "What Paceborne reads. " } "Only the kinds of data that you allow: for example steps, sleep and heart rate." }
+            p { b { "What it does with them. " } "It shows them to you, joins several sources without counting twice, and compares them with your own earlier values." }
+            p { b { "Where they are. " } "In the app's own folder on this phone. They are not sent anywhere. There is no account, no advertising and no statistics about you." }
+            p { b { "How to stop it. " } "Take the permission away in Android's Health Connect settings. When you uninstall Paceborne, its copy is deleted." }
+        }
+    }
+}

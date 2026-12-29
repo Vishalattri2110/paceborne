@@ -1,0 +1,349 @@
+// SPDX-License-Identifier: Apache-2.0
+use crate::{
+    model::{App, Screen},
+    options::Options,
+    run, screens, system,
+    ui::{
+        icons::{Glyph, Icon},
+        CSS,
+    },
+};
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+use dioxus::desktop as shell;
+#[cfg(any(target_os = "android", target_os = "ios"))]
+use dioxus::mobile as shell;
+use dioxus::prelude::*;
+use paceborne_store::{profile::Theme, Store};
+
+const INDEX: &str = r#"<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Paceborne</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+</head>
+<body><div id="main"></div></body>
+</html>"#;
+
+pub fn launch(options: Options) {
+    let mut index = INDEX.replace("</head>", &format!("<style>{CSS}</style></head>"));
+    // The page starts in the chosen theme, so a dark app never flashes light.
+    let dir = options.data_dir.clone().unwrap_or_else(system::data_dir);
+    let theme = options
+        .theme
+        .or_else(|| {
+            dir.join(paceborne_store::FILE)
+                .is_file()
+                .then(|| Store::open(&dir).ok()?.profile().ok())
+                .flatten()
+                .map(|p| p.theme)
+        })
+        .unwrap_or_default();
+    index = index.replace("<html", &format!("<html data-theme=\"{}\"", theme_name(theme)));
+    // Shows how the layout holds up with larger system text.
+    if let Ok(percent) = std::env::var("PACEBORNE_TEXT") {
+        if let Ok(percent) = percent.parse::<u32>() {
+            index = index.replace("<html", &format!("<html style=\"font-size:{percent}%\""));
+        }
+    }
+    let mut config = shell::Config::new().with_custom_index(index).with_disable_context_menu(true);
+    // Same colours as --page in the stylesheet.
+    match theme {
+        Theme::Light => config = config.with_background_color((0xF6, 0xF5, 0xF2, 0xFF)),
+        Theme::Dark => config = config.with_background_color((0x0E, 0x12, 0x17, 0xFF)),
+        Theme::System => {}
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let (w, h) = options.size.unwrap_or((1180.0, 820.0));
+        config = config.with_menu(None).with_window(
+            shell::WindowBuilder::new()
+                .with_title("Paceborne")
+                .with_maximized(options.full)
+                .with_inner_size(shell::LogicalSize::new(w, h))
+                .with_min_inner_size(shell::LogicalSize::new(320.0, 480.0)),
+        );
+        #[cfg(any(windows, target_os = "linux"))]
+        {
+            config = config.with_data_directory(dir.join("webview"));
+        }
+    }
+    LaunchBuilder::new().with_cfg(config).with_context(options).launch(Root);
+}
+
+fn theme_name(theme: Theme) -> &'static str {
+    match theme {
+        Theme::System => "",
+        Theme::Light => "light",
+        Theme::Dark => "dark",
+    }
+}
+
+#[component]
+fn Root() -> Element {
+    let options = use_context::<Options>();
+    let app = use_hook(|| App::create(&options));
+    match app {
+        Ok(app) => rsx! { Main { app } },
+        Err(why) => rsx! {
+            main { class: "page failure",
+                Glyph { icon: Icon::Alert, size: 40 }
+                h1 { "Your data could not be opened" }
+                p { "{why}" }
+                p { "Nothing was changed. Install the newest version of Paceborne, or free some storage, and start again." }
+            }
+        },
+    }
+}
+
+#[component]
+fn Main(app: App) -> Element {
+    use_context_provider(|| app);
+    use_future(move || listen(app));
+    use_future(move || run::follow(app));
+    use_effect(move || {
+        let theme = app.profile.read().theme;
+        document::eval(&format!("document.documentElement.dataset.theme = '{}';", theme_name(theme)));
+        let dark = match theme {
+            Theme::System => app.phone.read().dark,
+            other => other == Theme::Dark,
+        };
+        system::ask(serde_json::json!({ "do": "bars", "dark": dark }));
+    });
+    use_effect(move || {
+        let i = app.insets.read();
+        document::eval(&format!(
+            "const s = document.documentElement.style; s.setProperty('--top', '{}px'); s.setProperty('--bottom', '{}px'); s.setProperty('--keyboard', '{}px');",
+            i.top, i.bottom, i.keyboard
+        ));
+    });
+    if system::IS_ANDROID {
+        use_back_button(app);
+    }
+    let screen = app.screen();
+    let live = screen == Screen::Live;
+    if !app.profile.read().welcomed {
+        return rsx! {
+            main { class: "page welcome", screens::welcome::Welcome {} }
+        };
+    }
+    rsx! {
+        div { class: if live { "shell is-live" } else { "shell" }, onkeydown: move |e| keys(app, &e), tabindex: "-1",
+            if !live { Nav {} }
+            main { class: "page", id: "page",
+                if *app.sample.read() && !live {
+                    p { class: "sample", "Sample data. Robin and all numbers are made up." }
+                }
+                div { key: "{screen:?}", class: "screen",
+                    match screen {
+                        Screen::Today => rsx! { screens::today::Today {} },
+                        Screen::Train => rsx! { screens::train::Train {} },
+                        Screen::Story => rsx! { screens::story::Story {} },
+                        Screen::Health => rsx! { screens::health::Health {} },
+                        Screen::Start(mission) => rsx! { screens::start::Start { mission } },
+                        Screen::Live => rsx! { screens::live::Live {} },
+                        Screen::Activity(id) => rsx! { screens::activity::ActivityPage { id } },
+                        Screen::Mission(id) => rsx! { screens::story::MissionPage { id } },
+                        Screen::Base => rsx! { screens::story::BasePage {} },
+                        Screen::Codex => rsx! { screens::story::CodexPage {} },
+                        Screen::Settings => rsx! { screens::settings::SettingsPage {} },
+                        Screen::About => rsx! { screens::settings::About {} },
+                        Screen::Sensors => rsx! { screens::sensors::SensorsPage {} },
+                        Screen::KeepAlive => rsx! { screens::settings::KeepAlive {} },
+                        Screen::Connect => rsx! { screens::connect::Connect {} },
+                        Screen::HealthPrivacy => rsx! { screens::connect::Privacy {} },
+                        Screen::Kind(kind) => rsx! { screens::health::KindPage { kind } },
+                        Screen::Sleep => rsx! { screens::health::SleepPage {} },
+                    }
+                }
+            }
+            ToastBar {}
+        }
+    }
+}
+
+/// Events from the system.
+async fn listen(mut app: App) {
+    let Some(mut events) = system::events() else { return };
+    while let Some(event) = events.recv().await {
+        if let Some(insets) = event.insets {
+            app.insets.set(insets);
+        }
+        if let Some(asked) = event.permissions {
+            app.asked.set(asked);
+            app.phone.set(system::phone());
+        }
+        if let Some(resumed) = event.resumed {
+            app.awake.set(resumed);
+            if resumed {
+                app.phone.set(system::phone());
+                app.reload();
+                screens::connect::refresh(app);
+            }
+        }
+        if let Some(name) = event.open {
+            // A tap on the notification of a run that was cut off lets it go on.
+            if name == "live" && run::is_waiting(app) {
+                run::resume(app);
+            }
+            if let Some(screen) = Screen::from_name(&name) {
+                if screen != Screen::Live || app.link.peek().is_some() {
+                    app.open(screen);
+                }
+            }
+        }
+        if let Some(found) = event.device {
+            let mut all = app.found.write();
+            match all.iter_mut().find(|f| f.address == found.address) {
+                Some(old) => *old = found,
+                None => all.push(found),
+            }
+        }
+        if event.scan_failed.is_some() {
+            app.warn("The phone could not search for sensors. Switch Bluetooth off and on, then try again.");
+        }
+        if let Some(read) = event.health_read {
+            app.reading.set(false);
+            app.reload();
+            if !read.failed.is_empty() && read.count == 0 {
+                app.warn("Health Connect did not answer. Paceborne tries again later.");
+            }
+        }
+    }
+}
+
+/// The system Back button walks the page history, so one entry stands for "not at the start".
+fn use_back_button(app: App) {
+    use_future(move || async move {
+        let mut back = document::eval(
+            "window.away = false;
+             window.addEventListener('popstate', () => { if (window.away) { window.away = false; dioxus.send(true); } });
+             await new Promise(() => {});",
+        );
+        while back.recv::<bool>().await.is_ok() {
+            app.back();
+            mark(app);
+        }
+    });
+    use_effect(move || {
+        let _ = app.path.read();
+        mark(app);
+    });
+}
+
+fn mark(app: App) {
+    let path = app.path.peek();
+    let away = path.len() > 1 || path[0] != Screen::Today;
+    document::eval(&format!(
+        "if ({away} && !window.away) {{ window.away = true; history.pushState(null, ''); }}
+         else if (!{away} && window.away) {{ window.away = false; history.back(); }}"
+    ));
+}
+
+fn keys(app: App, e: &KeyboardEvent) {
+    if e.modifiers().intersects(Modifiers::CONTROL | Modifiers::META | Modifiers::ALT) {
+        return;
+    }
+    match e.key() {
+        Key::Escape => {
+            app.back();
+        }
+        Key::Character(c) if app.path.peek().len() == 1 => {
+            if let Some(tab) = c.parse::<usize>().ok().and_then(|n| Screen::TABS.get(n.wrapping_sub(1))) {
+                app.open(tab.clone());
+            }
+        }
+        _ => {}
+    }
+}
+
+fn tab_icon(tab: &Screen) -> Icon {
+    match tab {
+        Screen::Train => Icon::Train,
+        Screen::Story => Icon::Story,
+        Screen::Health => Icon::Health,
+        _ => Icon::Today,
+    }
+}
+
+#[component]
+fn Nav() -> Element {
+    let app = use_context::<App>();
+    let current = app.tab();
+    let on = run::is_on(&app.live.read());
+    let tab = |tab: Screen| {
+        let is_current = tab == current;
+        let name = tab.name();
+        let icon = tab_icon(&tab);
+        rsx! {
+            button {
+                key: "{name}",
+                class: "tab",
+                "aria-current": if is_current { "page" },
+                onclick: move |_| app.open(tab.clone()),
+                Glyph { icon }
+                span { "{name}" }
+            }
+        }
+    };
+    let [today, train, story, health] = Screen::TABS;
+    rsx! {
+        nav { class: "nav", "aria-label": "Main",
+            div { class: "brand", "aria-hidden": "true",
+                Mark {}
+                span { "Paceborne" }
+            }
+            {tab(today)}
+            {tab(train)}
+            button {
+                class: if on { "go is-on" } else { "go" },
+                "aria-label": if on { "Back to the recording" } else { "Start a recording" },
+                onclick: move |_| if on { app.open(Screen::Live) } else { app.open(Screen::Start(None)) },
+                Glyph { icon: if on { Icon::Pulse } else { Icon::Go }, size: 28 }
+                span { class: "wide", if on { "Recording" } else { "Start" } }
+            }
+            {tab(story)}
+            {tab(health)}
+            button { class: "tab wide last", onclick: move |_| app.open(Screen::Settings),
+                Glyph { icon: Icon::Settings }
+                span { "Settings" }
+            }
+        }
+    }
+}
+
+/// The mark: a path that climbs to a light.
+#[component]
+pub fn Mark(#[props(default = 28)] size: u32) -> Element {
+    rsx! {
+        svg { class: "mark", view_box: "0 0 32 32", width: "{size}", height: "{size}", fill: "none", "aria-hidden": "true",
+            path { class: "mark-path", d: "M5.500 26.500C13 26.500 10.500 18 16.500 16.500S22.500 11.500 23.300 9.500" }
+            circle { class: "mark-lamp", cx: "24", cy: "7.500", r: "4.300" }
+        }
+    }
+}
+
+#[component]
+fn ToastBar() -> Element {
+    let mut app = use_context::<App>();
+    let toast = app.toast.read().clone();
+    use_effect(move || {
+        let Some(number) = app.toast.read().as_ref().map(|t| t.number) else { return };
+        spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_secs(6)).await;
+            if app.toast.peek().as_ref().is_some_and(|t| t.number == number) {
+                app.toast.set(None);
+            }
+        });
+    });
+    let Some(toast) = toast else { return rsx! {} };
+    rsx! {
+        div { class: if toast.bad { "toast bad" } else { "toast" }, role: if toast.bad { "alert" } else { "status" }, key: "{toast.number}",
+            p { "{toast.text}" }
+            if let Some(id) = toast.undo.clone() {
+                button { class: "text-button", onclick: move |_| app.undo_delete(&id), "Undo" }
+            }
+            button { class: "icon-button", "aria-label": "Dismiss", onclick: move |_| app.toast.set(None), Glyph { icon: Icon::Close, size: 20 } }
+        }
+    }
+}

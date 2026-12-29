@@ -1,0 +1,7 @@
+Paceborne
+Copyright 2026 The Paceborne authors
+
+Licensed under the Apache License, Version 2.0.
+
+The voices of the story are made by a computer; NOTICE-voices.md names the models and their licences.
+Music and effects are made by the program itself (crates/audio).

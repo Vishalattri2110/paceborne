@@ -138,7 +138,7 @@ pub fn summarize(points: &[Point]) -> Summary {
     (s.avg_heart, s.max_heart) = (heart.mean(), heart.max());
     (s.avg_power, s.max_power) = (power.mean(), power.max());
     s.avg_cadence = cadence.mean();
-    s.avg_speed = (s.moving_s > 0.0 && s.meters > 0.0).then(|| s.meters / s.moving_s);
+    s.avg_speed = (s.moving_s > 0.0 && s.meters > 0.0).then_some(s.meters / s.moving_s);
     s.max_speed = top_speed(points);
     if let Some((up, down)) = climb(points.iter().filter_map(|p| p.alt.map(f64::from)), 3.0) {
         (s.ascent, s.descent) = (Some(up), Some(down));
@@ -179,7 +179,7 @@ impl Mean {
     }
 
     fn mean(self) -> Option<f64> {
-        (self.weight > 0.0).then(|| self.sum / self.weight)
+        (self.weight > 0.0).then_some(self.sum / self.weight)
     }
 
     fn max(self) -> Option<f64> {

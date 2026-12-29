@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Everything that is kept: one SQLite file in the data folder.
 
+mod health;
 mod migrate;
 pub mod profile;
 pub mod progress;
 
 pub use profile::Profile;
-pub use progress::StoryProgress;
+pub use progress::{MissionDone as MissionProgress, StoryProgress};
 
 use paceborne_core::{
     track::{pack, unpack, Activity, Point},

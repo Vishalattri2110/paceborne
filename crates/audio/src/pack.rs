@@ -5,7 +5,7 @@ use std::{
     collections::HashMap,
     fs::File,
     io::{Read as _, Seek as _, SeekFrom},
-    path::Path,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
 
@@ -97,6 +97,8 @@ impl Pack {
 #[derive(Clone, Default)]
 pub struct Voices {
     packs: Vec<Arc<Pack>>,
+    /// Lines without a recording, spoken by the voice of the phone: one WAV file for each clip.
+    spoken: Option<PathBuf>,
 }
 
 impl Voices {
@@ -108,9 +110,14 @@ impl Voices {
         self.packs.iter().any(|p| p.has(clip))
     }
 
+    pub fn set_spoken(&mut self, dir: PathBuf) {
+        self.spoken = Some(dir);
+    }
+
     /// One channel at `RATE`.
     pub fn load(&self, clip: &str) -> Option<Vec<f32>> {
-        self.packs.iter().rev().find_map(|p| crate::ogg::decode(&p.bytes(clip)?))
+        let packed = self.packs.iter().rev().find_map(|p| crate::ogg::decode(&p.bytes(clip)?));
+        packed.or_else(|| crate::wav::decode(&std::fs::read(self.spoken.as_ref()?.join(format!("{clip}.wav"))).ok()?))
     }
 }
 

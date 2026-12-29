@@ -239,9 +239,25 @@ impl Session {
         self.recorder.phase()
     }
 
+    /// The mission, the workout or the sport.
+    pub fn title(&self) -> String {
+        if self.director.is_some() {
+            return self.state.title.clone();
+        }
+        let workout = self.plan.workout.as_ref().map(|w| w.name.clone()).filter(|n| !n.is_empty());
+        workout.unwrap_or_else(|| self.plan.settings.sport.name().into())
+    }
+
     /// The story has nothing more to say.
     pub fn is_told(&self) -> bool {
         self.director.as_ref().is_none_or(|d| !d.is_busy())
+    }
+
+    /// The last scene will not be heard to its end.
+    pub fn close_story(&mut self) {
+        if let Some(director) = &mut self.director {
+            director.close();
+        }
     }
 
     pub fn is_speaking(&self) -> bool {
@@ -436,7 +452,7 @@ impl Session {
         }
         let (seconds, meters) = (live.moving_s - self.last_cue.0, live.meters - self.last_cue.1);
         self.last_cue = (live.moving_s, live.meters);
-        let split = (seconds > 0.0 && meters > 0.0).then(|| meters / seconds);
+        let split = (seconds > 0.0 && meters > 0.0).then_some(meters / seconds);
         let clips = cues::progress(live, split, self.plan.units, &self.plan.cues);
         self.wait(clips);
     }

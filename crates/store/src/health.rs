@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: Apache-2.0
+use crate::{Result, Store};
+use paceborne_health::{connect::Batch, Kind, Reading, Sleep};
+use rusqlite::{params, OptionalExtension as _, Row};
+
+fn reading(r: &Row) -> rusqlite::Result<Option<Reading>> {
+    let Some(kind) = Kind::from_key(&r.get::<_, String>(0)?) else { return Ok(None) };
+    Ok(Some(Reading {
+        kind,
+        start_ms: r.get(1)?,
+        end_ms: r.get(2)?,
+        value: r.get(3)?,
+        value2: r.get(4)?,
+        source: r.get(5)?,
+        origin: r.get(6)?,
+        device: r.get(7)?,
+        record: r.get(8)?,
+    }))
+}
+
+const COLUMNS: &str = "kind, start_ms, end_ms, value, value2, source, origin, device, record";
+
+impl Store {
+    /// Stores what a source sent, all of it or nothing. The same record again replaces the old one.
+    pub fn save_batch(&mut self, batch: &Batch) -> Result {
+        let tx = self.db.transaction()?;
+        for record in &batch.deleted {
+            tx.execute("DELETE FROM reading WHERE record = ?1", [record])?;
+            tx.execute("DELETE FROM sleep WHERE record = ?1", [record])?;
+            tx.execute("UPDATE activity SET deleted = 1 WHERE id = 'hc-' || ?1", [record])?;
+        }
+        for r in &batch.readings {
+            tx.prepare_cached(&format!(
+                "INSERT OR REPLACE INTO reading ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
+            ))?
+            .execute(params![
+                r.kind.key(),
+                r.start_ms,
+                r.end_ms,
+                r.value,
+                r.value2,
+                r.source,
+                r.origin,
+                r.device,
+                r.record
+            ])?;
+        }
+        for s in &batch.sleeps {
+            tx.execute(
+                "INSERT OR REPLACE INTO sleep (record, start_ms, end_ms, json) VALUES (?1, ?2, ?3, ?4)",
+                params![s.record, s.start_ms, s.end_ms, serde_json::to_string(s)?],
+            )?;
+        }
+        for (activity, points) in &batch.activities {
+            // The route comes in a second read and must not be lost by a third one without it.
+            let known: Option<i64> = tx
+                .query_row("SELECT length(data) FROM track WHERE activity = ?1", [&activity.id], |r| r.get(0))
+                .optional()?;
+            if points.is_empty() && known.is_some_and(|n| n > 8) {
+                continue;
+            }
+            crate::Borrowed(&tx).insert(activity, points)?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn add_reading(&self, r: &Reading) -> Result {
+        self.db
+            .prepare_cached(&format!(
+                "INSERT OR REPLACE INTO reading ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
+            ))?
+            .execute(params![
+                r.kind.key(),
+                r.start_ms,
+                r.end_ms,
+                r.value,
+                r.value2,
+                r.source,
+                r.origin,
+                r.device,
+                r.record
+            ])?;
+        Ok(())
+    }
+
+    pub fn add_sleep(&self, s: &Sleep) -> Result {
+        self.db.execute(
+            "INSERT OR REPLACE INTO sleep (record, start_ms, end_ms, json) VALUES (?1, ?2, ?3, ?4)",
+            params![s.record, s.start_ms, s.end_ms, serde_json::to_string(s)?],
+        )?;
+        Ok(())
+    }
+
+    /// Everything that overlaps the time, oldest first.
+    pub fn readings(&self, from_ms: i64, to_ms: i64) -> Result<Vec<Reading>> {
+        // No single record is longer than two days, which keeps the search within the index.
+        let mut out = Vec::new();
+        for kind in Kind::ALL {
+            out.extend(self.readings_of(*kind, from_ms, to_ms)?);
+        }
+        out.sort_by_key(|r| r.start_ms);
+        Ok(out)
+    }
+
+    pub fn readings_of(&self, kind: Kind, from_ms: i64, to_ms: i64) -> Result<Vec<Reading>> {
+        let mut query = self.db.prepare_cached(&format!(
+            "SELECT {COLUMNS} FROM reading WHERE kind = ?1 AND start_ms >= ?2 AND start_ms < ?3 AND end_ms >= ?4"
+        ))?;
+        let rows = query.query_map(params![kind.key(), from_ms - 2 * 86_400_000, to_ms, from_ms], reading)?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.extend(row?);
+        }
+        Ok(out)
+    }
+
+    /// Sleeps that ended within the time, oldest first.
+    pub fn sleeps(&self, from_ms: i64, to_ms: i64) -> Result<Vec<Sleep>> {
+        let mut query =
+            self.db.prepare_cached("SELECT json FROM sleep WHERE end_ms > ?1 AND end_ms <= ?2 ORDER BY end_ms")?;
+        let rows = query.query_map([from_ms, to_ms], |r| r.get::<_, String>(0))?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.extend(serde_json::from_str::<Sleep>(&row?).ok());
+        }
+        Ok(out)
+    }
+
+    /// Every origin of daily values with the end of its newest record.
+    pub fn origins(&self) -> Result<Vec<(String, i64)>> {
+        let mut query = self.db.prepare("SELECT origin, max(end_ms) FROM reading GROUP BY origin ORDER BY 2 DESC")?;
+        let rows = query.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use paceborne_health::connect::read;
+
+    #[test]
+    fn records_are_replaced_and_deleted() {
+        let mut store = Store::in_memory().unwrap();
+        let steps = |value: u32| {
+            read(&format!(
+                r#"{{"kind":"steps","records":[{{"id":"a","app":"x","start":0,"end":60000,"value":{value}}}]}}"#
+            ))
+            .unwrap()
+        };
+        store.save_batch(&steps(10)).unwrap();
+        store.save_batch(&steps(25)).unwrap();
+        let all = store.readings(0, 1000).unwrap();
+        assert_eq!((all.len(), all[0].value), (1, 25.0));
+        assert_eq!(store.origins().unwrap(), [("x".to_string(), 60_000)]);
+        let gone = read(r#"{"kind":"steps","deleted":["a"]}"#).unwrap();
+        store.save_batch(&gone).unwrap();
+        assert!(store.readings(0, 1000).unwrap().is_empty());
+    }
+
+    #[test]
+    fn values_of_an_unknown_kind_of_source_are_read_like_any_other() {
+        let mut store = Store::in_memory().unwrap();
+        let text = r#"{"kind":"steps","records":[{"id":"a","app":"x","start":0,"end":60000,"value":10}]}"#;
+        store.save_batch(&read(text).unwrap()).unwrap();
+        store.db.execute("UPDATE reading SET source = 'a kind of an older version', origin = 'Some name'", []).unwrap();
+        let all = store.readings(0, 1000).unwrap();
+        assert_eq!((all.len(), all[0].value, all[0].origin.as_str()), (1, 10.0, "Some name"));
+        assert_eq!(store.origins().unwrap()[0].0, "Some name");
+    }
+
+    #[test]
+    fn a_route_that_came_later_stays() {
+        let mut store = Store::in_memory().unwrap();
+        let text = |route: &str| {
+            let head = r#"{"kind":"exercise","records":[{"id":"e","app":"x","start":0,"end":600000,"sport":33,"has_route":true"#;
+            read(&format!("{head}{route}}}]}}")).unwrap()
+        };
+        store.save_batch(&text("")).unwrap();
+        assert!(store.points("hc-e").unwrap().is_empty());
+        store.save_batch(&text(r#","route":[[0,50.0,8.0,null],[1000,50.001,8.0,null]]"#)).unwrap();
+        store.save_batch(&text("")).unwrap();
+        assert_eq!(store.points("hc-e").unwrap().len(), 2);
+    }
+}

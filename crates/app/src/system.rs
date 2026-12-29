@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: Apache-2.0
+//! What only the system can do: permissions, its settings pages, sharing, sensors. On Android the
+//! answers come from Kotlin; both sides speak JSON.
+
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::{Mutex, OnceLock, PoisonError},
+};
+use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
+
+type Call = fn(&str) -> Option<String>;
+type Channel = (UnboundedSender<Event>, Mutex<Option<UnboundedReceiver<Event>>>);
+
+static HOST: OnceLock<(PathBuf, Call)> = OnceLock::new();
+
+fn channel() -> &'static Channel {
+    static CHANNEL: OnceLock<Channel> = OnceLock::new();
+    CHANNEL.get_or_init(|| {
+        let (sender, receiver) = unbounded_channel();
+        (sender, Mutex::new(Some(receiver)))
+    })
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Insets {
+    pub top: f64,
+    pub bottom: f64,
+    pub keyboard: f64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Asked {
+    pub granted: Vec<String>,
+    pub refused: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Found {
+    pub address: String,
+    pub name: String,
+    pub signal: i32,
+    pub services: Vec<u16>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct HealthRead {
+    pub count: u32,
+    pub failed: Vec<Value>,
+}
+
+/// Exactly one of these is there.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Event {
+    pub insets: Option<Insets>,
+    pub permissions: Option<Asked>,
+    pub open: Option<String>,
+    pub resumed: Option<bool>,
+    pub device: Option<Found>,
+    pub scan_failed: Option<i32>,
+    pub picked: Option<Vec<Option<String>>>,
+    pub health_read: Option<HealthRead>,
+    pub health_written: Option<Value>,
+}
+
+/// Called by the platform before the first screen.
+pub fn attach(dir: PathBuf, call: Call) {
+    let _ = HOST.set((dir, call));
+}
+
+/// Called by the platform when something happened.
+pub fn event(json: &str) {
+    if let Ok(event) = serde_json::from_str(json) {
+        let _ = channel().0.send(event);
+    }
+}
+
+/// The events, once.
+pub fn events() -> Option<UnboundedReceiver<Event>> {
+    channel().1.lock().unwrap_or_else(PoisonError::into_inner).take()
+}
+
+/// Asks the platform. Nothing on platforms without this part.
+pub fn ask(what: Value) -> Value {
+    HOST.get()
+        .and_then(|(_, call)| call(&what.to_string()))
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or(Value::Null)
+}
+
+pub fn act(what: &str) {
+    ask(json!({ "do": what }));
+}
+
+pub const IS_ANDROID: bool = cfg!(target_os = "android");
+pub const IS_PHONE: bool = cfg!(any(target_os = "android", target_os = "ios"));
+
+pub const LOCATION: &str = "android.permission.ACCESS_FINE_LOCATION";
+pub const COARSE: &str = "android.permission.ACCESS_COARSE_LOCATION";
+pub const STEPS: &str = "android.permission.ACTIVITY_RECOGNITION";
+pub const NOTIFY: &str = "android.permission.POST_NOTIFICATIONS";
+pub const SCAN: &str = "android.permission.BLUETOOTH_SCAN";
+pub const CONNECT: &str = "android.permission.BLUETOOTH_CONNECT";
+
+pub fn has(permission: &str) -> bool {
+    if !IS_ANDROID {
+        return true;
+    }
+    ask(json!({ "do": "permissions", "names": [permission] }))[permission].as_bool().unwrap_or(false)
+}
+
+pub fn request(permissions: &[&str]) {
+    ask(json!({ "do": "request", "names": permissions }));
+}
+
+/// What this phone is and has.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Phone {
+    pub maker: String,
+    pub model: String,
+    pub android: u32,
+    pub gps: bool,
+    pub location_on: bool,
+    pub steps: bool,
+    pub pressure: bool,
+    pub battery_free: bool,
+    pub notifications: bool,
+    pub bluetooth: bool,
+    pub bluetooth_on: bool,
+    pub dark: bool,
+}
+
+pub fn phone() -> Phone {
+    serde_json::from_value(ask(json!({ "do": "phone" }))).unwrap_or_default()
+}
+
+/// An app on this phone, with the name that the system gives it.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Installed {
+    pub package: String,
+    pub name: String,
+}
+
+/// The apps that may write to Health Connect, such as the one of a tracker.
+pub fn health_apps() -> Vec<Installed> {
+    serde_json::from_value(ask(json!({ "do": "health-apps" }))["apps"].take()).unwrap_or_default()
+}
+
+/// The name of the app that wrote a value. The system knows it while the app is installed.
+pub fn origin_name(origin: &str) -> String {
+    static NAMES: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
+    let own = paceborne_health::origin_name(origin);
+    if !IS_ANDROID || own != origin || !origin.contains('.') {
+        return own;
+    }
+    let mut names = NAMES.lock().unwrap_or_else(PoisonError::into_inner);
+    let names = names.get_or_insert_default();
+    if let Some(name) = names.get(origin) {
+        return name.clone();
+    }
+    let answer = ask(json!({ "do": "app-name", "package": origin }));
+    let Some(name) = answer["name"].as_str().filter(|n| !n.trim().is_empty()) else { return own };
+    names.insert(origin.into(), name.into());
+    name.into()
+}
+
+pub fn data_dir() -> PathBuf {
+    if let Some((dir, _)) = HOST.get() {
+        return dir.clone();
+    }
+    let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let home = || var("HOME").unwrap_or_else(std::env::temp_dir);
+    if cfg!(windows) {
+        var("APPDATA").unwrap_or_else(std::env::temp_dir).join("Paceborne")
+    } else if cfg!(any(target_os = "macos", target_os = "ios")) {
+        home().join("Library/Application Support/Paceborne")
+    } else {
+        var("XDG_DATA_HOME").unwrap_or_else(|| home().join(".local/share")).join("paceborne")
+    }
+}
+
+/// Where a file has to lie to be shared.
+pub fn share_dir() -> PathBuf {
+    let dir = match HOST.get() {
+        Some((files, _)) => files.with_file_name("cache").join("share"),
+        None => data_dir().join("exports"),
+    };
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}
+
+/// Kilobytes, days and hours apart from UTC all follow the clock of the device.
+pub fn offset_min() -> i32 {
+    chrono::Local::now().offset().local_minus_utc() / 60
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn events_have_one_part_each() {
+        let e: Event = serde_json::from_str(r#"{"insets":{"top":24,"bottom":16.5,"keyboard":0}}"#).unwrap();
+        assert_eq!(e.insets.unwrap().bottom, 16.5);
+        let e: Event =
+            serde_json::from_str(r#"{"device":{"address":"A","name":"Strap","signal":-60,"services":[6157]}}"#)
+                .unwrap();
+        assert_eq!(e.device.unwrap().services, [0x180D]);
+        assert_eq!(serde_json::from_str::<Event>(r#"{"new_thing":1}"#).unwrap(), Event::default());
+    }
+
+    #[test]
+    fn an_app_that_nobody_knows_keeps_its_own_name() {
+        assert_eq!(origin_name("com.example.tracker"), "com.example.tracker");
+        assert_eq!((origin_name("android"), origin_name("paceborne")), ("This phone".into(), "Paceborne".into()));
+        assert!(health_apps().is_empty());
+    }
+}

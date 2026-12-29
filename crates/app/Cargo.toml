@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "paceborne-app"
+description = "Health, activity and story running in one private app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "paceborne_app"
+
+[[bin]]
+name = "paceborne"
+path = "src/main.rs"
+
+[dependencies]
+paceborne-audio.workspace = true
+paceborne-core.workspace = true
+paceborne-device.workspace = true
+paceborne-formats.workspace = true
+paceborne-health.workspace = true
+paceborne-session.workspace = true
+paceborne-store.workspace = true
+paceborne-story.workspace = true
+paceborne-tracker.workspace = true
+chrono.workspace = true
+dioxus = { version = "=0.7.10", default-features = false, features = ["macro", "html", "signals", "hooks", "launch", "document"] }
+serde.workspace = true
+serde_json.workspace = true
+tokio = { version = "1", features = ["rt", "sync", "time"] }
+
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+dioxus = { version = "=0.7.10", default-features = false, features = ["mobile"] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+dioxus = { version = "=0.7.10", default-features = false, features = ["desktop"] }

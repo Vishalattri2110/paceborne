@@ -119,7 +119,7 @@ pub fn week_range(done: &Loads, week_start: NaiveDate) -> Option<(f64, f64)> {
     let from = week_start - Days::new(21);
     let sum: f64 = done.range(from..week_start).map(|(_, l)| l).sum();
     let old = done.keys().next().is_some_and(|d| *d <= from + Days::new(6));
-    (old && sum > 0.0).then(|| (sum / 3.0 * 0.8, sum / 3.0 * 1.15))
+    (old && sum > 0.0).then_some((sum / 3.0 * 0.8, sum / 3.0 * 1.15))
 }
 
 #[cfg(test)]

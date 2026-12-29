@@ -2,7 +2,10 @@
 use paceborne_audio::{Pack, Player, Voices};
 use paceborne_core::{Command, Input, Phase};
 use paceborne_session::{Buzz, Effect, Journal, Plan, Session, SessionInput, State};
-use paceborne_store::{Store, StoreError};
+use paceborne_store::{
+    profile::{OtherSound, Sensor},
+    Store, StoreError,
+};
 use serde::{Deserialize, Serialize};
 use std::{
     io,
@@ -11,6 +14,8 @@ use std::{
 };
 
 const JOURNAL: &str = "run.journal";
+/// The folder for lines that the phone speaks.
+pub const SPOKEN: &str = "spoken";
 /// After this many seconds the last scene is cut off.
 const LAST_SCENE: i64 = 240;
 
@@ -54,6 +59,36 @@ pub struct Status {
     pub devices: Vec<Device>,
 }
 
+/// The text of the notification during a recording.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Note {
+    pub title: String,
+    pub text: String,
+    pub phase: Phase,
+    pub moving_s: f64,
+}
+
+/// What the screen leaves in the data folder before it starts the service.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Launch {
+    pub plan: Plan,
+    pub devices: Vec<Sensor>,
+    pub other_sound: OtherSound,
+}
+
+const LAUNCH: &str = "launch.json";
+
+impl Launch {
+    pub fn write(&self, dir: &Path) -> io::Result<()> {
+        std::fs::write(dir.join(LAUNCH), serde_json::to_vec(self)?)
+    }
+
+    pub fn read(dir: &Path) -> Option<Launch> {
+        serde_json::from_slice(&std::fs::read(dir.join(LAUNCH)).ok()?).ok()
+    }
+}
+
 struct Inner {
     session: Session,
     journal: Option<Journal>,
@@ -79,6 +114,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 /// Voice packs in the data folder.
 pub fn voices(dir: &Path) -> Voices {
     let mut voices = Voices::default();
+    voices.set_spoken(dir.join(SPOKEN));
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir.join("voices"))
         .into_iter()
         .flatten()
@@ -174,6 +210,12 @@ impl Host {
         lock(&self.player).voices().add(pack);
     }
 
+    /// What the voice packs do not have.
+    pub fn unrecorded(&self) -> Vec<crate::speak::Line> {
+        let voices = lock(&self.player).voices().clone();
+        crate::speak::missing(lock(&self.inner).session.plan(), &voices)
+    }
+
     fn skip_speech(&self, ms: i64) {
         let number = lock(&self.inner).session.speech_number();
         if let Some(number) = number {
@@ -211,6 +253,9 @@ impl Host {
             effects
         };
         let mut player = lock(&self.player);
+        if matches!(input, SessionInput::Sensor(Input::Do(Command::Finish))) {
+            player.cut();
+        }
         for effect in effects {
             match effect {
                 Effect::Story { number, sounds } => player.story(number, sounds),
@@ -235,6 +280,7 @@ impl Host {
             }
             let quiet = !lock(&self.player).is_active() && lock(&self.inner).session.is_told();
             if quiet || ms - ended > LAST_SCENE * 1000 {
+                lock(&self.inner).session.close_story();
                 // When it cannot be saved now, the journal stays for the next start.
                 let _ = self.close(ms);
                 lock(&self.inner).orders.push(Order::Close);
@@ -301,6 +347,34 @@ impl Host {
         }
     }
 
+    pub fn battery(&self, address: &str, percent: u8) {
+        if let Some(device) = lock(&self.inner).devices.iter_mut().find(|d| d.address == address) {
+            device.battery = Some(percent);
+        }
+    }
+
+    pub fn note(&self) -> Note {
+        let inner = lock(&self.inner);
+        let live = inner.session.recorder().live();
+        let units = inner.session.plan().units;
+        let title = match live.phase {
+            Phase::Ready => "Ready".into(),
+            Phase::Paused => "Paused".into(),
+            Phase::Resting => "Resting".into(),
+            Phase::Finished => "Saving".into(),
+            Phase::Running => inner.session.title(),
+        };
+        let mut text = units.distance_named(live.meters);
+        if let Some(speed) = live.avg_speed {
+            text += &format!("  \u{b7}  {} {}", units.rate(live.sport, Some(speed)), units.rate_name(live.sport));
+        }
+        Note { title, text, phase: live.phase, moving_s: live.moving_s }
+    }
+
+    pub fn recording(&self) -> paceborne_session::Recording {
+        lock(&self.inner).session.recording()
+    }
+
     pub fn status(&self) -> Status {
         // One lock at a time, always.
         let line = lock(&self.player).now();
@@ -330,7 +404,7 @@ mod tests {
     }
 
     fn plan() -> Plan {
-        let mission = paceborne_story::library::library().missions[0].clone();
+        let mission = paceborne_story::library::library().mission("s01m01").unwrap().clone();
         Plan {
             mission: Some(MissionPlan {
                 mission,

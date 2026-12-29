@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: Apache-2.0
+//! The icon set: 24 by 24, lines of one width with round ends.
+
+use dioxus::prelude::*;
+
+macro_rules! icons {
+    ($($id:ident $path:literal;)*) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum Icon { $($id,)* }
+
+        impl Icon {
+            fn path(self) -> &'static str {
+                match self { $(Icon::$id => $path,)* }
+            }
+        }
+    };
+}
+
+icons! {
+    Today "M4 11.200 12 4l8 7.200M6 9.800V19a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9.800M10 20v-5.500h4V20";
+    Train "M4 19V12.500M9.300 19V8M14.700 19v-8.500M20 19V5";
+    Story "M12 3.500 9.800 8h4.400zM9.800 8 8.600 20h6.800L14.200 8M9.300 13h5.400M4 6l3 1M20 6l-3 1M4 10.500l2.500-.5M20 10.500l-2.500-.5";
+    Health "M12 19.500S4.500 15 4.500 9.300A4.100 4.100 0 0 1 12 7a4.100 4.100 0 0 1 7.500 2.300C19.500 15 12 19.500 12 19.500z";
+    Go "M8 5.500v13l10.500-6.500z";
+    Settings "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.800v4.400M9 14.800v4.400";
+    Back "M14.500 5.500 8 12l6.500 6.500";
+    Next "M9.500 5.500 16 12l-6.500 6.500";
+    Close "M6.500 6.500l11 11M17.500 6.500l-11 11";
+    Check "M5 12.500 10 17.500 19.500 7.500";
+    Alert "M12 4 3.500 19h17zM12 10v4M12 16.500v.2";
+    Info "M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17zM12 11v5M12 8v.2";
+    Pause "M9 6v12M15 6v12";
+    Stop "M7.500 7.500h9v9h-9z";
+    Lap "M6 21V4.500M6 5h11l-2.500 3.500L17 12H6";
+    Plus "M12 5v14M5 12h14";
+    Minus "M5 12h14";
+    Edit "M4.500 19.500l1-4L16 5l3 3L8.500 18.500zM14 7l3 3";
+    Trash "M5 7h14M9.500 7V4.500h5V7M7 7l.8 12.500h8.400L17 7M10.500 10.500v5.500M13.500 10.500v5.500";
+    Share "M12 14.500V4M8 7.500 12 3.500l4 4M6 11.500v8h12v-8";
+    Run "M14.500 5.800a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM5.500 11l3-3 4 .5 2.500 3.500h3.500M12.500 8.500 10 13l3.500 2.500-1 5.500M10 13l-1.500 4H5";
+    Walk "M13 5.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM8 12.500 9.500 9l3-1 2 3.500 2.500 1M12.500 8 11.500 14l2.500 3 .5 4.500M11.500 14 10 18l-2 3.500";
+    Hike "M13 5.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM12.500 8l-1 6 2.500 3v4.500M11.500 14 9 21.500M12.500 8 9 9.500l-1 4M12.500 9l3 3h2.500v9.500";
+    Ride "M6 19.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM18 19.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM6 16l3.500-6.500h5.500L18 16M9.500 9.500l3 6.500 2.500-6.500-1-3h2.500M8 7h3";
+    Swim "M3.500 18c1.400 0 1.400-1 2.800-1s1.400 1 2.900 1 1.400-1 2.800-1 1.400 1 2.900 1 1.400-1 2.800-1 1.400 1 2.800 1M5.500 13.500 11 9 8.500 6.500l4-2M11 9l5 4.500M17.500 9.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z";
+    Gym "M3.500 12h17M6.500 7.500v9M17.500 7.500v9M4.500 9.500v5M19.500 9.500v5";
+    Water "M12 4s5.500 5.800 5.500 10a5.500 5.500 0 0 1-11 0C6.500 9.800 12 4 12 4z";
+    Ball "M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17zM3.700 10.500c5 .5 9 4 10 9.800M20.300 13.500c-5-.5-9-4-10-9.800";
+    Steps "M8.500 4c1.700 0 2.500 1.700 2.500 4 0 1.500-.5 2.500-.5 4H6.700C6.500 10 5.500 9 5.500 7c0-1.800 1.300-3 3-3zM6.900 14.500h3.500c.2 1.500-.6 2.500-1.700 2.500s-1.900-1-1.800-2.500zM15.500 7c-1.700 0-2.500 1.700-2.500 4 0 1.500.5 2.500.5 4h3.800c.2-2 1.200-3 1.200-5 0-1.800-1.300-3-3-3zM17.100 17.500h-3.500c-.2 1.500.6 2.500 1.700 2.500s1.900-1 1.800-2.500z";
+    Moon "M19.500 14.200A8 8 0 0 1 9.800 4.500a8 8 0 1 0 9.700 9.700z";
+    Pulse "M3 12.500h4l2.200-6 4 11.500 2.600-7.500 1.200 2H21";
+    Lungs "M12 4v7M12 11c-1 2-2.500 2.500-2.500 2.500M12 11c1 2 2.500 2.500 2.500 2.500M9 7.500C6 8.500 4 13 4 17c0 2 .7 2.500 2 2.500 2.500 0 3.500-1.500 3.500-3.500V8.500zM15 7.500c3 1 5 5.500 5 9.500 0 2-.7 2.500-2 2.500-2.500 0-3.500-1.500-3.500-3.500V8.500z";
+    Oxygen "M9 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM15.500 15.500c.3-1 2.500-1.200 2.500.3 0 1.200-2.500 2-2.500 3.700H18.500";
+    Thermo "M12 15V5.500a2 2 0 1 0-4 0V15a4 4 0 1 0 4 0zM10 9v8M15 6h3M15 9.500h2M15 13h3";
+    Scale "M5 5h14v14H5zM8.500 9.500a5 5 0 0 1 7 0L12 13z";
+    Stairs "M4 19h4v-4.500h4V10h4V5.500h4";
+    Flame "M12 20.500c-3.500 0-6-2.300-6-5.600 0-4 4-5.400 4.500-10.400 3 1.500 4.500 4 4.200 6.500 1-.4 1.500-1.200 1.600-2 1.200 1.500 1.700 3.500 1.700 5.900 0 3.300-2.500 5.600-6 5.600z";
+    Route "M6 20.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 7.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 18.500h7.500a3 3 0 0 0 0-6h-7a3 3 0 0 1 0-6H16";
+    Clock "M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17zM12 7.500V12l3.200 2";
+    Mountain "M3 18.500 9 8l3.500 6 2.500-4 6 8.500z";
+    Bluetooth "M7 8l10 8-5 4.500v-17L17 8 7 16";
+    Battery "M4 8h13.500v8H4zM20 10.500v3M6.500 10.500v3M9.500 10.500v3";
+    Link "M10 14a3.500 3.500 0 0 0 5 0l3-3a3.500 3.500 0 0 0-5-5l-1 1M14 10a3.500 3.500 0 0 0-5 0l-3 3a3.500 3.500 0 0 0 5 5l1-1";
+    Book "M12 6.500C10 5 7.500 4.500 4.500 4.500v13c3 0 5.500.5 7.500 2 2-1.500 4.500-2 7.500-2v-13c-3 0-5.500.5-7.500 2zM12 6.500v13";
+    Lock "M6.500 11h11v9h-11zM9 11V8a3 3 0 0 1 6 0v3M12 14.500v2";
+    Heart "M12 19.500S4.500 15 4.500 9.300A4.100 4.100 0 0 1 12 7a4.100 4.100 0 0 1 7.500 2.300C19.500 15 12 19.500 12 19.500z";
+    Food "M7 3.500v6.500M4.500 3.500V8a2.500 2.500 0 0 0 5 0V3.500M7 10.500v10M17 20.500v-7h-2.500c0-5 1-8.500 2.500-10z";
+    Signal "M12 19v-6M8.500 9.800a5 5 0 0 1 7 0M5.500 6.800a9 9 0 0 1 13 0M12 13h.1";
+}
+
+#[component]
+pub fn Glyph(icon: Icon, #[props(default = 24)] size: u32) -> Element {
+    rsx! {
+        svg {
+            class: "glyph",
+            view_box: "0 0 24 24",
+            width: "{size}",
+            height: "{size}",
+            fill: if icon == Icon::Go { "currentColor" } else { "none" },
+            stroke: "currentColor",
+            stroke_width: "1.8",
+            stroke_linecap: "round",
+            stroke_linejoin: "round",
+            "aria-hidden": "true",
+            path { d: icon.path() }
+        }
+    }
+}
+
+pub fn sport(sport: paceborne_core::Sport) -> Icon {
+    use paceborne_core::{sport::Rate, Sport};
+    match sport {
+        Sport::Hike | Sport::Snowshoe | Sport::Climb => Icon::Hike,
+        s if s.is_run() => Icon::Run,
+        s if s.is_walk() || s == Sport::Golf => Icon::Walk,
+        s if s.is_ride() => Icon::Ride,
+        Sport::PoolSwim | Sport::OpenSwim => Icon::Swim,
+        Sport::Row
+        | Sport::Kayak
+        | Sport::Paddleboard
+        | Sport::Surf
+        | Sport::Windsurf
+        | Sport::Kitesurf
+        | Sport::Sail => Icon::Water,
+        Sport::AlpineSki | Sport::TourSki | Sport::NordicSki | Sport::Snowboard => Icon::Mountain,
+        Sport::Football
+        | Sport::Rugby
+        | Sport::Hockey
+        | Sport::Basketball
+        | Sport::Volleyball
+        | Sport::Tennis
+        | Sport::Padel
+        | Sport::Pickleball
+        | Sport::Badminton
+        | Sport::Squash
+        | Sport::TableTennis => Icon::Ball,
+        Sport::Stairs => Icon::Stairs,
+        s if s.rate() == Rate::None || matches!(s, Sport::Elliptical | Sport::IndoorRow) => Icon::Gym,
+        _ => Icon::Run,
+    }
+}

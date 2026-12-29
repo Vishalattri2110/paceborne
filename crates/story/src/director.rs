@@ -138,6 +138,8 @@ pub struct Director {
     ending: bool,
     /// A scene has begun and not ended.
     open: bool,
+    /// The run has ended. No more time passes, so nothing may wait for it.
+    over: bool,
 }
 
 fn median(values: impl Iterator<Item = f32>) -> Option<f32> {
@@ -164,6 +166,7 @@ impl Director {
             number: 0,
             ending: false,
             open: false,
+            over: false,
         }
     }
 
@@ -259,9 +262,35 @@ impl Director {
             self.doing = Doing::Nothing;
             self.scene = self.scene.max(self.mission.scenes.len() - 1);
             self.start_scene(true, &mut out);
+        }
+        self.over = true;
+        match &mut self.doing {
+            Doing::Chasing { win, .. } => {
+                for beat in std::mem::take(win).into_iter().rev() {
+                    self.queue.push_front(beat);
+                }
+                self.doing = Doing::Nothing;
+            }
+            Doing::Choosing { .. } => self.close_choice(1, &mut out),
+            Doing::Effort { .. } => self.doing = Doing::Nothing,
+            Doing::Nothing | Doing::Playing { .. } => {}
+        }
+        // A scene that was not the last is left where it is.
+        if self.ending {
             self.advance(&mut out);
+        } else {
+            self.queue.clear();
+            self.doing = Doing::Nothing;
         }
         out
+    }
+
+    /// The last scene was cut off. It counts, because everything asked of the runner is done.
+    pub fn close(&mut self) {
+        if self.ending {
+            self.outcome.finished = true;
+            self.outcome.next_scene = self.mission.scenes.len();
+        }
     }
 
     fn start_scene(&mut self, now: bool, out: &mut Vec<Action>) {
@@ -416,6 +445,18 @@ impl Director {
                     }
                     None
                 }
+                Beat::Chase { win, .. } if self.over => {
+                    for beat in win.into_iter().rev() {
+                        self.queue.push_front(beat);
+                    }
+                    None
+                }
+                Beat::Choice { id, a, b, .. } if self.over => {
+                    self.doing = Doing::Choosing { id, left: 0.0, usual: None, quick: 0.0, a, b };
+                    self.close_choice(1, out);
+                    None
+                }
+                Beat::Effort { .. } if self.over => None,
                 // These take time, so what was said before them is played first.
                 timed if !sounds.is_empty() => {
                     self.queue.push_front(timed);
@@ -587,6 +628,26 @@ scene end
         assert!(matches!(&last[1], Action::Play { sounds, .. } if sounds.len() == 1), "{last:?}");
         let Action::Play { number, .. } = last[1] else { panic!() };
         assert_eq!(d.played(number), [Action::Finished]);
+    }
+
+    #[test]
+    fn a_last_scene_that_asks_for_something_ends_without_time() {
+        let text = "mission t\ntitle T\nscene start\n  IONA: Go.\nscene end\n  IONA: One.\n  effort easy 60\n  chase x 60\n  win\n    IONA: Two.\n  lose\n    IONA: No.\n  end\n  choice y 20 \"A\" \"B\"\n  a\n    IONA: No.\n  b\n    IONA: Three.\n  end\n";
+        for seconds in [700, 725, 760, 800] {
+            let mut d = Director::new(parse(text).unwrap(), setup(12.0));
+            play(&mut d, seconds, |_, _| 2.0);
+            let mut actions = d.finish();
+            while !d.is_finished() {
+                let Some(Action::Play { number, .. }) = actions.iter().find(|a| matches!(a, Action::Play { .. }))
+                else {
+                    // What was heard before the end is still playing.
+                    actions = d.played(d.number);
+                    continue;
+                };
+                actions = d.played(*number);
+            }
+            assert_eq!(d.outcome().next_scene, 2);
+        }
     }
 
     #[test]

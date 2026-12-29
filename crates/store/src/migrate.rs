@@ -5,7 +5,8 @@
 use crate::{Result, StoreError};
 use rusqlite::Connection;
 
-const STEPS: &[&str] = &["
+const STEPS: &[&str] = &[
+    "
     CREATE TABLE kv (key TEXT PRIMARY KEY, json TEXT NOT NULL) WITHOUT ROWID;
     CREATE TABLE activity (
         id TEXT PRIMARY KEY,
@@ -19,7 +20,30 @@ const STEPS: &[&str] = &["
         activity TEXT PRIMARY KEY REFERENCES activity (id) ON DELETE CASCADE,
         data BLOB NOT NULL
     );
-"];
+",
+    "
+    CREATE TABLE reading (
+        kind TEXT NOT NULL,
+        start_ms INTEGER NOT NULL,
+        end_ms INTEGER NOT NULL,
+        value REAL NOT NULL,
+        value2 REAL,
+        source TEXT NOT NULL,
+        origin TEXT NOT NULL,
+        device TEXT NOT NULL,
+        record TEXT NOT NULL,
+        PRIMARY KEY (kind, start_ms, origin, record)
+    ) WITHOUT ROWID;
+    CREATE INDEX reading_record ON reading (record);
+    CREATE TABLE sleep (
+        record TEXT PRIMARY KEY,
+        start_ms INTEGER NOT NULL,
+        end_ms INTEGER NOT NULL,
+        json TEXT NOT NULL
+    );
+    CREATE INDEX sleep_end ON sleep (end_ms);
+",
+];
 
 pub fn run(db: &mut Connection) -> Result {
     let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
