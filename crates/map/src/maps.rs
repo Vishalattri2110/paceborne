@@ -6,7 +6,7 @@ use crate::{
     archive::Archive,
     cache::{Cache, Room, Stored},
     draw::{draw, Look, Picture},
-    features::Features,
+    features::{Features, Spot, SIDE},
     net::{Answer, Ask, Fetch},
     relief::{height, Encoding, Heights, Relief},
     source::{host, Content, Credit, Origin, Source, PARALLEL},
@@ -563,6 +563,27 @@ impl Maps {
         };
         let data: Vec<(Tile, &Features)> = data.iter().map(|(t, f)| (*t, &**f)).collect();
         (draw(tile, &data, relief.as_ref(), look), missing)
+    }
+
+    /// The town, village or part of a town around a place, as far as the map names one.
+    pub fn whereabouts(&self, pos: Pos) -> Option<String> {
+        [12, 10, 8].into_iter().find_map(|z| {
+            let t = Tile::at(pos, z.min(self.deepest(&self.settings().map)));
+            let all = self.features(t).ok()?;
+            let near = all.places.iter().filter_map(|p| {
+                let reach = match p.spot {
+                    Spot::City => 9000.0,
+                    Spot::Town => 4000.0,
+                    Spot::Village | Spot::Suburb => 2000.0,
+                    Spot::Hamlet => 1000.0,
+                    _ => return None,
+                };
+                let side = f64::from(SIDE);
+                let far = t.pos(f64::from(p.at.0) / side, f64::from(p.at.1) / side).distance(pos) / reach;
+                (far < 1.0).then_some((far, &p.name))
+            });
+            near.min_by(|a, b| a.0.total_cmp(&b.0)).map(|n| n.1.clone())
+        })
     }
 
     /// The height of the ground, from the finest terrain tiles.

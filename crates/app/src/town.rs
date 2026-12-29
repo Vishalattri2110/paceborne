@@ -690,6 +690,20 @@ fn draw(tile: Tile) -> Vec<u8> {
         let tap = [("class", Text("drinking_water")), ("subclass", Text("drinking_water"))];
         point("poi", 14, &tap, (at.0 + 12.0, at.1 + 12.0));
     }
+    let shops = [
+        ("cafe", "Slipway Cafe", middle(node(3, 0), node(4, 0))),
+        ("cafe", "The Warm Oven", town.nodes[node(6, 3)]),
+        ("bicycle", "Quay Cycles", middle(node(5, 2), node(6, 2))),
+        ("toilets", "", town.nodes[node(2, 1)]),
+    ];
+    for (class, name, at) in shops {
+        point(
+            "poi",
+            14,
+            &[("class", Text(class)), ("subclass", Text(class)), ("name", Text(name))],
+            (at.0 - 12.0, at.1 + 12.0),
+        );
+    }
     let shore = coast(4.62);
     point("water_name", 12, &[("class", Text("bay")), ("name", Text("Harbour"))], round(4.62, shore + 330.0));
     w.finish()
@@ -778,6 +792,15 @@ mod tests {
             assert!(longest < 90.0, "{longest}");
         }
         assert!(height((250.0, 480.0)) > 150.0 && height((9000.0, 0.0)) == 0.0);
+    }
+
+    #[test]
+    fn places_have_the_name_of_their_town() {
+        let (maps, town) = (maps(), Town::get());
+        let name = |n: usize| maps.whereabouts(Pos::from_flat(PLACE, town.nodes[n]));
+        assert_eq!(name(HOME).as_deref(), Some("Merrow Quay"));
+        assert_eq!(name(Town::NORTH_RING).as_deref(), Some("Northend"));
+        assert_eq!(maps.whereabouts(Pos::from_flat(PLACE, (30_000.0, 0.0))), None);
     }
 
     #[test]

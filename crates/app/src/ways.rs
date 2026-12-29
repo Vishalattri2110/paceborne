@@ -8,7 +8,7 @@ use paceborne_core::{
     track::Point,
     Sport,
 };
-use paceborne_formats::{course::Course, gpx, tcx};
+use paceborne_formats::{course::Course, fit, gpx, tcx};
 use paceborne_map::Missing;
 use paceborne_route::{
     cues,
@@ -198,7 +198,14 @@ impl Book {
     /// Reads routes from the text of a file. Gives their number, or nothing if there is none in it.
     pub fn read(self, name: &str, bytes: &[u8]) -> Option<usize> {
         let head = String::from_utf8_lossy(&bytes[..bytes.len().min(4096)]).to_ascii_lowercase();
-        let found = if head.contains("trainingcenterdatabase") { tcx::read(bytes) } else { gpx::read(bytes) }.ok()?;
+        let found = if fit::is_fit(bytes) {
+            fit::read(bytes)
+        } else if head.contains("trainingcenterdatabase") {
+            tcx::read(bytes)
+        } else {
+            gpx::read(bytes)
+        };
+        let found = found.ok()?;
         let mut courses = found.courses;
         // Many programs write a route as a track without times.
         courses.extend(found.recordings.into_iter().map(|r| {
@@ -231,8 +238,8 @@ fn file_name(name: &str) -> String {
     }
 }
 
-/// Writes a text to the folder for sharing and hands it to the system.
-pub fn share_file(app: App, name: &str, kind: &str, text: &str) {
+/// Writes a file to the folder for sharing and hands it to the system.
+pub fn share_file(app: App, name: &str, kind: &str, text: impl AsRef<[u8]>) {
     let to = system::share_dir().join(name);
     if std::fs::write(&to, text).is_err() {
         return app.warn("The file could not be written. Is the storage full?");
@@ -243,13 +250,19 @@ pub fn share_file(app: App, name: &str, kind: &str, text: &str) {
 
 pub fn share_gpx(app: App, course: &Course, private: bool) {
     let Some(course) = seen(app, course, private) else { return };
-    share_file(app, &format!("{}.gpx", file_name(&course.name)), "application/gpx+xml", &gpx::write_course(&course));
+    share_file(app, &format!("{}.gpx", file_name(&course.name)), "application/gpx+xml", gpx::write_course(&course));
 }
 
 pub fn share_tcx(app: App, course: &Course, private: bool) {
     let Some(course) = seen(app, course, private) else { return };
     let name = format!("{}.tcx", file_name(&course.name));
-    share_file(app, &name, "application/vnd.garmin.tcx+xml", &tcx::write_course(&course));
+    share_file(app, &name, "application/vnd.garmin.tcx+xml", tcx::write_course(&course));
+}
+
+pub fn share_fit(app: App, course: &Course, private: bool) {
+    let Some(course) = seen(app, course, private) else { return };
+    let name = format!("{}.fit", file_name(&course.name));
+    share_file(app, &name, "application/octet-stream", fit::write_course(&course));
 }
 
 /// The route as it leaves the device.

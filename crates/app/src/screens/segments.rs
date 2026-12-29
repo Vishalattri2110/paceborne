@@ -8,7 +8,7 @@ use super::{
 use crate::{
     atlas::Atlas,
     model::{local, App, Screen},
-    segments::{Mine, Try},
+    segments::{same_kind, Mine, Try},
     ui::{
         charts::RouteShape,
         icons::{Glyph, Icon},
@@ -26,7 +26,10 @@ use paceborne_core::{
 };
 use paceborne_formats::course::Course;
 use paceborne_map::{Overlay, Tone};
-use paceborne_route::{segment::SHORTEST, Segment};
+use paceborne_route::{
+    segment::{NoMatch, SHORTEST},
+    Segment,
+};
 use paceborne_session::RaceState;
 use std::sync::Arc;
 
@@ -118,7 +121,11 @@ pub fn ActivitySegments(activity: Activity) -> Element {
         .collect();
     found.sort_by_key(|(_, _, t)| t.from);
     let id = activity.id.clone();
+    let mut asks = use_signal(|| false);
+    let others = all.iter().filter(|m| may_match(m, &activity) && !m.tries.iter().any(|t| t.activity == activity.id));
+    let others: Vec<Segment> = others.map(|m| m.segment.clone()).collect();
     rsx! {
+        if *asks.read() { Missed { id: id.clone(), segments: others.clone(), onclose: move |()| asks.set(false) } }
         section { class: "card",
             div { class: "section-head", style: "margin:0",
                 h2 { "Segments" }
@@ -134,6 +141,45 @@ pub fn ActivitySegments(activity: Activity) -> Element {
                         onclick: { let id = m.segment.id.clone(); move |()| app.open(Screen::Map(Page::Segment(id.clone()))) } }
                 }
             }
+            if !others.is_empty() {
+                button { class: "text-button", onclick: move |_| asks.set(true), "Is one missing?" }
+            }
+        }
+    }
+}
+
+fn may_match(m: &Mine, activity: &Activity) -> bool {
+    !m.segment.dangerous && same_kind(m.segment.sport, activity.sport)
+}
+
+/// Why an activity has no time on a segment, in words.
+fn reason(why: NoMatch, units: Units) -> String {
+    match why {
+        NoMatch::Start => "You passed near it, but not its start.".into(),
+        NoMatch::End => "You began it, but did not come to its end.".into(),
+        NoMatch::Direction => "You went the other way round.".into(),
+        NoMatch::Left { after, by } => {
+            format!("After {} you were {} beside the way.", units.distance_named(after), units.height(by))
+        }
+    }
+}
+
+/// The segments near a way that got no time from it, each with the reason.
+#[component]
+fn Missed(id: String, segments: Vec<Segment>, onclose: EventHandler<()>) -> Element {
+    let app = use_context::<App>();
+    let units = app.profile.read().units;
+    let found = use_hook(|| {
+        let points = app.store().borrow().points(&id).unwrap_or_default();
+        let way: Vec<Pos> = points.iter().filter_map(|p| p.pos).step_by(5).collect();
+        let near = |s: &&Segment| s.line.iter().step_by(4).any(|a| way.iter().any(|b| a.distance(*b) < 60.0));
+        let why = |s: &Segment| Some((s.name.clone(), reason(s.find(&points).err()?, units)));
+        segments.iter().filter(near).filter_map(why).collect::<Vec<_>>()
+    });
+    rsx! {
+        Sheet { title: "Segments without a time", onclose,
+            if found.is_empty() { p { class: "muted", "No other segment is near this way." } }
+            ul { class: "reasons", for (name, why) in found { li { b { "{name}" } span { "{why}" } } } }
         }
     }
 }

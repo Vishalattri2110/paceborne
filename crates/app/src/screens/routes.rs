@@ -122,13 +122,13 @@ fn Bring() -> Element {
     let data = use_context::<super::data::Data>();
     let atlas = use_context::<Atlas>();
     if system::IS_ANDROID {
-        return rsx! { Row { icon: Icon::Download, title: "Bring in a file", text: "GPX or TCX", onclick: move |()| data.pick_routes() } };
+        return rsx! { Row { icon: Icon::Download, title: "Bring in a file", text: "GPX, TCX or FIT", onclick: move |()| data.pick_routes() } };
     }
     rsx! {
         label { class: "row file-row",
             span { class: "badge", Glyph { icon: Icon::Download, size: 22 } }
-            span { class: "row-text", b { "Bring in a file" } span { "GPX or TCX" } }
-            input { r#type: "file", accept: ".gpx,.tcx", multiple: true, "aria-label": "Bring in a file",
+            span { class: "row-text", b { "Bring in a file" } span { "GPX, TCX or FIT" } }
+            input { r#type: "file", accept: ".gpx,.tcx,.fit", multiple: true, title: "", "aria-label": "Bring in a file",
                 onchange: move |e| async move {
                     let mut all = Vec::new();
                     for file in e.files() {
@@ -214,6 +214,7 @@ pub fn RoutePage(id: String) -> Element {
     let mut cues = use_signal(|| false);
     let leave_out = use_signal(|| true);
     let mut saves = use_signal(|| false);
+    let mut send = use_signal(|| false);
     let mut name = use_signal(|| None::<String>);
     let key = id.clone();
     let layers = use_memo(move || {
@@ -259,8 +260,8 @@ pub fn RoutePage(id: String) -> Element {
         }
     };
     let change = route.clone();
-    let (gpx, tcx) = (route.course.clone(), route.course.clone());
-    let hidden = *more.read() && private::zones(app).is_some_and(|z| private::touches(&route.line(), &z));
+    let shared = route.course.clone();
+    let hidden = *send.read() && private::zones(app).is_some_and(|z| private::touches(&route.line(), &z));
     let gone = id.clone();
     rsx! {
         MapPage { chart, title: route.course.name.clone(), label: "The route. Enter adds a place in the middle.", layers: layers(), ontap: tap,
@@ -332,14 +333,22 @@ pub fn RoutePage(id: String) -> Element {
                     Row { icon: Icon::Fly, title: "Fly over it", text: "The way from the air", onclick: { let id = change.id.clone(); move |()| { more.set(false); app.open(Screen::Map(Page::FlyRoute(id.clone()))); } } }
                     Row { icon: Icon::Flag, title: "Make a segment from it", text: "Your times on a part of the way", onclick: { let id = change.id.clone(); move |()| { more.set(false); app.open(Screen::Map(Page::CutRoute(id.clone()))); } } }
                     Row { icon: Icon::Download, title: "Save the map along it", text: "For places without a connection", onclick: move |()| { more.set(false); saves.set(true); } }
-                    private::LeaveOut { hidden, on: leave_out }
-                    Row { icon: Icon::Share, title: "Share as GPX", text: "For nearly every watch and app", onclick: move |()| { more.set(false); ways::share_gpx(app, &gpx, *leave_out.read()); } }
-                    Row { icon: Icon::Share, title: "Share as TCX", text: "With turn cues for older devices", onclick: move |()| { more.set(false); ways::share_tcx(app, &tcx, *leave_out.read()); } }
+                    Row { icon: Icon::Share, title: "Share as a file", text: "GPX, TCX or FIT", onclick: move |()| { more.set(false); send.set(true); } }
                     Row { icon: Icon::Trash, tone: "heart", title: "Delete", onclick: move |()| {
                         more.set(false);
                         app.back();
                         if atlas.book.delete(&gone) { app.say("The route was deleted."); }
                     } }
+                }
+            }
+        }
+        if *send.read() {
+            Sheet { title: "Share the route", onclose: move |()| send.set(false),
+                div { class: "rows flat",
+                    private::LeaveOut { hidden, on: leave_out }
+                    for (kind, text, share) in FILES {
+                        Row { key: "{kind}", icon: Icon::Share, title: kind, text, onclick: { let course = shared.clone(); move |()| { send.set(false); share(app, &course, *leave_out.read()); } } }
+                    }
                 }
             }
         }
@@ -357,6 +366,14 @@ pub fn RoutePage(id: String) -> Element {
         }
     }
 }
+
+type Share = fn(App, &Course, bool);
+
+const FILES: [(&str, &str, Share); 3] = [
+    ("GPX", "For nearly every app and watch", ways::share_gpx),
+    ("FIT", "For watches and bike computers, with turns", ways::share_fit),
+    ("TCX", "For older devices, with turns", ways::share_tcx),
+];
 
 const PLACES: [(&str, Turn); 5] = [
     ("Place", Turn::Note),

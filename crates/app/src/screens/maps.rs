@@ -225,9 +225,31 @@ pub fn TraceCard(id: String, points: ReadSignal<Vec<Point>>, pins: ReadSignal<Ve
         all.extend(pins.read().iter().map(|(pos, text)| Overlay::Pin { pos: *pos, text: text.clone() }));
         Layers::new(all)
     });
+    let atlas = use_context::<Atlas>();
+    let names = use_resource(move || {
+        let ends = {
+            let points = points.read();
+            let mut way = points.iter().filter_map(|p| p.pos);
+            way.next().map(|first| (first, way.next_back().unwrap_or(first)))
+        };
+        // Asks again when the map is switched on.
+        let _ = atlas.online();
+        let shelf = atlas.shelf();
+        async move {
+            let (first, last) = ends?;
+            let find = move || Some((shelf.maps().whereabouts(first)?, shelf.maps().whereabouts(last)));
+            tokio::task::spawn_blocking(find).await.ok().flatten()
+        }
+    });
+    let from_to = match &*names.read() {
+        Some(Some((a, Some(b)))) if a != b => Some(format!("From {a} to {b}")),
+        Some(Some((a, _))) => Some(a.clone()),
+        _ => None,
+    };
     rsx! {
         div { class: "map-card",
             MapView { chart, label: "The way of this activity", layers: layers(), still: true }
+            if let Some(text) = from_to { p { class: "map-where", "{text}" } }
             button { class: "map-open", "aria-label": "Open the map", onclick: move |_| app.open(Screen::Map(Page::Trace(id.clone()))),
                 span { Glyph { icon: Icon::Expand, size: 20 } }
             }
