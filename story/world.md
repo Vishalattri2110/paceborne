@@ -1,0 +1,172 @@
+# The world of Paceborne
+
+This page is for people who write missions. It gives away the whole story. If you only want to run, stop here.
+
+## In one paragraph
+
+A storm-beaten Atlantic coast of islands, causeways and drowned villages. Two winters ago a fever came, and a third of the people got up from it and began to walk: slowly, together, out and back like a tide. People call it the Drift. The healthy who stayed live in old lighthouses, linked by a chain of radios called the Line. Couriers carry oil, medicine and letters between the lights on foot. You are the courier of Harrow Light. Then a station that has been dead since the first night begins to answer, and it answers only with old recordings.
+
+## The place
+
+The coast has no name in the missions beyond "the coast". No country is named. All places are invented.
+
+The nine lights, from north to south, with the way on foot from Harrow:
+
+| Light | From Harrow | What it is | At the start |
+|---|---|---|---|
+| Far Skerry | 38 km, the last 6 by sea | A tower on a rock. Nobody has landed since the first night. | dark, silent |
+| Cold Ness | 23 km north | A weather station. One man, many instruments. | lit, answers with weather |
+| Saint Ebb's | 11 km north | An island with an old priory, reached by the Long Causeway. Home of the Buttoners. | lit, answers |
+| Harrow | 0 | The headland light. The base. | lit, just |
+| The Widow | 6 km south | A tower on a stack, reached at low water by the Salt Stairs. A relay, no people. | lit by itself, relay failing |
+| The Candles | 9 km south-east | Two small lights above Port Sorrel, High Candle and Low Candle. In line, they show the safe way in. | dark |
+| Pell Rock | 17 km south | A squat light on a rocky spit, with a half-house. | dark, silent |
+| Quern | 31 km south | The light and the old coast radio station, with its archive. | thought dead |
+| Dunmarrin | 44 km south | A harbour with walls, cranes and diesel. Seat of the Harbour Board. | lit, sends bulletins |
+
+Other places:
+
+- **Harrow Head**: the headland. The light has 172 steps. Around the tower: kitchen, infirmary, net loft (the school), workshop, walled garden, boat shed, and the gate.
+- **The Teeth**: the reef below Harrow. Ships steer by the light to miss it. The wreck of the *Margaret Fell* lies on it.
+- **Low Harrow**: a drowned village 2 km from the gate. At high water the streets are canals. The church tower stands in the lagoon.
+- **The Long Causeway**: 3 km of road across the sands to Saint Ebb's. The sea covers it twice a day.
+- **Merrick's**: an empty farm with a good barn, inland from Low Harrow.
+- **Hollin Wood**: low, bent oaks between Harrow and Port Sorrel. The wind cannot get in, so sound carries.
+- **Port Sorrel**: the harbour town. Ferry terminal, fish market, library with a lift. The largest tide on the coast, about four hundred people, walks here.
+- **Sorrel Sands**: the long beach south of the town, with the Belvedere Hotel.
+- **Half-houses**: huts between the lights where couriers shelter. Each has a name: the Kettle (has a stove), the Good Shed, the Sulk (faces north).
+- **Storm horns**: grey loudspeakers on poles, two back to back, in every village and at both ends of every causeway. They called people in from gales. Everybody believes they are dead. Birds do not sit on them.
+
+Missions never tell the listener how far or how long in numbers. Somebody may be walking for fifteen minutes or running for two hours. Speak of what can be seen: a tower on the left, a gate behind.
+
+## Time
+
+- **Two winters ago, autumn**: the fever, called the grey week. A third of the people got better, a third were never ill, and a third stood up on the seventh day and did not answer to their names.
+- **19 November, the Night of the Boats**: the Harbour Board ordered the coast to leave by sea in a gale. The horns told people to walk to the harbours. The harbours filled. The horns told them to go home. Then to come again. People with the fever walked among the healthy. Some boats got away. Many did not.
+- **The same night**: Harrow Light was dark for forty minutes. The *Margaret Fell* struck the Teeth.
+- **First winter**: Iona Reeve kept Harrow burning alone.
+- **First spring**: people came to the lights. The Line began with two radios, Harrow and Saint Ebb's.
+- **Second winter**: just over.
+- **3 March**: s01m01.
+- **Late August**: s01m28.
+- **19 November**: the end of season 1, the second anniversary.
+
+Before that night the coast had about 9,000 people. About 3,500 left by sea. About 3,000 drift. About 700 live in the lights. Nobody likes to do the rest of the sum.
+
+## The Drift: rules
+
+1. The sick are called **the drifted**. A group of them on the move is **a tide**. To become one of them is to **go under**, or to **slip**. We never call them walkers, because couriers walk, and never by any word for monsters.
+2. Others have their own words, and the word shows the person. Doctor Pillai says "my patients". The Buttoners say "the company". The Board says "the departed". Bee gives each a name.
+3. They walk slowly, together, out towards the shore and back again. They sleep standing. They drink where they cross streams, and eat what is put in their hands, if somebody does it. Their hair and nails grow. They are alive.
+4. Sound and warmth can make one of them **quicken**. For a minute or two they are fast, frightened and strong. Then it leaves them.
+5. The quickened do not bite, hunt or hate. **They hold on.** They are like somebody drowning who grabs the swimmer. One is a struggle. Twenty is a crush.
+6. Being held is the danger. Held long enough in the cold, among that many, a healthy person begins to walk in step. Some of them go under.
+7. Nobody has caught the fever since the first winter. People still slip now and then: when they are alone, cold, without sleep, and near a tide for days. The more they are spoken to, the less it happens. Everybody on the Line knows this as a saying, "keep talking". Few know that it is simply true.
+8. Couriers do not talk on the road. They hear by an earpiece and answer with a button: one click is yes, two clicks are no. This is why the player never speaks.
+9. Nobody kills the drifted in our missions. A courier carries no weapon.
+
+## The big questions and their answers
+
+**What is the tide?** The last order these people heard. Quern radio fed the storm horns by wire, like an old telephone, with no power needed at the far end. The machine at Quern still plays the evacuation messages, six hours "walk to your harbour", six hours "return to your homes". The healthy hear at most a hum. The drifted hear every word, and do as they are told. The tide is the evacuation, still going on.
+
+**Why does it not keep time with the moon?** The sea's tide comes back every twelve hours and twenty-five minutes. Theirs comes back every eleven hours and forty minutes. The machine has a twelve-hour clock that takes its beat from the generator, and the generator turns a little fast. The kitchen clock at Harrow has the same fault, for the same reason. Tam has the numbers and will not believe them.
+
+**Whose voice is it?** Dilys Parry's. She recorded announcements for half the coast: ferry terminal, library lift, car parks, and one afternoon, for forty pounds and a sandwich, a set of messages "for emergencies". She does not know. She has always joked that nobody ever listened to her.
+
+**Who answers from Quern?** Lowrie Hale, sixteen. He went under in the first winter and walked with a tide that sheltered in the station's hall. A tape of his own grandmother telling a story was playing there. He came back. He is the first who ever did. He lost his speech, so he talks with other people's: he cuts recordings together from the archive.
+
+**Can they come back?** Some. It takes a voice they knew, close by, warm and patient, saying ordinary things. Shouting a name only quickens them. What is for tea works better. Those who come back have lost something: speech, or years, or the wish to be thanked.
+
+**What happens if the machine is switched off?** They stand where they are. In good weather that is a mercy. In winter they die of it within days. The order that keeps them from coming home is also what keeps them moving, sheltered at night and alive.
+
+**What happens if somebody changes the message?** They would do what it says. This is the most dangerous thing on the coast, and by the end of season 1 three groups know it.
+
+**Why was Harrow dark for forty minutes?** Iona switched it off. The tide was coming up the headland to the light, and there were nine people in the tower. The *Margaret Fell* was steering by it. She has told people that the generator failed.
+
+**Where did the fever come from?** From nowhere anybody can be blamed for. It was an illness. Some of the characters need a culprit more than an answer.
+
+## Groups
+
+- **Harrow Light**: practical, crowded, argues at meals. Believes in the Line.
+- **The Buttoners of Saint Ebb's**: they walk beside the drifted, do up their coats, put bread in their hands, and write down who they were. A nickname that stuck. They ask nothing and hope for nothing, and are a little proud of it. They slip more often than anyone, and do not say so.
+- **The Harbour Board of Dunmarrin**: what is left of the authorities. Orderly, fed, polite, with wardens on bicycles. It gave the order on the Night of the Boats. It believes the drifted are dead people who have not been allowed to lie down.
+- **Cold Ness**: Obadiah Crane.
+- **The road**: pedlars, families, people who trust no wall. Fintan Rourke speaks for them, for a fee.
+
+No group is wicked. Every group is wrong about one thing that matters.
+
+## The five seasons
+
+Each has about 40 missions.
+
+**Season 1, Somebody Answers** (March to November). The courier brings oil to Harrow, and Quern answers. The Line is mended light by light, southwards. Wire is taken from a storm horn, and a tide stands still in the rain. Jem Thwaite goes ahead alone and slips. Iona tells the truth about the forty minutes. At Quern (m28) the courier finds the machine, the voice and the boy who came back. Missions 29 to 40: whether to switch it off, Jem called back by the people who loved him, and the second anniversary, when the Board comes for the station.
+
+**Season 2, Voices by Hand** (winter to summer). To call somebody back you need a voice they knew. Couriers now carry recordings: answering machines, wedding tapes, a man counting sheep to his daughter. Each success costs somebody else a hope. Hester's people split. Not everybody who comes back is glad. The Board takes Quern without a blow, by having the better plan for winter. At the end the machine stops in the north.
+
+**Season 3, The Standing Winter**. A thousand people stand still in the snow. The lights must take them in or watch. Barns, soup, quarrels, who sleeps where. Doctor Pillai goes under for eleven days and is called back by the person she trusts least. Tull leaves the Board. In midwinter Far Skerry lights up.
+
+**Season 4, The Boats** (spring to autumn). Those who left by sea are alive, on an island port three days out. They have heard Harrow every night for years and voted, each winter, not to answer. Roz gets her reply, and it is no. A courier's work at sea and on somebody else's roads. What happened to the crew of the *Margaret Fell*, and what Bee's father did with his place in the lifeboat.
+
+**Season 5, Slack Water**. One last message for every horn on the coast. What do you say to the people who are left? Everyone wants to write it. Dilys has to read it. The last tide comes in, some of it wakes and some of it lies down. Quern is switched off by the one who was kept alive by it. Bee switches off Harrow Light, because it is morning.
+
+## Themes
+
+- **What is owed to the sick**, when they cannot thank you, cannot get better soon, and frighten you.
+- **Who may switch a light off.** Our answer, found late: the one who will be there to light it again.
+- **Talking as care.** The radio is company first and news second.
+- **Obedience.** Three thousand people do as they are told. So did the man who gave the order.
+- **Ordinary things** hold people in the world: a kettle, a debt, a bad joke with an owner.
+
+## What each of them wants, and is wrong about
+
+| Who | Wants | Is wrong about |
+|---|---|---|
+| Iona | the whole Line answering | that people would leave if they knew what she did |
+| Tam | his tables right to the minute | what moves the drifted |
+| Doctor Pillai | one patient cured | that warmth alone will do it, and that she herself is safe |
+| Nuala | her son Cathal at her table | that she would know him anywhere |
+| Roz | an answer from home, across the ocean | that nobody answers because she is not loud enough |
+| Femi | to find the couple whose wedding he came to | that he is only here for the weekend |
+| Jem | to be the first at Quern | that being fast is the same as being brave |
+| Dilys | to be listened to | that nobody ever did |
+| Bee | to be a courier, and a letter from her father | that he is on his way |
+| Hester | that nobody walks alone | that hope is unkind |
+| Crane | company, though he will not say so | nearly every forecast |
+| Fintan | to be welcome somewhere | that everyone has a price |
+| Vane | to finish what he began, decently | that nobody is left inside them |
+| Tull | to do a job properly | who she is doing it for |
+| Idris | his sister to ring first | that there is time to wait for it |
+| Lowrie | to be answered | that he must hide what he was |
+
+## How they talk
+
+- Couriers click, others talk. React to a click when it matters, and leave it out when it does not.
+- After a gap the first line tells a listener who was deep in a song where they are and who is speaking.
+- Iona gets formal when she is frightened. Nuala gets louder. Doctor Pillai gets shorter. Femi gets polite. Tam goes silent.
+- Two people in a scene should want two different things.
+- One good detail is enough. Let the listener do some of the work.
+- A joke belongs to one person. When it comes back, something about it has changed.
+- Read each line aloud. If anybody else could say it, it is not finished.
+
+## Things we never do
+
+- We never say or hint at the player's sex, age, looks, body, weight, health or pace. The player is "courier".
+- Nobody is mocked for being slow. A letter that was walked is as good as a letter that was run.
+- We never ask for unsafe running. In a chase we ask for "quicker than you were", never for a sprint. Traffic is mentioned once, in the first mission, and after that the app does it.
+- No distances, paces or times for the listener's own run in the words.
+- No gore, no weapons, no killing of the drifted, no cruelty as a joke.
+- No child in mortal danger for the thrill of it.
+- No speech that explains the plot. If two people both know it, they do not tell each other.
+- No villain who enjoys it.
+- No borrowed names, places, plots or catchphrases.
+- No chase whose loss kills the player or ends the mission. Losing costs something, and the story remembers it.
+- No choice with a right answer.
+
+## Marks that missions leave
+
+A mission may ask for these with `if`. A choice called `gate` leaves `gate-a` or `gate-b`.
+
+The list is kept in the order of the missions. Add yours when you add one.
+
+| Mark | From | Means |
+|---|---|---|
