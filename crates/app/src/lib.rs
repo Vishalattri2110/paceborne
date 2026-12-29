@@ -3,14 +3,17 @@
 
 mod app;
 mod atlas;
+mod circle;
 mod desktop;
 mod model;
+mod net;
 mod options;
 #[cfg(target_os = "android")]
 mod pulse;
 mod run;
 mod screens;
 mod segments;
+pub mod sending;
 mod sim;
 pub mod system;
 mod town;

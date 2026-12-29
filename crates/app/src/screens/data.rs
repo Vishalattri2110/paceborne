@@ -2,6 +2,7 @@
 //! Your data: files of other programs come in, everything goes out, and backups.
 
 use crate::{
+    atlas::Atlas,
     model::{App, Screen},
     system,
     ui::{
@@ -58,6 +59,9 @@ pub struct Data {
     stop: Signal<Arc<AtomicBool>>,
     /// A backup that waits for its password.
     locked: Signal<Option<PathBuf>>,
+    /// The files were asked for as routes, not as activities.
+    routes: Signal<bool>,
+    atlas: Atlas,
 }
 
 enum News {
@@ -67,12 +71,14 @@ enum News {
 
 type Tell<'a> = &'a dyn Fn(Doing) -> bool;
 
-pub fn provide(app: App) -> Data {
+pub fn provide(app: App, atlas: Atlas) -> Data {
     use_context_provider(|| Data {
         app,
         doing: Signal::new(Doing::Nothing),
         stop: Signal::new(Arc::default()),
         locked: Signal::new(None),
+        routes: Signal::new(false),
+        atlas,
     })
 }
 
@@ -119,8 +125,7 @@ impl Data {
             // The made-up person lives in memory only.
             let store = self.app.store();
             let end = work(&mut store.borrow_mut(), &|_| true).unwrap_or_else(plain);
-            self.doing.set(end);
-            return self.app.reload();
+            return self.end(end);
         }
         let stop = Arc::new(AtomicBool::new(false));
         self.stop.set(stop.clone());
@@ -139,10 +144,7 @@ impl Data {
             while let Some(one) = news.recv().await {
                 match one {
                     News::Step(step) => self.doing.set(step),
-                    News::End(end) => {
-                        self.doing.set(end);
-                        self.app.reload();
-                    }
+                    News::End(end) => self.end(end),
                 }
             }
             // A thread that broke off sends no end.
@@ -150,6 +152,26 @@ impl Data {
                 self.doing.set(Doing::Failed("It broke off. What was already brought in stays.".into()));
             }
         });
+    }
+
+    fn end(mut self, end: Doing) {
+        self.app.reload();
+        self.atlas.book.reload();
+        if let Doing::Taken(report) = &end {
+            self.atlas.book.add(&report.courses);
+        }
+        self.doing.set(end);
+    }
+
+    /// Asks for files that are to become routes.
+    pub fn pick_routes(mut self) {
+        self.routes.set(true);
+        system::act("pick");
+    }
+
+    /// Whether the files that came are for the routes. The next ones are not.
+    pub fn takes_routes(mut self) -> bool {
+        self.routes.replace(false)
     }
 
     /// Files that were chosen here or opened with Paceborne.
@@ -280,6 +302,7 @@ pub fn YourData() -> Element {
         app.store().borrow().get::<Option<i64>>("backed-up").ok().flatten()
     };
     let choose = move |_| {
+        data.takes_routes();
         system::ask(json!({ "do": "pick" }));
     };
     rsx! {

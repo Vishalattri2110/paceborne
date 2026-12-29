@@ -4,15 +4,20 @@
 use std::{sync::Arc, time::Duration};
 use ureq::tls::{TlsConfig, TlsProvider};
 
-/// A longer answer is not read.
-const MOST: u64 = 2 << 20;
-
 pub struct Ask {
     pub url: String,
     pub headers: Vec<(String, String)>,
     /// With a body it is sent, without one it is only asked for.
     pub body: Option<String>,
     pub seconds: u64,
+    /// A longer answer is not read.
+    pub most: u64,
+}
+
+impl Default for Ask {
+    fn default() -> Ask {
+        Ask { url: String::new(), headers: Vec::new(), body: None, seconds: 30, most: 2 << 20 }
+    }
 }
 
 // The provider that also builds for phones with nothing but a C compiler.
@@ -25,13 +30,17 @@ fn agent(seconds: u64) -> ureq::Agent {
     ureq::Agent::config_builder()
         .tls_config(tls)
         .http_status_as_error(false)
+        // Another address is not the one that was agreed to.
+        .max_redirects(0)
+        .max_redirects_will_error(false)
         .timeout_connect(Some(Duration::from_secs(10)))
         .timeout_global(Some(Duration::from_secs(seconds)))
         .build()
         .new_agent()
 }
 
-fn wait(ask: &Ask) -> Result<(u16, String), String> {
+/// Waits for the answer: the status and the text.
+pub fn wait(ask: &Ask) -> Result<(u16, String), String> {
     let agent = agent(ask.seconds);
     let mut answer = match &ask.body {
         Some(body) => {
@@ -50,7 +59,7 @@ fn wait(ask: &Ask) -> Result<(u16, String), String> {
         }
     }
     .map_err(|e| e.to_string())?;
-    let text = answer.body_mut().with_config().limit(MOST).read_to_string().map_err(|e| e.to_string())?;
+    let text = answer.body_mut().with_config().limit(ask.most).read_to_string().map_err(|e| e.to_string())?;
     Ok((answer.status().as_u16(), text))
 }
 

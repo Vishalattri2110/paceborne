@@ -81,6 +81,7 @@ pub fn SettingsPage() -> Element {
                 }
                 div { class: "rows", super::maps::SettingsRow {} }
                 div { class: "rows",
+                    Row { icon: Icon::People, title: "Friends and clubs", text: "Over a server that you choose, off until then", onclick: move |()| app.open(Screen::Friends(super::friends::Page::Home)) }
                     Row { icon: Icon::Lock, title: "Your data", text: "Files in and out, encrypted backups", onclick: move |()| app.open(Screen::Data) }
                 }
                 if system::IS_ANDROID {

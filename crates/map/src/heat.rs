@@ -55,6 +55,12 @@ impl Heat {
         out
     }
 
+    /// Another number of visits for the strongest colour.
+    pub fn strongest(mut self, visits: f32) -> Heat {
+        self.full = visits.max(1.0);
+        self
+    }
+
     pub fn is_empty(&self) -> bool {
         self.tracks.is_empty()
     }

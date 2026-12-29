@@ -7,6 +7,8 @@ pub const HELP: &str = "Paceborne: health, activity and story running in one pri
 Usage: paceborne [options]
 
   --sample           Start with a made-up person. Nothing is saved.
+  --server ADDRESS   With --sample: use this server, and fill it with made-up friends when it is empty.
+  --code CODE        The code of an empty server, from its log.
   --screen NAME      Open on one screen, such as today, train, story, health, live or settings.
   --theme NAME       Use light or dark for this run.
   --size WxH         Window size, such as 1440x900, or full.
@@ -17,6 +19,8 @@ Usage: paceborne [options]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Options {
     pub sample: bool,
+    pub server: Option<String>,
+    pub code: Option<String>,
     pub screen: Option<String>,
     pub theme: Option<Theme>,
     pub size: Option<(f64, f64)>,
@@ -54,6 +58,8 @@ impl Options {
         while let Some(arg) = args.next() {
             match arg.as_str() {
                 "--sample" => options.sample = true,
+                "--server" => options.server = args.next(),
+                "--code" => options.code = args.next(),
                 "--screen" => options.screen = args.next(),
                 "--theme" => {
                     options.theme = match args.next().as_deref() {

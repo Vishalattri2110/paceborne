@@ -1,0 +1,70 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Friends, clubs and what they share. */
+.face { width: 2.5rem; height: 2.5rem; border-radius: 50%; flex: none; display: grid; place-items: center; overflow: hidden; font-size: .875rem; font-weight: 640; color: #fff; }
+.face img { width: 100%; height: 100%; object-fit: cover; }
+.face.big { width: 5rem; height: 5rem; font-size: 1.625rem; }
+.t0 { background: #2f6690; } .t1 { background: #7a4b9d; } .t2 { background: #1f6f5c; } .t3 { background: #9c4a2f; } .t4 { background: #5d6470; }
+.person-open { flex: 1; min-width: 0; min-height: 2.75rem; display: flex; align-items: center; gap: .875rem; text-align: left; }
+.card.person-open { flex-direction: row; }
+.row.person .button { flex: none; }
+.row.me { background: var(--lamp-wash); }
+.rank { min-width: 1.5rem; text-align: right; color: var(--soft); font-weight: 620; }
+.board { list-style: none; padding: 0; }
+
+.post { gap: .875rem; }
+.post-head { display: flex; align-items: center; gap: .5rem; }
+.post-body { display: flex; flex-direction: column; align-items: stretch; gap: .75rem; text-align: left; width: 100%; }
+.post-body h3 { display: flex; align-items: center; gap: .5rem; font-size: 1.125rem; }
+.post-facts { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 0; }
+.post-facts dt { font-size: .8125rem; color: var(--soft); }
+.post-facts dd { margin: 0; font-size: 1.125rem; font-weight: 620; letter-spacing: -.015em; }
+.post-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.post-foot .chip:disabled { cursor: default; }
+.post-picture { width: 100%; max-height: 30rem; object-fit: contain; border-radius: 14px; background: var(--sunk); display: block; }
+.feed-side { order: -1; }
+@media (min-width: 52rem) { .feed-side { order: 0; position: sticky; top: 0; } }
+
+.comments, .talk, .together-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+.comments:empty { display: none; }
+.comments li { display: flex; gap: .75rem; }
+.comments li > div { flex: 1; min-width: 0; }
+.comments p, .talk p { overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+.comments .text-button { min-height: 0; padding: 0; color: var(--ink); }
+.say { display: flex; gap: .5rem; align-items: center; }
+.say input, .say textarea { flex: 1; min-width: 0; min-height: 2.75rem; padding: .5rem .875rem; border-radius: 13px; border: 1.5px solid var(--line); background: var(--card); }
+.say input:focus, .say textarea:focus { border-color: var(--lamp); outline: none; }
+.say.stay { position: sticky; bottom: 0; background: var(--page); padding: .75rem 0; z-index: 2; }
+.talk li { max-width: 85%; align-self: flex-start; background: var(--card); border-radius: 18px 18px 18px 6px; padding: .625rem .875rem; box-shadow: var(--shadow); }
+.talk li.mine { align-self: flex-end; background: var(--lamp-wash); border-radius: 18px 18px 6px 18px; }
+
+.waiting { color: var(--soft); padding: 1.5rem 0; text-align: center; }
+.wrong { color: var(--bad); }
+.note { background: var(--sunk); border-radius: 14px; padding: .75rem .875rem; font-size: .9375rem; }
+.icon-button { position: relative; }
+.icon-button .mark { position: absolute; top: .5rem; right: .5rem; width: .625rem; height: .625rem; border-radius: 50%; background: var(--heart); box-shadow: 0 0 0 2px var(--page); }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.count { min-width: 1.5rem; padding: 0 .4375rem; border-radius: .75rem; background: var(--heart); color: #fff; font-size: .8125rem; font-weight: 640; line-height: 1.5rem; text-align: center; }
+:root[data-theme="dark"] .count { color: var(--page); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .count { color: var(--page); } }
+.one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-head { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.file-button { position: relative; overflow: hidden; cursor: pointer; }
+.file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-button:focus-within { outline: 3px solid var(--lamp); outline-offset: 2px; }
+.map-card.pick { height: 15rem; }
+.map-card.tall { height: clamp(18rem, 58vh, 38rem); }
+blockquote { margin: 0; padding-left: .875rem; border-left: 3px solid var(--line); color: var(--soft); overflow-wrap: anywhere; }
+
+/* Everybody who was there. The order of the colours never changes. */
+.together { --w0: #257de0; --w1: #f47230; --w2: #00b894; --w3: #f2a600; --w4: #ee7fac; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .together { --w0: #338ced; --w1: #e76624; --w2: #00a888; --w3: #d28e05; --w4: #e24d8b; } }
+:root[data-theme="dark"] .together { --w0: #338ced; --w1: #e76624; --w2: #00a888; --w3: #d28e05; --w4: #e24d8b; }
+.w0 { --way: var(--w0); } .w1 { --way: var(--w1); } .w2 { --way: var(--w2); } .w3 { --way: var(--w3); } .w4 { --way: var(--w4); }
+.together .way { fill: none; stroke: var(--way); stroke-width: 3; stroke-linejoin: round; opacity: .55; }
+.together .way-at { fill: var(--way); stroke: var(--card); stroke-width: 3; }
+.together-time { display: flex; align-items: center; gap: .75rem; }
+.together-time input, .field input[type="range"] { flex: 1; min-width: 0; accent-color: var(--lamp); }
+.field input[type="range"] { padding: 0; border: 0; background: none; }
+.together-list li { display: flex; align-items: center; gap: .625rem; }
+.together-list span { margin-left: auto; color: var(--soft); }
+.way-dot { width: .75rem; height: .75rem; border-radius: 50%; background: var(--way); flex: none; }

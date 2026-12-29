@@ -119,9 +119,10 @@ pub fn read_files(app: App, atlas: Atlas, files: Vec<(String, Vec<u8>)>) {
 #[component]
 fn Bring() -> Element {
     let app = use_context::<App>();
+    let data = use_context::<super::data::Data>();
     let atlas = use_context::<Atlas>();
     if system::IS_ANDROID {
-        return rsx! { Row { icon: Icon::Download, title: "Bring in a file", text: "GPX or TCX", onclick: |()| system::act("pick") } };
+        return rsx! { Row { icon: Icon::Download, title: "Bring in a file", text: "GPX or TCX", onclick: move |()| data.pick_routes() } };
     }
     rsx! {
         label { class: "row file-row",

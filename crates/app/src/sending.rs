@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Sends the position to the server of the friends while somebody shows it. This runs beside the
+//! recording, so it goes on with the screen off. Without the file that `set` writes nothing is sent.
+
+use crate::{model::App, net};
+use paceborne_core::Point;
+use paceborne_route::privacy::{cut_live, Zone};
+use paceborne_social::{outgoing::spots, Call, EndLive, Refused, SendLive, Spot, Why};
+use paceborne_store::Store;
+use paceborne_tracker::{link::now_ms, Host};
+use serde::{Deserialize, Serialize};
+use std::{
+    path::Path,
+    sync::{Arc, Weak},
+    time::Duration,
+};
+
+/// Places that nobody is to find out, in the store.
+pub const HIDDEN: &str = "hidden-places";
+
+const FILE: &str = "live.json";
+const EVERY: Duration = Duration::from_secs(20);
+/// In one go. The rest follows with the next.
+const MOST: usize = 1000;
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sending {
+    pub address: String,
+    pub pass: String,
+    /// The key of the live position.
+    pub live: String,
+    pub from_ms: i64,
+    pub until_ms: i64,
+}
+
+fn read(dir: &Path) -> Option<Sending> {
+    serde_json::from_slice(&std::fs::read(dir.join(FILE)).ok()?).ok()
+}
+
+pub fn set(app: App, sending: Option<Sending>) {
+    let path = app.dir().join(FILE);
+    let done = match sending {
+        Some(s) => serde_json::to_vec(&s).map_err(Into::into).and_then(|json| std::fs::write(path, json)),
+        None if path.exists() => std::fs::remove_file(path),
+        None => Ok(()),
+    };
+    if done.is_err() {
+        app.warn("This could not be saved. Is the storage full?");
+    }
+}
+
+/// What others get of a recording. Nothing of the heart, and nothing of the private places.
+fn seen(points: &[Point], zones: &[Zone], start_ms: i64, from_ms: i64) -> Vec<Spot> {
+    let late = (start_ms - from_ms) as f64 / 1000.0;
+    let mut out = spots(&cut_live(points, zones), true);
+    for s in &mut out {
+        s.t = ((f64::from(s.t) + late) * 10.0).round() as f32 / 10.0;
+    }
+    // What was before belongs to nobody.
+    out.retain(|s| s.t >= 0.0);
+    out
+}
+
+fn post<C: Call>(to: &Sending, question: &C) -> Result<(), Option<Why>> {
+    let ask = net::Ask {
+        url: format!("{}/api/{}", to.address, C::PATH),
+        headers: vec![
+            ("Content-Type".into(), "application/json".into()),
+            ("Authorization".into(), format!("Bearer {}", to.pass)),
+        ],
+        body: Some(serde_json::to_string(question).map_err(|_| None)?),
+        seconds: 15,
+        ..net::Ask::default()
+    };
+    match net::wait(&ask) {
+        Ok((200, _)) => Ok(()),
+        Ok((_, text)) => Err(serde_json::from_str::<Refused>(&text).ok().map(|r| r.why)),
+        Err(_) => Err(None),
+    }
+}
+
+/// Goes along with a recording until it ends.
+pub fn serve(dir: &Path, host: &Arc<Host>) {
+    let (dir, host) = (dir.to_path_buf(), Arc::downgrade(host));
+    // Without this thread the recording still goes on.
+    let _ = std::thread::Builder::new().name("live".into()).spawn(move || follow(&dir, &host));
+}
+
+fn follow(dir: &Path, host: &Weak<Host>) {
+    let mut last = (String::new(), -1.0f32);
+    loop {
+        std::thread::sleep(EVERY);
+        let Some(host) = host.upgrade() else { return };
+        let Some(to) = read(dir) else { continue };
+        if now_ms() > to.until_ms {
+            let _ = std::fs::remove_file(dir.join(FILE));
+            continue;
+        }
+        if last.0 != to.live {
+            last = (to.live.clone(), -1.0);
+        }
+        // When the private places cannot be read, nothing goes out.
+        let Ok(zones) = Store::open(dir).and_then(|s| s.get::<Vec<Zone>>(HIDDEN)) else { continue };
+        let recording = host.recording();
+        drop(host);
+        let mut new = seen(&recording.points, &zones, recording.activity.start_ms, to.from_ms);
+        new.retain(|s| s.t > last.1);
+        new.truncate(MOST);
+        let until = new.last().map(|s| s.t);
+        // Stopped in the meantime.
+        if read(dir).as_ref() != Some(&to) {
+            continue;
+        }
+        // Without a new place it is still a sign of life.
+        match post(&to, &SendLive { token: to.live.clone(), spots: new }) {
+            Ok(()) => last.1 = until.unwrap_or(last.1),
+            Err(Some(Why::NotFound | Why::SignIn)) => {
+                let _ = std::fs::remove_file(dir.join(FILE));
+            }
+            Err(_) => {}
+        }
+    }
+}
+
+/// Ends it on the server too, before somebody signs out there.
+pub async fn end(app: App) {
+    let Some(to) = read(&app.dir()) else { return };
+    set(app, None);
+    let (send, done) = tokio::sync::oneshot::channel();
+    std::thread::spawn(move || {
+        let _ = post(&to, &EndLive { token: to.live.clone() });
+        let _ = send.send(());
+    });
+    let _ = done.await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use paceborne_core::geo::Pos;
+
+    #[test]
+    fn sends_nothing_of_hidden_places_or_of_before() {
+        let home = Pos { lat: 1.0, lon: 2.0 };
+        let points: Vec<Point> = (0..1000)
+            .map(|i| Point {
+                t: i * 1000,
+                pos: Some(home.moved(90.0, f64::from(i) * 3.0)),
+                dist: f64::from(i) * 3.0,
+                heart: Some(150),
+                ..Point::default()
+            })
+            .collect();
+        let zones = [Zone::new(home, 300.0)];
+        let out = seen(&points, &zones, 10_000, 10_000);
+        assert!(out.iter().all(|s| home.distance(Pos { lat: s.lat, lon: s.lon }) > 299.0 && s.heart.is_none()));
+        // The distance does not tell how far away the hidden place is, the time is the real one.
+        assert_eq!(out[0].d, 0.0);
+        assert!(out[0].t > 90.0);
+        // Showing it began 10 minutes after the recording.
+        let out = seen(&points, &[], 0, 600_000);
+        assert!(out[0].t >= 0.0 && out[0].t < 4.0);
+        assert!(out[0].d >= 1790.0);
+    }
+}

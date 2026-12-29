@@ -79,6 +79,10 @@ object Bridge {
             }
             "share" -> share(activity, ask.getString("name"), ask.getString("type"))
             "print" -> print(activity, ask.getString("name"))
+            "share-text" -> {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, ask.getString("text"))
+                activity.runOnUiThread { activity.startActivity(Intent.createChooser(send, null)) }
+            }
             "save" -> {
                 val (name, type) = ask.getString("name") to ask.getString("type")
                 activity.runOnUiThread { activity.save(name, type) }

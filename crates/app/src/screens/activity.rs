@@ -183,7 +183,8 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
     let leave_out = use_signal(|| true);
     let things: Vec<Gear> = app.store().borrow().kept().unwrap_or_default();
     let changed = !paceborne_core::edit::made_from(&activity).is_empty();
-    let (cut, undone) = (activity.id.clone(), activity.id.clone());
+    let (cut, undone, post) = (activity.id.clone(), activity.id.clone(), activity.id.clone());
+    let friends = use_context::<super::friends::Friends>();
     let words = ["Very easy", "Easy", "Moderate", "Hard", "All out"];
     rsx! {
         Sheet { title: "This activity", onclose,
@@ -219,6 +220,9 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
             }, "Save" }
             private::LeaveOut { hidden, on: leave_out }
             div { class: "actions",
+                if friends.is_in() {
+                    button { class: "button second", onclick: move |_| { onclose.call(()); app.open(Screen::Friends(super::friends::Page::Share(post.clone()))); }, Glyph { icon: Icon::People, size: 20 } "Share with friends" }
+                }
                 button { class: "button second", onclick: move |_| { onclose.call(()); app.open(Screen::Change(cut.clone())); }, Glyph { icon: Icon::Edit, size: 20 } "Crop, divide or join" }
                 if changed {
                     button { class: "button second", onclick: move |_| { onclose.call(()); app.undo(&undone); }, "Bring back the original" }

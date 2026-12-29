@@ -73,6 +73,15 @@
 .workout-step .fine { grid-column: 1 / -1; }
 .workout-repeat { border: 1.5px solid var(--line); border-radius: 17px; padding: .625rem; display: flex; flex-direction: column; gap: .5rem; }
 .workout-repeat > b { padding: 0 .25rem; }
+.own-part { display: flex; gap: .25rem; align-items: center; }
+.own-part > :first-child { flex: 1; min-width: 0; }
+.own-order { display: flex; flex-direction: column; }
+.own-order :disabled { opacity: .3; }
+.own-step { width: 100%; min-height: 3.25rem; align-items: center; text-align: left; }
+.own-part > .own-step { background: var(--card); border: 1.5px solid var(--line); }
+.own-dock { display: flex; gap: .625rem; }
+.own-dock .button, .own-add .button { flex: 1; }
+.own-add { display: flex; gap: .625rem; }
 .plan-note { display: flex; gap: .625rem; font-size: .9375rem; background: var(--lamp-wash); color: var(--ink); border-radius: 13px; padding: .6875rem .875rem; }
 .plan-note .glyph { color: var(--lamp-text); margin-top: .125rem; }
 .plan-weeks { display: flex; align-items: flex-end; gap: .1875rem; height: 5.5rem; }

@@ -107,6 +107,23 @@ impl Book {
         Book { app, routes: Signal::new(routes), chosen: Signal::new(None) }
     }
 
+    /// Reads the kept routes again, as after bringing back a backup.
+    pub fn reload(mut self) {
+        if !*self.app.sample.peek() {
+            self.routes.set(self.app.store().borrow().get(KEY).unwrap_or_default());
+        }
+    }
+
+    /// Keeps routes that came with other files, except those that are here already.
+    pub fn add(self, courses: &[Course]) {
+        for (i, course) in courses.iter().enumerate().rev() {
+            let known = |r: &Saved| r.course.name == course.name && (r.course.meters() - course.meters()).abs() < 1.0;
+            if course.places.len() > 1 && !self.routes.peek().iter().any(known) {
+                self.keep(Saved::from_course(course.clone(), i));
+            }
+        }
+    }
+
     pub fn get(self, id: &str) -> Option<Saved> {
         self.routes.read().iter().find(|r| r.id == id).cloned()
     }

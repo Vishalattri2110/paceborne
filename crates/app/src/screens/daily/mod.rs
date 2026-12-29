@@ -17,7 +17,6 @@ pub mod gym;
 mod help;
 pub mod kind;
 pub mod known;
-mod net;
 mod pairs;
 pub mod parts;
 pub mod remind;

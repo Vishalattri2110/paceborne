@@ -9,7 +9,7 @@ use crate::{
 use dioxus::prelude::*;
 use paceborne_core::{recorder::Settings, workout::Workout, Command, Phase, Sport};
 use paceborne_session::{MissionPlan, Plan};
-use paceborne_story::director::Plan as Length;
+use paceborne_story::{chase::ChaseSettings, director::Plan as Length};
 use paceborne_tracker::{
     link::{now_ms, Ask, Link},
     Host, Launch, Status,
@@ -33,7 +33,8 @@ pub fn plan(app: App, choice: &Choice) -> Plan {
         let length = choice.length.unwrap_or(Length::Seconds(f64::from(mission.minutes) * 60.0));
         Some(MissionPlan {
             length,
-            chase: profile.chase,
+            // Intervals are hard enough without chases.
+            chase: ChaseSettings { on: profile.chase.on && choice.workout.is_none(), ..profile.chase },
             flags: app.story.peek().flags.clone(),
             from_scene: choice.from_scene,
             seed: now_ms() as u64,
@@ -114,7 +115,10 @@ pub fn begin(mut app: App, choice: &Choice) {
             app.dir()
         };
         match crate::sim::start(&dir, plan, &app.profile.peek().sensors, sample) {
-            Ok(host) => Link::Here(host),
+            Ok(host) => {
+                crate::sending::serve(&app.dir(), &host);
+                Link::Here(host)
+            }
             Err(_) => return app.warn("The recording could not start. Is the storage full?"),
         }
     };

@@ -71,6 +71,16 @@ impl Zone {
 /// Totals, laps and the start time have to be made new from the result: `track::summarize` does
 /// that. A track without anything to hide comes back as it is.
 pub fn cut(points: &[Point], zones: &[Zone]) -> Vec<Point> {
+    keep(points, zones, false)
+}
+
+/// The same with the time of the recording. Only for somebody who watches while it happens and
+/// knows the hour anyway; the distance still says nothing about the hidden part.
+pub fn cut_live(points: &[Point], zones: &[Zone]) -> Vec<Point> {
+    keep(points, zones, true)
+}
+
+fn keep(points: &[Point], zones: &[Zone], timed: bool) -> Vec<Point> {
     let hidden = |p: Pos| zones.iter().any(|z| z.hides(p));
     // A point without a position shares the fate of the ones before and after it.
     let mut near = vec![false; points.len()];
@@ -104,7 +114,7 @@ pub fn cut(points: &[Point], zones: &[Zone]) -> Vec<Point> {
             _ if !out.is_empty() => t += 1000,
             _ => {}
         }
-        out.push(Point { t, dist, ..*p });
+        out.push(Point { t: if timed { p.t } else { t }, dist, ..*p });
         before = Some(p);
     }
     out

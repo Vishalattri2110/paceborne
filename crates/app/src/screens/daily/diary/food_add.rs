@@ -7,9 +7,9 @@ use super::{
 };
 use crate::{
     model::App,
+    net::{fetch, Ask},
     screens::daily::{
         data::{now, number, Daily},
-        net::{fetch, Ask},
         open,
         parts::{Area, Choice, Field, Typed},
         Page,
@@ -313,6 +313,7 @@ fn Barcode(onfound: EventHandler<Food>) -> Element {
                 headers: vec![("User-Agent".into(), request.user_agent)],
                 body: None,
                 seconds: 20,
+                ..Ask::default()
             };
             let answer = match fetch(ask).await {
                 Ok((status, body)) => lookup::read(&code, status, &body),

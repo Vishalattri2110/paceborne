@@ -41,6 +41,8 @@ pub enum Screen {
     Gear,
     Map(crate::screens::maps::Page),
     Daily(crate::screens::daily::Page),
+    Friends(crate::screens::friends::Page),
+    Workouts(crate::screens::workouts::Page),
 }
 
 impl Screen {
@@ -74,6 +76,8 @@ impl Screen {
             Screen::Gear => "gear",
             Screen::Map(page) => page.name(),
             Screen::Daily(page) => page.name(),
+            Screen::Friends(page) => page.name(),
+            Screen::Workouts(page) => page.name(),
         }
     }
 
@@ -116,6 +120,12 @@ impl Screen {
                 }
                 if let Some(page) = name.strip_prefix("daily:") {
                     return crate::screens::daily::Page::from_name(page).map(Screen::Daily);
+                }
+                if let Some(page) = name.strip_prefix("workouts:") {
+                    return Some(Screen::Workouts(crate::screens::workouts::Page::from_name(page)));
+                }
+                if let Some(page) = name.strip_prefix("friends:") {
+                    return crate::screens::friends::Page::from_name(page).map(Screen::Friends);
                 }
                 return name.strip_prefix("kind:").and_then(paceborne_health::Kind::from_key).map(Screen::Kind);
             }

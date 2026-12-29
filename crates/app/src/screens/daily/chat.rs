@@ -5,11 +5,11 @@ use super::{
     coach::told,
     data::Daily,
     known::{body, Known},
-    net::{fetch, Ask},
     parts::{Area, Field, Wait},
 };
 use crate::{
     model::{today, App},
+    net::{fetch, Ask},
     ui::{
         icons::{Glyph, Icon},
         parts::{Head, Sheet, Switch},
@@ -111,7 +111,7 @@ pub fn ChatPage() -> Element {
         busy.set(true);
         spawn(async move {
             let headers = r.headers.iter().map(|(n, v)| (n.to_string(), v.clone())).collect();
-            let answer = fetch(Ask { url: r.url.clone(), headers, body: Some(r.body.clone()), seconds: 120 }).await;
+            let answer = fetch(Ask { url: r.url.clone(), headers, body: Some(r.body.clone()), seconds: 120, ..Ask::default() }).await;
             busy.set(false);
             match answer
                 .map_err(|_| "Nobody answered at this address. Is the server running?".to_string())

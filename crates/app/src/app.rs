@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 use crate::{
-    atlas,
+    atlas, circle,
     model::{App, Screen},
     options::Options,
     run, screens, system,
@@ -115,9 +115,12 @@ fn Main(app: App) -> Element {
     use_hook(crate::pulse::start);
     use_context_provider(|| app);
     screens::training::provide(app);
+    let friends = screens::friends::Friends::provide(app);
+    let options = use_context::<Options>();
+    use_future(move || circle::join(friends, options.clone()));
     let atlas = atlas::use_atlas(app);
     screens::daily::provide(app);
-    let data = screens::data::provide(app);
+    let data = screens::data::provide(app, atlas);
     use_future(move || listen(app, atlas, data));
     use_future(move || run::follow(app));
     use_effect(move || {
@@ -181,6 +184,8 @@ fn Main(app: App) -> Element {
                         Screen::Kind(kind) => rsx! { screens::daily::kind::KindPage { kind } },
                         Screen::Sleep => rsx! { screens::daily::sleep::SleepPage {} },
                         Screen::Daily(page) => rsx! { screens::daily::DailyPage { page } },
+                        Screen::Friends(page) => rsx! { screens::friends::FriendsPage { page } },
+                        Screen::Workouts(page) => rsx! { screens::workouts::Workouts { page } },
                     }
                 }
             }
@@ -219,7 +224,7 @@ async fn listen(mut app: App, atlas: crate::atlas::Atlas, data: screens::data::D
                 }
             }
         }
-        if let Some(files) = event.picked {
+        if let Some(files) = event.picked.clone().filter(|_| data.takes_routes()) {
             let read = |path: String| {
                 let name = std::path::Path::new(&path).file_name()?.to_string_lossy().into_owned();
                 let bytes = std::fs::read(&path).ok()?;
@@ -230,6 +235,8 @@ async fn listen(mut app: App, atlas: crate::atlas::Atlas, data: screens::data::D
             if !files.is_empty() {
                 screens::routes::read_files(app, atlas, files);
             }
+        } else if let Some(files) = event.picked {
+            data.files(files);
         }
         if let Some(found) = event.device {
             let mut all = app.found.write();
@@ -237,9 +244,6 @@ async fn listen(mut app: App, atlas: crate::atlas::Atlas, data: screens::data::D
                 Some(old) => *old = found,
                 None => all.push(found),
             }
-        }
-        if let Some(files) = event.picked {
-            data.files(files);
         }
         if let Some(saved) = event.saved {
             data.saved(saved);

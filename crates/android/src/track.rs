@@ -30,7 +30,9 @@ fn text(env: &mut JNIEnv, s: &JString) -> String {
 /// Makes this the run that the screen talks to.
 fn set(dir: &Path, host: Host) -> bool {
     static SERVED: OnceLock<bool> = OnceLock::new();
-    *HOST.lock().unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(host));
+    let host = Arc::new(host);
+    paceborne_app::sending::serve(dir, &host);
+    *HOST.lock().unwrap_or_else(PoisonError::into_inner) = Some(host);
     SERVED.get_or_init(|| socket::serve(dir, self::host).is_ok());
     true
 }

@@ -150,6 +150,21 @@ pub fn phone() -> Phone {
     serde_json::from_value(ask(json!({ "do": "phone" }))).unwrap_or_default()
 }
 
+/// What this device is called in a list of devices.
+pub fn device_name() -> String {
+    if IS_ANDROID {
+        let phone = phone();
+        return if phone.model.is_empty() { "Android phone".into() } else { phone.model };
+    }
+    match std::env::consts::OS {
+        "macos" => "Mac",
+        "ios" => "iPhone or iPad",
+        "windows" => "Windows computer",
+        _ => "Linux computer",
+    }
+    .into()
+}
+
 /// An app on this phone, with the name that the system gives it.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default)]

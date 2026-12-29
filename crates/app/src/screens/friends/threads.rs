@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Messages between two or more people.
+
+use super::{open, use_ask, view, Face, Friends, Page};
+use crate::{
+    model::{ago, App},
+    ui::{
+        icons::{Glyph, Icon},
+        parts::{Empty, Head, Sheet},
+    },
+};
+use dioxus::prelude::*;
+use paceborne_social::*;
+
+const PAGE: usize = 50;
+
+/// Opens the messages with somebody, and begins them when there are none.
+pub fn write_to(friends: Friends, name: String) {
+    spawn(async move {
+        if let Some(thread) = friends.tell(NewThread { names: vec![name], title: String::new() }).await {
+            open(friends.app, Page::Thread(thread.id));
+        }
+    });
+}
+
+fn title(t: &Thread) -> String {
+    if !t.title.is_empty() {
+        return t.title.clone();
+    }
+    let others: Vec<&str> = t.people.iter().filter(|p| !p.me).map(|p| p.shown.as_str()).collect();
+    if others.is_empty() {
+        "Only you are left".into()
+    } else {
+        others.join(", ")
+    }
+}
+
+#[component]
+pub fn ThreadsPage() -> Element {
+    let app = use_context::<App>();
+    let mut making = use_signal(|| false);
+    let got = use_ask(|| Threads {});
+    let list = match view(got) {
+        Err(wait) => wait,
+        Ok(all) if all.is_empty() => {
+            rsx! { Empty { icon: Icon::Speech, title: "No messages", text: "Write to somebody you follow. The owner of the server could read it, so nothing for that goes here." } }
+        }
+        Ok(all) => rsx! {
+            div { class: "rows",
+                for t in all {
+                    {
+                        let (name, id) = (title(&t), t.id.clone());
+                        rsx! {
+                            button { key: "{t.id}", class: "row", onclick: move |_| open(app, Page::Thread(id.clone())),
+                                if let Some(p) = t.people.iter().find(|p| !p.me) { Face { person: p.clone() } }
+                                span { class: "row-text", b { "{name}" } span { class: "one-line", "{t.last}" } }
+                                span { class: "row-value", if t.unread > 0 { b { class: "count", "{t.unread}" span { class: "unseen", " new" } } } else { "{ago(t.last_ms)}" } }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    };
+    rsx! {
+        Head { title: "Messages",
+            button { class: "icon-button", "aria-label": "New message", onclick: move |_| making.set(true), Glyph { icon: Icon::Plus } }
+        }
+        {list}
+        if *making.read() { NewOne { onclose: move |()| making.set(false) } }
+    }
+}
+
+/// People who may be written to, to choose some.
+#[component]
+fn NewOne(onclose: EventHandler<()>) -> Element {
+    let friends = use_context::<Friends>();
+    let got = use_ask(|| Followers {});
+    let mut names = use_signal(Vec::<String>::new);
+    let mut called = use_signal(String::new);
+    let people = view(got).map(|(them, mine)| {
+        let mut all = mine;
+        all.extend(them);
+        all.sort_by(|a, b| a.shown.to_lowercase().cmp(&b.shown.to_lowercase()).then(a.name.cmp(&b.name)));
+        all.dedup_by(|a, b| a.name == b.name);
+        all
+    });
+    let begin = move |_| {
+        let names = names.peek().clone();
+        spawn(async move {
+            if let Some(t) = friends.tell(NewThread { names, title: called.peek().trim().into() }).await {
+                onclose.call(());
+                open(friends.app, Page::Thread(t.id));
+            }
+        });
+    };
+    rsx! {
+        Sheet { title: "New message", onclose,
+            match people {
+                Err(wait) => wait,
+                Ok(all) if all.is_empty() => rsx! { p { "Follow somebody first." } },
+                Ok(all) => rsx! {
+                    div { class: "chips",
+                        for p in all {
+                            {
+                                let (name, on) = (p.name.clone(), names.read().contains(&p.name));
+                                rsx! {
+                                    button { key: "{p.name}", class: "chip", "aria-pressed": "{on}", onclick: move |_| {
+                                        let mut names = names.write();
+                                        if on { names.retain(|n| *n != name) } else { names.push(name.clone()) }
+                                    }, "{p.shown}" }
+                                }
+                            }
+                        }
+                    }
+                },
+            }
+            if names.read().len() > 1 {
+                label { class: "field", span { "Name of the group" } input { maxlength: "100", placeholder: "optional", value: "{called}", oninput: move |e| called.set(e.value()) } }
+            }
+            button { class: "button full", disabled: names.read().is_empty(), onclick: begin, "Write" }
+        }
+    }
+}
+
+#[component]
+pub fn ThreadView(id: String) -> Element {
+    let app = use_context::<App>();
+    let friends = use_context::<Friends>();
+    let mut all = use_signal(Vec::<Message>::new);
+    let mut more = use_signal(|| false);
+    let mut text = use_signal(String::new);
+    let mut bad = use_signal(String::new);
+    let mut sure = use_signal(|| false);
+    let (key, back, write, leave) = (id.clone(), id.clone(), id.clone(), id.clone());
+    let threads = use_ask(|| Threads {});
+    // New ones are asked for while the page is open and the app in front.
+    use_future(move || {
+        let id = key.clone();
+        async move {
+            loop {
+                if *app.awake.peek() || all.peek().is_empty() {
+                    match friends.ask(Read { thread: id.clone(), before_ms: None }).await {
+                        Ok(new) => {
+                            let old = all.peek().clone();
+                            if old.is_empty() {
+                                more.set(new.len() >= PAGE);
+                            }
+                            let mut joined: Vec<Message> =
+                                old.into_iter().filter(|m| new.iter().all(|n| n.id != m.id)).collect();
+                            joined.extend(new);
+                            joined.sort_by_key(|m| m.at_ms);
+                            if *all.peek() != joined {
+                                all.set(joined);
+                            }
+                            bad.set(String::new());
+                        }
+                        Err(e) => bad.set(e),
+                    }
+                }
+                tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+            }
+        }
+    });
+    let older = move |_| {
+        let thread = back.clone();
+        async move {
+            more.set(false);
+            let before_ms = all.peek().first().map(|m| m.at_ms);
+            if let Some(mut old) = friends.tell(Read { thread, before_ms }).await {
+                more.set(old.len() >= PAGE);
+                old.sort_by_key(|m| m.at_ms);
+                all.write().splice(0..0, old);
+            }
+        }
+    };
+    let send = move |e: FormEvent| {
+        e.prevent_default();
+        let words = text.peek().trim().to_string();
+        if words.is_empty() {
+            return;
+        }
+        let thread = write.clone();
+        text.set(String::new());
+        spawn(async move {
+            match friends.ask(Write { thread, text: words.clone(), item: None }).await {
+                Ok(m) => all.write().push(m),
+                Err(e) => {
+                    // Nothing that was written gets lost.
+                    text.set(words);
+                    app.warn(e);
+                }
+            }
+        });
+    };
+    let name = threads
+        .read()
+        .as_ref()
+        .and_then(|t| t.as_ref().ok()?.iter().find(|t| t.id == id).map(title))
+        .unwrap_or_else(|| "Messages".into());
+    rsx! {
+        Head { title: name,
+            button { class: "icon-button", "aria-label": "Leave", onclick: move |_| sure.set(true), Glyph { icon: Icon::Trash } }
+        }
+        if !bad.read().is_empty() { p { class: "wrong", role: "alert", "{bad}" } }
+        if *more.read() { button { class: "text-button", onclick: older, "Show older ones" } }
+        ul { class: "talk", "aria-live": "polite",
+            for m in all.read().iter() {
+                li { key: "{m.id}", class: if m.by.me { "mine" },
+                    if !m.by.me { span { class: "fine", "{m.by.shown}" } }
+                    p { "{m.text}" }
+                    if let Some(item) = &m.item { super::ItemCard { item: item.clone() } }
+                    span { class: "fine", "{ago(m.at_ms)}" }
+                }
+            }
+        }
+        form { class: "say stay", onsubmit: send,
+            input { "aria-label": "Your message", placeholder: "Message", maxlength: "2000", value: "{text}", oninput: move |e| text.set(e.value()) }
+            button { class: "button small", r#type: "submit", disabled: text.read().trim().is_empty(), "Send" }
+        }
+        if *sure.read() {
+            Sheet { title: "Leave these messages?", onclose: move |()| sure.set(false),
+                p { "You no longer see them. The others keep them." }
+                button { class: "button full bad", onclick: move |_| {
+                    let thread = leave.clone();
+                    spawn(async move { if friends.tell(LeaveThread { thread }).await.is_some() { app.back(); } });
+                }, "Leave" }
+            }
+        }
+    }
+}
