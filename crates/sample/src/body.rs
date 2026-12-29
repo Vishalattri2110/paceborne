@@ -69,7 +69,7 @@ pub fn readings(d: &Today) -> Vec<Reading> {
     night(Kind::Hrv, (41.0 + 6.0 * d.along + 4.5 * wave(d.n, 5)) * (1.0 - 0.32 * d.ill), 0);
     night(Kind::Breathing, 14.2 + 0.35 * wave(d.n, 6) + 2.4 * d.ill, 1);
     night(Kind::Oxygen, 96.4 + 0.6 * wave(d.n, 7) - 0.9 * d.ill, 0);
-    night(Kind::SkinTemperature, 34.4 + 0.18 * wave(d.n, 8) + 1.1 * d.ill, 1);
+    night(Kind::SkinTemperature, 0.18 * wave(d.n, 8) + 1.1 * d.ill, 1);
     if d.n % 7 == 6 {
         night(Kind::Vo2Max, 40.5 + 2.4 * d.along + 0.3 * wave(d.n, 9), 1);
     }

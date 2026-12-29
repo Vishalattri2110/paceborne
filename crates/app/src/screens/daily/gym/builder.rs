@@ -10,7 +10,7 @@ use crate::{
     },
     ui::{
         icons::{Glyph, Icon},
-        parts::{Head, Sheet, Stepper},
+        parts::{Head, Sheet, Stepper, Switch},
     },
 };
 use dioxus::prelude::*;
@@ -64,6 +64,9 @@ pub fn BuilderPage(id: String) -> Element {
         section { class: "card form",
             Field { label: "Name", value: name }
             Field { label: "What it is for", value: text }
+        }
+        div { class: "rows",
+            Switch { title: "Exercises for recovery", text: "Given to you by a physiotherapist or doctor. The app asks for the pain afterwards and keeps it with the log.", on: shown.rehab, onchange: move |on| w.write().rehab = on }
         }
         for (b, block) in shown.blocks.iter().enumerate() {
             section { key: "{b}", class: "card form",

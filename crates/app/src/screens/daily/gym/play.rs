@@ -94,6 +94,8 @@ impl Run {
             end_ms,
             sets: self.sets.peek().iter().map(|s| s.1.clone()).collect(),
             note: String::new(),
+            rehab: w.rehab,
+            pain: None,
         };
         if !log.sets.is_empty() {
             daily.keep(&log);
@@ -357,6 +359,7 @@ fn Finished(log: Log) -> Element {
     let app = use_context::<App>();
     let daily = use_context::<Daily>();
     let note = use_signal(String::new);
+    let mut pain = use_signal(|| None::<u8>);
     let empty = log.sets.is_empty();
     let kept = log.clone();
     rsx! {
@@ -368,11 +371,20 @@ fn Finished(log: Log) -> Element {
         }
         if !empty {
             section { class: "card", Summary { log: log.clone() } }
-            section { class: "card form", Area { label: "How was it?", value: note } }
+            section { class: "card form",
+                if log.rehab {
+                    div { class: "field", span { "Pain now, 0 is none and 10 the worst" }
+                        Stepper { label: "Pain now", text: pain.read().map_or("Not said".to_string(), |p| p.to_string()),
+                            onstep: move |d: i32| { let new = pain.peek().map_or(0, |p| (i32::from(p) + d).clamp(0, 10) as u8); pain.set(Some(new)); } }
+                    }
+                    p { class: "fine", "If pain gets worse from day to day, or is still there the next morning, ask the person who gave you the exercises." }
+                }
+                Area { label: "How was it?", value: note }
+            }
         }
         button { class: "button lamp full", onclick: move |_| {
             let text = note.peek().trim().to_string();
-            if text.is_empty() || daily.keep(&Log { note: text, ..kept.clone() }) { app.back(); }
+            if (text.is_empty() && pain.peek().is_none()) || daily.keep(&Log { note: text, pain: *pain.peek(), ..kept.clone() }) { app.back(); }
         }, "Done" }
     }
 }

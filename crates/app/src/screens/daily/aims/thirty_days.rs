@@ -116,6 +116,8 @@ pub fn ThirtyPage(kind: String) -> Element {
                     .map(|n| Set { exercise: m.key().into(), amount: Amount::Reps(*n), kg: None, left: None })
                     .collect(),
                 note: String::new(),
+                rehab: false,
+                pain: None,
             });
         }
     };

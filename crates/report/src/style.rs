@@ -22,5 +22,5 @@ svg { width: 100%; max-width: 88mm; height: auto; display: block; }
 .sample { display: inline-block; border: 0.4mm solid #1b1f24; padding: 1mm 3mm; font-weight: 700; }
 footer { margin-top: 8mm; border-top: 0.2mm solid #d5dae0; padding-top: 2mm; }
 @media print { body { padding: 0; max-width: none; } }
-@media (max-width: 560px) { .charts { grid-template-columns: 1fr; } }
+@media screen and (max-width: 560px) { body { font-size: 9pt; padding: 3mm; } .charts { grid-template-columns: 1fr; } td.n, th.n { white-space: normal; } }
 ";

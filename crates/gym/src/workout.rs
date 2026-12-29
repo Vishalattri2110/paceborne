@@ -39,6 +39,9 @@ pub struct Workout {
     pub name: String,
     #[serde(default)]
     pub text: String,
+    /// Exercises that a physiotherapist or doctor gave. Pain is asked for afterwards.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rehab: bool,
     pub blocks: Vec<Block>,
 }
 
@@ -111,7 +114,7 @@ impl Block {
 
 impl Workout {
     pub fn new(id: &str, name: &str, text: &str, blocks: Vec<Block>) -> Workout {
-        Workout { id: id.into(), name: name.into(), text: text.into(), blocks }
+        Workout { id: id.into(), name: name.into(), text: text.into(), rehab: false, blocks }
     }
 
     pub fn steps(&self) -> impl Iterator<Item = &Step> {

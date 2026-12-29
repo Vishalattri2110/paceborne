@@ -315,6 +315,9 @@ pub fn LogPage() -> Element {
             section { class: "card", Empty { icon: Icon::Gym, title: "No workout yet", text: "After a workout all sets are listed here.",
                 button { class: "button lamp", onclick: move |_| open(app, Page::Workouts), "Choose a workout" } } }
         } else {
+            if let Some(text) = log::recovery(&diary.logs, today()) {
+                section { class: "card", h2 { "Recovery" } p { "{text}" } p { class: "fine", "Only what you wrote down. The app gives no advice about an injury." } }
+            }
             div { class: "rows",
                 for l in logs.iter().take(100) {
                     Row { key: "{l.id}", title: l.name.clone(), text: format!("{}, {:.0} min, {} sets", day_name(l.day), l.minutes(), l.sets.len()), onclick: { let id = l.id.clone(); move |()| open_one.set(Some(id.clone())) } }
@@ -355,6 +358,7 @@ pub fn Summary(log: Log) -> Element {
             if let Some(k) = energy.value { Stat { name: "Energy, an estimate", value: "{k:.0}", unit: "kcal" } }
         }
         ul { class: "plain-list sets", for (name, sets) in lines { li { key: "{name}", b { "{name}" } span { "{sets.join(\", \")}" } } } }
+        if let Some(p) = log.pain { p { "Pain afterwards: {p} of 10" } }
         if !log.note.is_empty() { p { "{log.note}" } }
         Why { topic: "workout-energy" }
     }

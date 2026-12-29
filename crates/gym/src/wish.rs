@@ -53,6 +53,22 @@ fn words(text: &str) -> Vec<String> {
     out
 }
 
+/// Numbers of minutes and hours as they are said.
+const SPOKEN: [(&str, u32); 12] = [
+    ("one", 1),
+    ("two", 2),
+    ("five", 5),
+    ("ten", 10),
+    ("fifteen", 15),
+    ("twenty", 20),
+    ("twenty-five", 25),
+    ("thirty", 30),
+    ("forty", 40),
+    ("forty-five", 45),
+    ("fifty", 50),
+    ("sixty", 60),
+];
+
 /// Reads the sentence. `have` is the gear that somebody owns.
 pub fn read(text: &str, have: &[Gear]) -> Wish {
     let words = words(text);
@@ -117,8 +133,17 @@ pub fn read(text: &str, have: &[Gear]) -> Wish {
             }
         }
         let digits = w.trim_end_matches(|c: char| c.is_alphabetic() || c == '-');
-        if let Ok(n) = digits.parse::<u32>() {
-            let unit = if digits.len() < w.len() { &w[digits.len()..] } else { words.get(i + 1).map_or("", |w| w) };
+        let spoken = match w {
+            "an" if i > 0 && words[i - 1] == "half" => None,
+            "an" => Some(1),
+            _ => SPOKEN.iter().find(|s| s.0 == w).map(|s| s.1),
+        };
+        if let Some(n) = spoken.or(digits.parse::<u32>().ok()) {
+            let unit = if spoken.is_none() && digits.len() < w.len() {
+                &w[digits.len()..]
+            } else {
+                words.get(i + 1).map_or("", |w| w)
+            };
             let unit = unit.trim_start_matches('-');
             if unit.starts_with("min") {
                 wish.minutes = n;
@@ -214,8 +239,11 @@ impl Wish {
         }
         let main = best?.1;
         let blocks = if whole { vec![warm(), main, cool()] } else { vec![main] };
-        let names: Vec<&str> = self.groups.iter().map(|g| g.name()).collect();
-        let name = if self.groups.len() == 3 { "Whole body".to_string() } else { names.join(", ") };
+        let mut names: Vec<String> = self.groups.iter().map(|g| g.name().to_lowercase()).collect();
+        if let Some(first) = names.first_mut() {
+            *first = self.groups[0].name().into();
+        }
+        let name = if self.groups.len() == 3 { "Whole body".to_string() } else { names.join("; ") };
         let w = Workout::new(id, &name, "", blocks);
         Some(Workout { name: format!("{name}, {} min", w.minutes()), ..w })
     }
@@ -246,6 +274,9 @@ mod tests {
         assert!(read("no gear, 10min", &[Gear::Band]).gear.is_empty());
         assert_eq!(read("10min", &[]).minutes, 10);
         assert_eq!(read("1 hour of yoga", &[]).minutes, 60);
+        assert_eq!(read("an hour of yoga", &[]).minutes, 60);
+        assert_eq!(read("ten minutes, half an hour is too long", &[]).minutes, 30);
+        assert_eq!(read("Forty-five minutes for one arm", &[]).minutes, 45);
         let sore = read("my knee hurts", &[]);
         assert!(sore.hurts && sore.quiet);
         assert_eq!(sore.groups, [Group::Upper, Group::Core]);

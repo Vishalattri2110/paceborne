@@ -4,7 +4,11 @@
 use super::{food_add::own, line, moment, now_text, Line};
 use crate::{
     model::App,
-    screens::daily::{data::Daily, parts::Area, sleep::minute_of},
+    screens::daily::{
+        data::Daily,
+        parts::{use_settled, Area},
+        sleep::minute_of,
+    },
     ui::icons::{Glyph, Icon},
 };
 use dioxus::prelude::*;
@@ -38,11 +42,12 @@ pub fn Sentence() -> Element {
     let app = use_context::<App>();
     let daily = use_context::<Daily>();
     let mut text = use_signal(String::new);
+    let settled = use_settled(text);
     let mut left_out = use_signal(Vec::<String>::new);
     let units = app.profile.read().units;
     let mg = daily.settings.read().mg;
     let meal = Meal::at(minute_of(&now_text()).unwrap_or(720));
-    let parts = read(&text.read(), &own(daily), meal);
+    let parts = read(&settled.read(), &own(daily), meal);
     let entry = |item: Item| Entry { id: String::new(), at_ms: 0, offset_min: 0, note: String::new(), item };
     let lines: Vec<(Part, Option<Line>, Option<String>)> = parts
         .into_iter()

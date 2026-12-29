@@ -26,6 +26,8 @@ pub struct Settings {
     /// Blood glucose in mg/dL.
     pub mg: bool,
     pub lookup: paceborne_food::lookup::Settings,
+    /// What the meal ideas are without.
+    pub leave_out: Vec<paceborne_food::ideas::Holds>,
     pub goals: Vec<Goal>,
     pub challenges: Vec<challenges::Taken>,
     pub journey: Option<challenges::Taken>,
@@ -58,6 +60,7 @@ impl Default for Settings {
             glucose: glucose::Range::default(),
             mg: false,
             lookup: paceborne_food::lookup::Settings::default(),
+            leave_out: Vec::new(),
             goals: Vec::new(),
             challenges: Vec::new(),
             journey: None,

@@ -1,0 +1,34 @@
+# Simple dishes for one person, made for this app. Weights are those of the food as the table lists it, cooked or dry.
+# key | name | meals: B breakfast, L lunch, D dinner, S snack | foods in grams | how to make it
+porridge-banana|Porridge with banana|B|Oats, dry=60;Milk, 2 % fat=250;Banana=118;Walnuts=15|Simmer the oats in the milk for five minutes and stir. Slice the banana on top and add the walnuts.
+porridge-soy|Oats with soy milk and berries|B|Oats, dry=60;Soy milk, unsweetened=250;Raspberries=100;Linseed=10|Simmer the oats in the soy milk for five minutes. Frozen berries go in at the end, then the linseed.
+overnight-oats|Oats from the fridge with apple|B|Oats, dry=50;Yogurt, plain, low fat=150;Apple, with skin=169;Raisins=20|Grate the apple, stir everything with a little water and leave it in the fridge overnight.
+yogurt-berries|Yogurt with berries and almonds|BS|Yogurt, Greek, plain, fat free=200;Blueberries=100;Almonds=15|Put the berries and the almonds on the yogurt.
+eggs-rye|Eggs on rye bread|BL|Egg, boiled=100;Bread, rye=64;Tomato=120;Butter, salted=5|Boil the eggs for seven to nine minutes. Butter the bread and put eggs and tomato on it.
+cottage-bread|Bread with cottage cheese and radish|BLS|Bread, wholemeal=64;Cheese, cottage, 2 % fat=120;Radish=60|Spread the cheese, slice the radish on top and add pepper.
+peanut-banana-toast|Toast with peanut butter and banana|BS|Bread, wholemeal=64;Peanut butter=30;Banana=118|Toast the bread, spread the peanut butter and slice the banana on it.
+hummus-pitta|Pitta with hummus and raw vegetables|LS|Pitta, wholemeal=64;Hummus=80;Carrot, raw=80;Pepper, red=80;Cucumber=100|Warm the pitta. Cut the vegetables into sticks and dip everything.
+rice-millet-breakfast|Warm millet with apricots|B|Millet, cooked=250;Almond milk, unsweetened=150;Apricots, dried=30;Pumpkin seeds=15|Warm the cooked millet in the almond milk, cut the apricots into it and add the seeds.
+scrambled-spinach|Scrambled eggs with spinach|BLD|Eggs, scrambled=150;Spinach, raw=60;Potato, boiled=200|Let the spinach fall together in the pan before the eggs go in. Serve it with the potatoes.
+lentil-soup-bread|Lentil soup with rye bread|LD|Lentils, boiled=200;Carrots, boiled=100;Leek, raw=50;Tomatoes, canned=150;Bread, rye=32;Olive oil=8|Soften the leek in the oil, add the rest with water and let it cook for ten minutes.
+chickpea-salad|Chickpea salad with feta|LD|Chickpeas, boiled=180;Cucumber=100;Tomato=150;Cheese, feta=40;Olive oil=10;Lemon juice=15|Cut everything small and mix it with oil and lemon.
+bulgur-salad|Bulgur salad with herbs|L|Bulgur, cooked=220;Tomato=150;Cucumber=100;Spring onion=20;Olive oil=12;Lemon juice=20;Chickpeas, boiled=100|Mix the cold bulgur with the vegetables, oil and lemon. Fresh herbs suit it.
+quinoa-black-beans|Quinoa with black beans and sweetcorn|LD|Quinoa, cooked=200;Beans, black, boiled=130;Sweetcorn, boiled=80;Pepper, red=100;Avocado=50;Lemon juice=15|Mix the warm quinoa with beans, sweetcorn and pepper. The avocado goes on top with the lemon.
+tuna-bean-salad|Tuna and white bean salad|LD|Tuna, canned in water=110;Beans, white, boiled=180;Onion, raw=30;Tomato=150;Olive oil=10;Rocket=30|Drain the tuna, mix it with the beans, the onion in thin rings and the tomato. Rocket goes under it.
+chicken-rice-broccoli|Chicken with rice and broccoli|LD|Chicken breast, roasted, no skin=130;Rice, brown, cooked=200;Broccoli, boiled=200;Olive oil=8|Roast the chicken until no pink is left. Cook the broccoli for four minutes and add the oil at the end.
+salmon-potato|Salmon with potatoes and green beans|D|Salmon, farmed, cooked=130;Potato, boiled=250;Green beans, boiled=200;Lemon juice=10|Bake the salmon at 180 degrees for about 15 minutes while potatoes and beans cook.
+cod-lentils|Cod on lentils|D|Cod, cooked=160;Lentils, boiled=180;Spinach, boiled=150;Olive oil=10;Lemon juice=10|Steam the fish for eight to ten minutes. Warm the lentils with the spinach and oil under it.
+pasta-tomato-lentils|Pasta with tomato and lentils|LD|Pasta, wholemeal, cooked=220;Pasta sauce, tomato=150;Lentils, boiled=100;Cheese, Parmesan=15|Warm the lentils in the sauce, mix it with the pasta and put the cheese on top.
+pasta-courgette|Pasta with courgette and ricotta|D|Pasta, cooked=250;Courgette, boiled=200;Cheese, ricotta=80;Olive oil=8;Lemon juice=10|Cook the courgette with the pasta for the last three minutes. Stir in ricotta, oil and lemon.
+tofu-rice|Tofu with rice and vegetables|LD|Tofu, firm=150;Rice, white, cooked=200;Broccoli, boiled=120;Carrots, boiled=80;Soy sauce=12;Rapeseed oil=8|Fry the tofu until it is brown, add the vegetables and then the soy sauce.
+turkey-couscous|Turkey with couscous and peppers|LD|Turkey breast, roasted=120;Couscous, cooked=220;Pepper, red=120;Courgette, boiled=100;Olive oil=10|Cover the couscous with hot water for five minutes. Fry the peppers and serve everything together.
+baked-potato-beans|Baked potato with beans|LD|Potato, baked with skin=300;Baked beans, canned=200;Cheese, Cheddar=20|Bake the potato at 200 degrees for about an hour. Open it and fill it with the warm beans and the cheese.
+sweet-potato-chickpeas|Sweet potato with chickpeas and tahini|LD|Sweet potato, baked=250;Chickpeas, boiled=150;Tahini=15;Spinach, raw=50;Lemon juice=10|Bake the sweet potato at 200 degrees for 45 minutes. Stir tahini and lemon with water for the sauce.
+prawn-noodles|Rice noodles with prawns|D|Prawns, cooked=130;Rice noodles, cooked=250;Pepper, red=100;Spring onion=30;Rapeseed oil=10;Lemon juice=15|Fry the pepper, warm prawns and noodles with it and finish with lemon and onion.
+beef-buckwheat|Beef with buckwheat and mushrooms|D|Beef steak, sirloin, grilled=120;Buckwheat, cooked=220;Mushrooms, fried=120;Green beans, boiled=150|Fry the beef, let it rest for five minutes and slice it over the buckwheat and mushrooms.
+omelette-potato|Omelette with potato and peas|LD|Egg, fried=120;Potato, boiled=200;Peas, frozen, boiled=100;Tomato=100|Fry the potato slices first, pour the beaten eggs over them and let them set under a lid.
+apple-cheese|Apple with cheese|S|Apple, with skin=169;Cheese, Gouda=25|Cut both into slices.
+rice-cake-hummus|Rice cakes with hummus|S|Rice cake=18;Hummus=40;Cucumber=60|Spread the hummus and put the cucumber on it.
+banana-kefir|Banana with kefir|S|Kefir=250;Banana=118|Blend both, or drink the kefir with the banana.
+edamame-bowl|Edamame with sesame|S|Edamame=120;Sesame seeds=5|Boil the beans for five minutes and add the sesame.
+nuts-dates|Dates and hazelnuts|S|Dates=30;Hazelnuts=20|Good before a long run, because it is small and has much energy.

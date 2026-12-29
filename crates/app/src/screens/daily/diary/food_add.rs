@@ -11,7 +11,7 @@ use crate::{
     screens::daily::{
         data::{now, number, Daily},
         open,
-        parts::{Area, Choice, Field, Typed},
+        parts::{use_settled, Area, Choice, Field, Typed},
         Page,
     },
     ui::{
@@ -58,8 +58,9 @@ fn kcal_line(f: &Food) -> String {
 pub fn Search(onpick: EventHandler<Food>, #[props(default)] often: Vec<Food>) -> Element {
     let daily = use_context::<Daily>();
     let query = use_signal(String::new);
+    let settled = use_settled(query);
     let own = own(daily);
-    let text = query.read().trim().to_string();
+    let text = settled.read().trim().to_string();
     let list = if text.is_empty() { often } else { found(&text, &own) };
     rsx! {
         label { class: "field search",
@@ -120,14 +121,15 @@ pub fn AddFood(meal: Meal) -> Element {
     };
     rsx! {
         Head { title: "Add to {meal.name()}" }
-        Segments { label: "Find it by", options: ["Search", "Describe", "Barcode"].map(String::from).to_vec(), chosen: *way.read(), onchange: move |i| way.set(i) }
+        Segments { label: "Find it by", options: ["Search", "Describe", "Barcode", "Ideas"].map(String::from).to_vec(), chosen: *way.read(), onchange: move |i| way.set(i) }
         match *way.read() {
             0 => rsx! {
                 Search { often: often.clone(), onpick: pick }
                 div { class: "rows", Row { icon: Icon::Plus, title: "New own food", text: "Type it from the packet", onclick: move |()| open(app, Page::OwnFood(String::new())) } }
             },
             1 => rsx! { Describe { meal } },
-            _ => rsx! { Barcode { onfound: pick } },
+            2 => rsx! { Barcode { onfound: pick } },
+            _ => rsx! { super::ideas::Ideas { meal } },
         }
         if let Some((food, grams)) = chosen.read().clone() {
             Portion { key: "{food.id}{food.name}", food, grams, meal, onclose: move |()| chosen.set(None) }
@@ -187,9 +189,10 @@ fn Describe(meal: Meal) -> Element {
     let app = use_context::<App>();
     let daily = use_context::<Daily>();
     let text = use_signal(String::new);
+    let settled = use_settled(text);
     let mut left_out = use_signal(Vec::<usize>::new);
     let own = own(daily);
-    let found = text::understand(&text.read(), &own);
+    let found = text::understand(&settled.read(), &own);
     let good: Vec<(usize, Food, f64)> = found
         .iter()
         .enumerate()

@@ -24,6 +24,7 @@ pub mod cycle;
 pub mod food;
 pub mod food_add;
 pub mod food_own;
+mod ideas;
 pub mod medicine;
 pub mod mind;
 pub mod records;

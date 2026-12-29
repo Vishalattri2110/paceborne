@@ -2,6 +2,7 @@
 //! Nights and naps from the sleep records of all sources.
 
 pub mod alarm;
+pub mod month;
 pub mod need;
 pub mod phone;
 pub mod regular;

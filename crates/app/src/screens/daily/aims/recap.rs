@@ -49,7 +49,7 @@ pub fn RecapPage() -> Element {
         }
         if let Some(r) = r {
             section { class: "card",
-                if r.open { p { class: "over", "Not over yet" } }
+                if r.open { p { class: "over", "Not over yet, so it is held against as many days of the time before" } }
                 p { class: "lead", "{r.summary}" }
                 if r.streak > 1 { p { class: "muted", "Active {row_text(r.streak, Every::Week)}." } }
             }
@@ -71,7 +71,7 @@ pub fn RecapPage() -> Element {
                             ul { class: "plain-list",
                                 for (sport, minutes, n) in r.sports.iter() {
                                     li { key: "{sport:?}",
-                                        div { class: "between", b { class: "with-icon", Glyph { icon: sport_icon(*sport), size: 20 } "{sport.name()}" } span { "{n} times, {duration(minutes * 60.0)}" } }
+                                        div { class: "between", b { class: "with-icon", Glyph { icon: sport_icon(*sport), size: 20 } "{sport.name()}" } span { if n.to_string() == "1" { "once" } else { "{n} times" } ", {duration(minutes * 60.0)}" } }
                                         div { class: "meter", "aria-hidden": "true", i { style: "width:{minutes / time * 100.0:.0}%" } }
                                     }
                                 }

@@ -18,7 +18,11 @@ use crate::{
 use chrono::Weekday;
 use dioxus::prelude::*;
 use paceborne_health::{
-    sleep::{need, regular::index_word},
+    sleep::{
+        month::{months, Month},
+        need,
+        regular::index_word,
+    },
     Numbers, Sleep, StageKind,
 };
 
@@ -91,6 +95,7 @@ pub fn SleepPage() -> Element {
                     FigureTile { name: "Regular times", figure: k.regular.clone(), text: format!("{:.0}", k.regular.value.unwrap_or(0.0)), note: k.regular.value.map(index_word).unwrap_or("").to_string() }
                     FigureTile { name: "Your type", figure: k.chronotype.middle.clone(), text: k.chronotype.word.to_string(), note: k.chronotype.jetlag_h.map(|h| format!("{h:.1} h between working and free days")).unwrap_or_default() }
                 }
+                Months { list: months(&k.nights, k.need, today()) }
                 section { class: "card",
                     h2 { "Tonight" }
                     div { class: "hero",
@@ -105,6 +110,32 @@ pub fn SleepPage() -> Element {
                 }
                 p { class: "fine", "If you sleep badly for weeks, stop breathing in your sleep or are very tired by day, talk to a doctor." }
             }
+        }
+    }
+}
+
+/// The last months in words, the newest first.
+#[component]
+fn Months(list: Vec<Month>) -> Element {
+    let steady = |m: &Month| format!("Half of them were within {:.0} minutes of your usual time.", m.spread.max(1.0));
+    let change = |m: &Month| match m.change {
+        Some(c) if c >= 10.0 => format!(" {} more than in the month before.", hours_text(c)),
+        Some(c) if c <= -10.0 => format!(" {} less than in the month before.", hours_text(-c)),
+        Some(_) => " About as long as in the month before.".to_string(),
+        None => String::new(),
+    };
+    rsx! {
+        section { class: "card",
+            h2 { "Your months" }
+            for m in list.iter().take(3) {
+                div { key: "{m.first}", class: "month-line",
+                    p { class: "over", {m.first.format("%B").to_string()} }
+                    b { "{m.title()}" }
+                    p { "Usually {hours_text(m.asleep)} asleep, from {clock(m.bed)} to {clock(m.wake)}. {m.enough} of {m.nights} nights were long enough. " {steady(m)} {change(m)} }
+                }
+            }
+            if list.is_empty() { p { class: "muted", "A month needs ten nights before anything can be said about it." } }
+            Why { topic: "sleep-month" }
         }
     }
 }

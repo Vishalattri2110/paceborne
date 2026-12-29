@@ -67,6 +67,23 @@ const WORDS: [(&str, &str); 22] = [
     ("candy", "jelly sweets"),
 ];
 
+/// What most people mean when they say no more than this one word.
+const USUAL: [(&str, &str); 13] = [
+    ("egg", "Egg, boiled"),
+    ("bread", "Bread, white"),
+    ("milk", "Milk, 2 % fat"),
+    ("rice", "Rice, white, cooked"),
+    ("cheese", "Cheese, Gouda"),
+    ("yogurt", "Yogurt, plain, whole milk"),
+    ("chicken", "Chicken breast, roasted, no skin"),
+    ("potato", "Potato, boiled"),
+    ("salmon", "Salmon, farmed, cooked"),
+    ("tuna", "Tuna, canned in water"),
+    ("bean", "Beans, kidney, canned"),
+    ("chocolate", "Chocolate, milk"),
+    ("butter", "Butter, salted"),
+];
+
 pub(crate) fn words(text: &str) -> Vec<String> {
     text.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(single).collect()
 }
@@ -93,6 +110,14 @@ fn fit(name: &[String], query: &[String]) -> Option<usize> {
     Some(cost)
 }
 
+/// Words before the first comma that nobody asked for. They make it another food: egg white is not an egg.
+fn other(name: &str, query: &[String]) -> usize {
+    words(name.split(',').next().unwrap_or(name))
+        .iter()
+        .filter(|w| !query.iter().any(|q| w.starts_with(q.as_str())))
+        .count()
+}
+
 /// Foods whose name holds all the words, the best first. Own foods come before those of the table,
 /// and favourites before all.
 pub fn search<'a>(query: &str, own: &'a [Food], most: usize) -> Vec<&'a Food> {
@@ -113,8 +138,13 @@ pub fn search<'a>(query: &str, own: &'a [Food], most: usize) -> Vec<&'a Food> {
     let mut found: Vec<((bool, usize, usize), &Food)> = all
         .filter_map(|(rank, food)| {
             let name = words(&food.title());
-            let cost = ways.iter().enumerate().filter_map(|(i, w)| Some(fit(&name, w)? + i * 2)).min()?;
-            Some(((!food.favourite, rank, cost), food))
+            let cost = ways
+                .iter()
+                .enumerate()
+                .filter_map(|(i, w)| Some(fit(&name, w)? + (i + other(&food.name, w)) * 2))
+                .min()?;
+            let usual = USUAL.iter().any(|(w, name)| rank == 1 && asked == [*w] && food.name == *name);
+            Some(((!food.favourite, rank, if usual { 0 } else { cost }), food))
         })
         .collect();
     found.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.name.cmp(&b.1.name)));
@@ -154,6 +184,11 @@ mod tests {
         assert_eq!(first("tomatoes"), "Tomato");
         assert_eq!(first("zucchini"), "Courgette, boiled");
         assert_eq!(first("spaghetti"), "Pasta, cooked");
+        assert_eq!((first("eggs"), first("egg white")), ("Egg, boiled", "Egg white"));
+        assert_eq!((first("milk"), first("chicken")), ("Milk, 2 % fat", "Chicken breast, roasted, no skin"));
+        for (word, name) in USUAL {
+            assert_eq!(first(word), name);
+        }
         assert_eq!(first("xyzzy"), "");
         assert!(search("", &[], 5).is_empty() && search("bread", &[], 3).len() == 3);
     }

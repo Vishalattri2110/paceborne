@@ -147,7 +147,7 @@ label.pick { display: flex; align-items: center; justify-content: center; cursor
 .trend-legend .is-next { border: 1.5px dashed var(--heart); }
 .trend-legend .is-fertile { height: 3px; background: var(--water); }
 .record-groups { columns: 22rem; column-gap: 1.25rem; }
-.record-groups section { break-inside: avoid; margin-bottom: 1.25rem; }
+.record-groups > * { display: inline-block; vertical-align: top; width: 100%; break-inside: avoid; margin: 0 0 1.25rem; }
 .emergency h3 { margin-top: .5rem; color: var(--soft); font-size: .875rem; }
 .emergency .plain-list { gap: .375rem; }
 
@@ -201,14 +201,19 @@ label.pick { display: flex; align-items: center; justify-content: center; cursor
 .plan-days .done { background: var(--good); color: var(--card); }
 .plan-days .missed { color: var(--soft); background: none; border: 1.5px solid var(--line); }
 .plan-days .today { box-shadow: inset 0 0 0 2px var(--lamp); }
-.gym-play { display: grid; grid-template-rows: auto auto 1fr auto auto; gap: .5rem; min-height: calc(100dvh - 2.5rem); max-width: 34rem; margin: 0 auto; width: 100%; }
+.gym-play { display: grid; grid-template-rows: auto auto 1fr auto auto; gap: .5rem; min-height: 100%; max-width: 34rem; margin: 0 auto; width: 100%; }
 .play-head { display: flex; align-items: center; gap: .5rem; } .play-head .meter { flex: 1; }
 .play-now { display: grid; gap: .375rem; justify-items: center; align-content: start; text-align: center; }
 .play-now .meter { width: 100%; }
 .play-now h1 { font-size: 1.5rem; line-height: 1.2; }
 .play-count { font-size: 3.75rem; font-weight: 680; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.play-foot { display: flex; align-items: center; gap: .75rem; }
+.play-foot { display: flex; align-items: center; gap: .75rem; position: sticky; bottom: 0; padding: .375rem 0; background: var(--page); }
 .play-foot .wide { flex: 1; min-height: 3.75rem; font-size: 1.125rem; }
+.page:has(.gym-play) { display: flex; flex-direction: column; padding-bottom: calc(.75rem + var(--bottom)); }
+.page:has(.gym-play) .sample { width: 100%; }
+.screen:has(.gym-play) { flex: 1; display: grid; width: 100%; }
+.play-figure svg { max-height: 36dvh; }
+@media (max-width: 51.99rem) { .shell:has(.gym-play) .nav { display: none; } }
 .play-more { min-height: 2.75rem; display: grid; place-items: center; text-align: center; }
 .last-set { width: 100%; text-align: left; border-top: 1px solid var(--line); }
 .last-set summary { justify-content: center; color: var(--soft); }
@@ -310,8 +315,11 @@ label.pick { display: flex; align-items: center; justify-content: center; cursor
 .row.out .badge { opacity: .5; }
 .row.out b { text-decoration: line-through; font-weight: 500; }
 .answers details { padding: 0 1rem .25rem; }
-.answers summary { min-height: 3rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; font-weight: 600; cursor: pointer; list-style: none; }
+.answers summary { min-height: 3rem; padding: .5rem 0; display: flex; align-items: center; justify-content: space-between; gap: .75rem; font-weight: 600; cursor: pointer; list-style: none; }
 .answers summary::after { content: ""; flex: none; width: .4375rem; height: .4375rem; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .answers details[open] summary::after { transform: rotate(-135deg); }
 .answers p { color: var(--soft); margin: 0 0 .75rem; max-width: 60ch; }
 .answers .button { margin-bottom: .75rem; }
+.month-line { display: grid; gap: .25rem; } .month-line + .month-line { margin-top: 1rem; }
+.dish { list-style: none; padding: 0; margin: 0; }
+.dish li { display: flex; justify-content: space-between; gap: 1rem; padding: .375rem 0; border-bottom: 1px solid var(--line); }

@@ -309,6 +309,28 @@ pub fn Typed(
     }
 }
 
+/// The text of a field once somebody pauses. Reading a whole sentence again at every letter would hold up the
+/// letters that follow. An emptied field counts at once.
+pub fn use_settled(text: Signal<String>) -> Signal<String> {
+    let mut settled = use_signal(|| text.peek().clone());
+    let mut turn = use_signal(|| 0u32);
+    use_effect(move || {
+        let new = text.read().clone();
+        let mine = turn.peek().wrapping_add(1);
+        turn.set(mine);
+        if new.is_empty() {
+            return settled.set(new);
+        }
+        spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            if *turn.peek() == mine && *settled.peek() != new {
+                settled.set(new);
+            }
+        });
+    });
+    settled
+}
+
 /// Several of many words.
 #[component]
 pub fn Words(label: String, options: Vec<String>, chosen: Signal<Vec<String>>) -> Element {

@@ -7,7 +7,7 @@ use crate::{
     screens::daily::{
         data::{now, Daily},
         open,
-        parts::Area,
+        parts::{use_settled, Area},
         Page,
     },
     ui::{
@@ -22,17 +22,21 @@ const HURTS: &str =
     "Something hurts. This part of the body is left out, and there are no jumps. No app can tell what is wrong: \
     stop when it gets worse, and see a doctor or a physiotherapist when it stays.";
 
+const EXAMPLES: [&str; 3] =
+    ["20 minutes for legs and core, easy", "Ten minutes of stretching, quiet", "Half an hour for arms with dumbbells"];
+
 #[component]
 pub fn WishPage() -> Element {
     let app = use_context::<App>();
     let daily = use_context::<Daily>();
-    let text = use_signal(String::new);
+    let mut text = use_signal(String::new);
+    let settled = use_settled(text);
     let mut turn = use_signal(|| 0usize);
     let id = use_hook(|| paceborne_store::new_id(now().0));
     let mut have: Vec<Gear> = daily.settings.read().gear.iter().copied().collect();
     have.push(Gear::Chair);
-    let said = !text.read().trim().is_empty();
-    let wish = wish::read(&text.read(), &have);
+    let said = !settled.read().trim().is_empty();
+    let wish = wish::read(&settled.read(), &have);
     let made = said.then(|| wish.workout(&id, *turn.read())).flatten();
     rsx! {
         Head { title: "Workout from a sentence" }
@@ -40,7 +44,12 @@ pub fn WishPage() -> Element {
             div {
                 section { class: "card form",
                     Area { label: "What would you like?", value: text }
-                    p { class: "fine", "For example: 20 minutes for legs and core, easy, without jumps. Simple rules on this device look for the time, the parts of the body, the level and the gear." }
+                    p { class: "fine", "Simple rules on this device look for the time, the parts of the body, the level and the gear." }
+                    if !said {
+                        div { class: "words", role: "group", "aria-label": "Examples",
+                            for example in EXAMPLES { button { key: "{example}", class: "chip", onclick: move |_| text.set(example.into()), "{example}" } }
+                        }
+                    }
                     if said { p { role: "status", "{wish.text()}" } }
                 }
                 if said && wish.hurts { p { class: "care", role: "status", Glyph { icon: Icon::Info, size: 18 } "{HURTS}" } }

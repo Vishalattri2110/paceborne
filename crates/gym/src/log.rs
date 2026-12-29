@@ -32,6 +32,11 @@ pub struct Log {
     pub sets: Vec<Set>,
     #[serde(default)]
     pub note: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rehab: bool,
+    /// Pain afterwards from 0, none, to 10, the worst there is. Only when somebody said it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pain: Option<u8>,
 }
 
 impl Keep for Log {
@@ -120,6 +125,30 @@ impl Log {
         }
         out
     }
+}
+
+/// The last weeks of exercises for recovery, in plain words. Nothing before the first one. It only
+/// repeats what was written down and does not say what that means.
+pub fn recovery(logs: &[Log], today: NaiveDate) -> Option<String> {
+    let mut list: Vec<&Log> =
+        logs.iter().filter(|l| l.rehab && (0..28).contains(&(today - l.day).num_days())).collect();
+    list.sort_by_key(|l| l.start_ms);
+    if list.is_empty() {
+        return None;
+    }
+    let mut days: Vec<NaiveDate> = list.iter().map(|l| l.day).collect();
+    days.dedup();
+    let mut text = match days.len() {
+        1 => "Done on one day of the last four weeks.".to_string(),
+        n => format!("Done on {n} days of the last four weeks."),
+    };
+    let pain: Vec<u8> = list.iter().filter_map(|l| l.pain).collect();
+    match pain[..] {
+        [] => {}
+        [one] => text += &format!(" Pain afterwards: {one} of 10."),
+        [first, .., last] => text += &format!(" Pain afterwards: first {first}, last {last} of 10."),
+    }
+    Some(text)
 }
 
 /// The best of one exercise.
@@ -248,7 +277,21 @@ mod tests {
             end_ms: i64::from(n) * 86_400_000 + 1_800_000,
             sets: reps.iter().map(set).collect(),
             note: String::new(),
+            rehab: false,
+            pain: None,
         }
+    }
+
+    #[test]
+    fn recovery_repeats_what_was_written_down() {
+        let done = |n: u32, pain: Option<u8>| Log { rehab: true, pain, ..log(n, "bridge", &[10], None, None) };
+        assert_eq!(recovery(&[log(3, "bridge", &[10], None, None)], day(4)), None);
+        assert_eq!(recovery(&[done(3, None)], day(4)).unwrap(), "Done on one day of the last four weeks.");
+        let logs = [done(5, Some(2)), done(1, Some(5)), done(3, None)];
+        assert_eq!(
+            recovery(&logs, day(6)).unwrap(),
+            "Done on 3 days of the last four weeks. Pain afterwards: first 5, last 2 of 10."
+        );
     }
 
     #[test]

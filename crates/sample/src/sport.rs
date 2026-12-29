@@ -77,6 +77,8 @@ pub fn logs(days: &[Today]) -> Vec<Log> {
             end_ms: start + (24.0 + 6.0 * dice(d.n, 81)) as i64 * MINUTE,
             sets,
             note: String::new(),
+            rehab: false,
+            pain: None,
         });
     }
     out

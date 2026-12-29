@@ -161,6 +161,18 @@ The time at which your body would like to sleep, shown as the middle of the nigh
 
 **Limits.** An estimate. An alarm, children or a party on free days shift it. It changes with age and season.
 
+### Your month of sleep
+
+What most nights of a month were like, in a few words.
+
+**How.** The app takes the middle night of the month for the time asleep and the mean times of going to bed and getting up. A night is long enough when it misses your need by no more than half an hour. It says long enough when two of three nights are, and steady when half of the nights lie within half an hour of the usual time. A month needs ten nights.
+
+**Formula.** `long enough = nights with sleep >= need - 30 min, at least 2 of 3. Steady = middle distance from the usual middle of sleep <= 30 min`
+
+**Source.** Our own rule. The advised length: Hirshkowitz and others 2015, Sleep Health 1:40-43. Why steady times matter: Windred and others 2024, Sleep 47:zsad253.
+
+**Limits.** It describes your nights and is no finding about your health. Nights without a record are missing in it.
+
 ### Suggested bedtime
 
 When to put the light out so that you get up rested at the time you chose.

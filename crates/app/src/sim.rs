@@ -103,6 +103,7 @@ fn daily(store: &mut Store) -> Result<(), StoreError> {
         ],
         challenges: vec![taken("month-distance", 12), taken("push-up:12", 5)],
         journey: Some(taken("shore", 9)),
+        cycle: paceborne_diary::cycle::Mode::Natural,
         ..Settings::default()
     };
     store.put(crate::screens::daily::data::KEY, &settings)

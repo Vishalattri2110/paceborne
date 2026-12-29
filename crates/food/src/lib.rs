@@ -3,6 +3,7 @@
 //! an open food service that is asked only when it is switched on, and a line of text.
 
 pub mod barcode;
+pub mod ideas;
 pub mod lookup;
 pub mod say;
 pub mod table;
@@ -13,6 +14,7 @@ pub fn credit(source: &str) -> &'static str {
     match source {
         table::SOURCE => table::CREDIT,
         lookup::SOURCE => lookup::CREDIT,
+        ideas::SOURCE => ideas::CREDIT,
         "own" => "Entered by you",
         "recipe" => "From your recipe",
         _ => "",

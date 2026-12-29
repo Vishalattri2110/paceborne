@@ -59,7 +59,9 @@ pub fn shown(kind: Kind, value: f64, value2: Option<f64>, units: Units) -> (Stri
         | Kind::Glucose
         | Kind::Water
         | Kind::Vo2Max => (format!("{value:.1}"), unit),
-        Kind::SkinTemperature => (format!("{value:+.1}"), unit),
+        // Most sources send the change against the usual one, a few the temperature itself.
+        Kind::SkinTemperature if value.abs() < 15.0 => (format!("{value:+.1}"), unit),
+        Kind::SkinTemperature => (format!("{value:.1}"), unit),
         _ => (format!("{}", value.round()), unit),
     }
 }
