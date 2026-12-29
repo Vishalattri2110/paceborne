@@ -8,15 +8,20 @@ from transformers.models.whisper.english_normalizer import EnglishTextNormalizer
 
 # Different spelling, same sound.
 SAME = [
-    "ok okay", "aye i eye", "hm hmm hmmm mm mmm", "ha hah", "ah aah ahh", "oh o", "alright all right", "for four", "to two too",
-    "one won", "there their theyre", "its it is", "your youre", "were we are", "no know", "right write", "here hear", "by buy bye", "road rode",
+    "ok okay", "aye i eye", "hm hmm hmmm mm mmm", "ha hah", "ah aah ahh", "oh o", "for four", "to two too",
+    "one won", "there their theyre theyare", "its it is", "your youre", "were we are", "no know", "right write", "here hear", "by buy bye", "road rode",
     "sea see c", "new knew", "whole hole", "way weigh", "wait weight", "past passed", "tide tied", "week weak", "meter metre", "shh sh shhh",
     "er uh", "whos whose", "pier peer", "break brake", "tail tale", "sail sale", "bow bough", "plane plain", "steel steal", "key quay",
     "stile style", "jem gem", "j jay", "pole poll", "owt out", "nought not", "hour our", "on en",
-    "stair stare", "laid layed", "sum some", "reel real", "fenn fen", "mam maam madam", "jems gems", "would had", "root route", "roots routes", "d do", "through thru", "gray grey", "dr doctor", "mr mister", "mum mom", "goodbye good bye", "someone some one",
+    "clipher clipper", "rotas rotors", "lift lyft", "alphabetised alphabetized", "stair stare", "laid layed", "sum some", "reel real", "fenn fen", "mam maam madam", "jems gems", "would had", "root route", "roots routes", "d do", "through thru", "gray grey", "dr doctor", "mr mister", "mum mom", "goodbye good bye", "someone some one",
     # The same in American English, which some of the voices speak.
     "ferry fairy",
 ]
+
+# Words of the story that no dictionary has. They are compared like names.
+RARE = "yan tan tethera methera pimp sethera lethera hovera dovera".split()
+TENS = dict(zip("twenty thirty forty fifty sixty seventy eighty ninety".split(), range(2, 10)))
+ORDINALS = dict(zip("first second third fourth fifth sixth seventh eighth ninth".split(), "1st 2nd 3rd 4th 5th 6th 7th 8th 9th".split()))
 
 UNITS = {"km": "kilometers", "m": "meters", "mi": "miles", "ft": "feet", "yd": "yards", "kcal": "kilocalories", "bpm": "beats per minute"}
 
@@ -27,21 +32,25 @@ class Judge:
         self.same = {}
         for group in SAME:
             words = group.split()
-            if group in ("alright all right", "its it is", "were we are", "goodbye good bye", "someone some one"):
+            if group in ("its it is", "were we are", "goodbye good bye", "someone some one"):
                 self.same[words[1] + words[2]] = words[0]
             else:
                 self.same.update({w: words[0] for w in words})
-        self.names = {re.sub(r"[^a-z]", "", n.lower().removesuffix("'s")) for n in names}
+        self.names = {re.sub(r"[^a-z]", "", n.lower().removesuffix("'s")) for n in [*names, *RARE]}
 
     def words(self, text):
-        text = text.replace("’", "'").replace("—", ", ").replace("–", ", ").replace("…", " ").replace("-", " ")
+        text = text.replace("’", "'").replace("—", ", ").replace("–", ", ").replace("…", " ")
+        text = re.sub(rf"\b({'|'.join(TENS)})[- ]({'|'.join(ORDINALS)})\b", lambda m: f"{TENS[m[1].lower()]}{ORDINALS[m[2].lower()]}", text, flags=re.I)
+        text = re.sub(r"\ball right\b", "alright", text.replace("-", " "), flags=re.I)
+        # "That's four hundred. And one of them" is not 401.
+        text = re.sub(r"(hundred|00)[.,] and\b", r"\1 zzz and", text, flags=re.I)
         text = re.sub(r"(\d):(\d\d)", r"\1\2", text)
         text = re.sub(r"(\d) ?(km|mi|m|ft|yd|kcal|bpm)\b", lambda m: f"{m[1]} {UNITS[m[2]]}", text)
         # The listener takes the street for the fourth one, and drops the word before a hundred.
         text = re.sub(r"\b(4th|fourth|four|for) street\b", "fore street", text, flags=re.I)
         text = re.sub(r"\ba (hundred|thousand|million)\b", r"one \1", text, flags=re.I)
         # A point stays only inside a number.
-        return [w for w in (re.sub(r"[^a-z0-9%.]|(?<!\d)\.|\.(?!\d)", "", w) for w in self.normal(text).split()) if w]
+        return [w for w in (re.sub(r"[^a-z0-9%.]|(?<!\d)\.|\.(?!\d)", "", w) for w in self.normal(text).split()) if w and w != "zzz"]
 
     def differences(self, wanted, heard):
         """Pairs of (written, heard) that do not sound the same."""
@@ -61,7 +70,8 @@ class Judge:
             # "Five oh seven" may be heard as 5.07, but "five point seven" not as 57.
             digit = {"one": "1", "for": "4"}
             return "".join(digit.get(w, w) for w in a) == "".join(digit.get(w, w if "." in one else w.replace(".", "")) for w in b)
-        if len(a) > 1 and a[-1] == "is" and self.same.get(two, two) in {self.same.get(one[:-2] + end, one[:-2] + end) for end in ("s", "es")}:
+        stem = "".join(a[:-1])
+        if len(a) > 1 and a[-1] in ("is", "has") and self.same.get(two, two) in {self.same.get(stem + end, stem + end) for end in ("s", "es")}:
             # "Sleeve is" stands for "sleeve's" here, which sounds like "sleeves".
             return True
         if one == two or self.same.get(one, one) == self.same.get(two, two):
