@@ -27,7 +27,7 @@ scene 26%
   sfx gate
   pause 2
   sfx radio-on
-  MOIRA: That's the mill. That's the causeway, over there. You came along that, with one bag, and you'd hair like a hedge. Which I'm not supposed to mention.
+  MOIRA: That's the mill. That's the causeway, over there. You came along that, with one bag, and nobody'd told you a thing.
   pause 2
   MOIRA: You stopped for me. I'd my hand caught in a gate, and a yellow coat on. I don't remember it. I only know because Iona told me. It's a funny thing to be grateful for, is a thing that you weren't there for.
   if yellow-a
@@ -102,7 +102,7 @@ scene end
   pause 5
   IDRIS (radio): Did you see? They'd not got on, either. They were behind her in the queue. So when it shut, they were on the right side of it. They went home. They had a cellar.
   pause 4
-  IDRIS (radio): Five and a half years, she's been selling that child buns.
+  IDRIS (radio): Four and a half years, she's been selling that child buns.
   pause 4
   IDRIS (radio): Is the bag empty?
   sfx static

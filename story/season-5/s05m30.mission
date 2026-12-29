@@ -5,7 +5,7 @@ season 5
 number 30
 minutes 28
 needs s05m29
-summary Two thousand and eleven nights. On the second of May, at a quarter past four in the morning, somebody answers.
+summary Sixteen hundred and thirty-one nights. On the second of May, at a quarter past four in the morning, somebody answers.
 want copper, batteries, tools
 
 scene start
@@ -22,7 +22,7 @@ scene 14%
   sfx radio-on
   ROZ: Okay. Okay. I've had a glass of water. I'm going to put it back on. It's a ship. I think that it was a ship. He had this real bored voice.
   pause 3
-  ROZ: I've had the same dream for five years. I pick up, and there's somebody there, and I can't think what I wanted.
+  ROZ: I've had the same dream for four years. I pick up, and there's somebody there, and I can't think what I wanted.
   sfx radio-off
 
 scene 27%
@@ -112,7 +112,7 @@ scene end
   ROZ: I'm not saying I'm going for good. I've got a workshop. I've got half a coast tied together with bell wire.
   pause 3
   ROZ: I've got a sister with a yellow porch, and it needs painting.
-  codex two-thousand-eleven
+  codex night-1631
   pause 4
   ROZ: It's getting light. I guess that I ought to fill in the log. I never knew what I'd write, if it happened. I had some good ones.
   pause 3

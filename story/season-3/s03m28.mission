@@ -20,7 +20,7 @@ scene start
 scene 13%
   sfx footsteps
   sfx radio-on
-  IDRIS (radio): You'll remember him, love. Captain Toast, Bee called him, for years. He's Mister Moss. He drove the forty-one, and he drove it for twenty-six years. He's got all of it back, bar his reading. He looks at a page, and he says that it's just birds on a wire.
+  IDRIS (radio): You'll remember him, love. Captain Toast, Bee called him, for years. He's Mister Moss. He drove the number four, and he drove it for twenty-six years. He's got all of it back, bar his reading. He looks at a page, and he says that it's just birds on a wire.
   pause 2
   IDRIS (radio): He's painted the front of it himself. Well, he told the lad what to put. It used to say "Sorrel Express". It says, "Harrow, via Everywhere."
   sfx radio-off
@@ -70,7 +70,7 @@ scene 66%
   BEE (radio): I can see it! I can see the lights! It's going round by the shore! Is he waving?
   MOIRA: He's waving at the lot of them. He's always waved. My mother used to say, "There goes that daft Moss, he'd wave at a lamp post."
   pause 2
-  MOIRA: There was a girl on the forty-one with me, every morning. We never spoke. We used to nod. She's here. She's on the back seat. I got her by the elbow, and I nodded at her. And she did it back.
+  MOIRA: There was a girl on the number four with me, every morning. We never spoke. We used to nod. She's here. She's on the back seat. I got her by the elbow, and I nodded at her. And she did it back.
   sfx radio-off
 
 scene 80%
@@ -94,7 +94,7 @@ scene end
   BEE: Then it's seventy-two. So it's seventy-two left.
   pause 2
   IONA: That's half of them. In an afternoon. With a teacup of diesel. I could kiss that man.
-  codex forty-one-bus
+  codex service-four
   MOIRA: He won't get out. He says he can't leave it with passengers on.
   pause 3
   IONA: And we've filled the bus.

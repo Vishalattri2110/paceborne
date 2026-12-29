@@ -5,7 +5,7 @@ season 5
 number 28
 minutes 28
 needs s05m27
-summary It is April. Two hundred people go down to the sea and come home again, twice a day, because they like it. There is a bench now. And Obadiah Crane is on his way to Harrow, for the first time in eighteen years.
+summary It is April. Two hundred people go down to the sea and come home again, twice a day, because they like it. There is a bench now. And Obadiah Crane is on his way to Harrow, for the first time in sixteen years.
 want tins, cloth, seeds
 
 scene start
@@ -48,7 +48,7 @@ scene 52%
   sfx radio-on
   HESTER: Oh, look. There's children flying a kite. That's Alfie Bell. Is he still here? I thought that somebody had posted him back.
   sfx crash
-  KIT (radio): That's his kite! It's come down on the bench, and it's got Mister Coombes by the hat! It's gone off along the shore! With the hat! He's had that hat for five years, he's never once taken it off! He's looking for it!
+  KIT (radio): That's his kite! It's come down on the bench, and it's got Mister Coombes by the hat! It's gone off along the shore! With the hat! He's had that hat for four years, he's never once taken it off! He's looking for it!
   HESTER: Courier, would you? He's so upset! It's bouncing! It's going along by the edge of the grass! It'll want a good deal more than a constitutional!
   chase kite-hat 50
   win
@@ -70,7 +70,7 @@ scene 68%
   pause 3
   CRANE: Hello. I've brought a barometer.
   pause 3
-  IONA: You're much taller than I thought. I've been talking to you for five years. I thought you'd have a stoop.
+  IONA: You're much taller than I thought. I've been talking to you for four years. I thought you'd have a stoop.
   CRANE: I do. It's the hill. It's straightened it out.
   pause 3
   CRANE: Can I come in? Only, I've been stood at a gate before, and I've never known what you do after that bit.

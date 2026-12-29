@@ -278,7 +278,7 @@ The list is kept in the order of the missions. Add yours when you add one.
 | `toast-a` | s01m26 | chose: Be quick (not used yet) |
 | `toast-b` | s01m26 | chose: Take your time (not used yet) |
 | `wedding-told` | s01m26 | Femi told them how the wedding went (not used yet) |
-| `belvedere-clear` | s01m26 | out by the kitchen door (not used yet) |
+| `belvedere-clear` | s01m26 | out by the kitchen door |
 | `auntie-collar` | s01m26 | an auntie straightened Femi's collar (not used yet) |
 | `strand-dry` | s01m27 | crossed the Long Strand dry (not used yet) |
 | `strand-soaked` | s01m27 | crossed the Long Strand wet (not used yet) |
@@ -312,7 +312,7 @@ The list is kept in the order of the missions. Add yours when you add one.
 | `stile-courier` | s01m37 | won the race that woke Jem (not used yet) |
 | `stile-jem` | s01m37 | Jem won the race that woke him (not used yet) |
 | `lamps-eighteen` | s01m38 | all eighteen lamps are lit |
-| `wray-in-window` | s01m38 | Wray's lamp stands by the radio (not used yet) |
+| `wray-in-window` | s01m38 | Wray's lamp stands by the radio |
 | `gate-clear` | s01m39 | in at the gate with Roz (not used yet) |
 | `gate-pliers` | s01m39 | one of the drifted has the good pliers (not used yet) |
 | `oil-first-time` | s01m39 | brought the oil up (not used yet) |
@@ -321,6 +321,241 @@ The list is kept in the order of the missions. Add yours when you add one.
 | `cable-held-up` | s01m40 | one of the drifted held up the cable (not used yet) |
 | `resolute-warm` | s01m40 | met the ship with blankets (not used yet) |
 | `tull-shared` | s01m40 | Tull shared her blanket (not used yet) |
+| `skip-clear` | s02m01 | round the pile-up in the lane (not used yet) |
+| `skip-banister` | s02m01 | was a banister for somebody who had fallen (not used yet) |
+| `hat-dry` | s02m02 | the hat never got wet (not used yet) |
+| `hat-wet` | s02m02 | some names in the hat have run (not used yet) |
+| `hat-a` | s02m02 | chose: The hat |
+| `hat-b` | s02m02 | chose: The doctor's list |
+| `tape-dry` | s02m03 | the choir tape came out dry (not used yet) |
+| `tape-collection` | s02m03 | the collection was taken; a button is missing |
+| `moira-out-clean` | s02m04 | Moira was in the open before the horns began (not used yet) |
+| `moira-teal` | s02m04 | Moira was kept awake by an insult to her cardigan (not used yet) |
+| `sulk-a` | s02m05 | chose: Open the door |
+| `sulk-b` | s02m05 | chose: Keep it shut (not used yet) |
+| `hut-lapped` | s02m05 | lapped a vicar round the Sulk (not used yet) |
+| `hut-held` | s02m05 | stood still in the snow until they let go (not used yet) |
+| `stokes-a` | s02m06 | chose: Leave it on the step |
+| `stokes-b` | s02m06 | chose: Carry it back (not used yet) |
+| `stokes-clear` | s02m06 | away from the dunes with Stokes's dog (not used yet) |
+| `stokes-met` | s02m06 | looked at one of them as if they had met (not used yet) |
+| `blankets-kept` | s02m08 | 291 blankets came to Harrow (not used yet) |
+| `blankets-taken` | s02m08 | the drifted helped themselves to blankets (not used yet) |
+| `jem-counts-loss` | s02m09 | Jem lost by tethera strides, and counted them (not used yet) |
+| `jem-counts-win` | s02m09 | Jem won by tethera strides, and counted them (not used yet) |
+| `wren-hid` | s02m10 | Wren was behind the trough in time (not used yet) |
+| `wren-gatepost` | s02m10 | Wren stood still like a gatepost (not used yet) |
+| `rule-seven-a` | s02m10 | chose: Paint it out (not used yet) |
+| `rule-seven-b` | s02m10 | chose: Leave the scratches (not used yet) |
+| `lift-first` | s02m11 | they let the courier off first (not used yet) |
+| `heads-on-loan` | s02m11 | the tape heads are on loan for three weeks (not used yet) |
+| `corner-first` | s02m12 | at the corner before the Captain (not used yet) |
+| `sorry-nice` | s02m12 | Sorry let go on purpose (not used yet) |
+| `fintan-caught` | s02m13 | stayed on Fintan's shoulder until he sat down (not used yet) |
+| `fintan-ditched` | s02m13 | Fintan went into the ditch (not used yet) |
+| `fintan-fate-a` | s02m13 | chose: Fetch the warden (not used yet) |
+| `fintan-fate-b` | s02m13 | chose: Put him to work (not used yet) |
+| `sorrel-thirty` | s02m14 | led thirty out of the fire (not used yet) |
+| `sorrel-lump` | s02m14 | was pushed out of the fire by them (not used yet) |
+| `grace-let-go` | s02m15 | Tobi opened his hand (not used yet) |
+| `grace-in-step` | s02m15 | Grace was walking in step when Tobi opened his hand (not used yet) |
+| `hands-drawn-off` | s02m16 | drew them away from Grace (not used yet) |
+| `hands-held` | s02m16 | was held while Grace went along the row (not used yet) |
+| `latch` | s02m17 | Rao's latch held (not used yet) |
+| `warehouse-story` | s02m17 | Rao told them a story about a warehouse (not used yet) |
+| `dilys-over` | s02m18 | Idris gave away his jacket (not used yet) |
+| `dilys-asked` | s02m18 | Dilys asked them to let her brother go (not used yet) |
+| `dilys-no-a` | s02m18 | chose: Run with it now (not used yet) |
+| `dilys-no-b` | s02m18 | chose: Let her sleep on it (not used yet) |
+| `shed-side-door` | s02m19 | into shed four by the side (not used yet) |
+| `shed-queue` | s02m19 | queued with them into shed four (not used yet) |
+| `doors-open` | s02m20 | opened the big doors of shed four (not used yet) |
+| `bay-nine` | s02m20 | sat down with bay nine (not used yet) |
+| `pillai-stays-a` | s02m20 | chose: Come away |
+| `pillai-stays-b` | s02m20 | chose: Stay (not used yet) |
+| `aldridge-away` | s02m21 | Miss Aldridge came away without a hand on her (not used yet) |
+| `aldridge-sleeve` | s02m21 | Miss Aldridge told them to let go of her sleeve (not used yet) |
+| `tide-line-clear` | s02m22 | drew them off along the tide line (not used yet) |
+| `tide-line-held` | s02m22 | was held so that Nuala had her minute (not used yet) |
+| `gap-passed` | s02m23 | got Cathal past the gap in the company (not used yet) |
+| `gap-lacey` | s02m23 | Mister Lacey never says goodbye (not used yet) |
+| `cathal-uphill` | s02m24 | took Cathal up the hill (not used yet) |
+| `cathal-stood` | s02m24 | stood with Cathal until she let go (not used yet) |
+| `tennessee-towed` | s02m25 | towed the Tennessee (not used yet) |
+| `tennessee-pushed` | s02m25 | sat down in the sea; Roz pushed |
+| `regatta-flag` | s02m25 | the flag was there for the finish (not used yet) |
+| `regatta-trifle` | s02m25 | the Tennessee finished in the tea tent (not used yet) |
+| `kite-up` | s02m26 | kept the kite in the air (not used yet) |
+| `bee-kite` | s02m26 | Bee was the kite (not used yet) |
+| `page-six-saved` | s02m27 | page six came back from the gull (not used yet) |
+| `page-six-filed` | s02m27 | one of the drifted has filed page six (not used yet) |
+| `tam-signs-a` | s02m27 | chose: Fetch the pen (not used yet) |
+| `tam-signs-b` | s02m27 | chose: Give him time (not used yet) |
+| `dennis-reversed` | s02m28 | reversed Dennis out of the gateway (not used yet) |
+| `dennis-pole` | s02m28 | they carried the pole themselves (not used yet) |
+| `docket-saved` | s02m29 | saved Fintan's docket (not used yet) |
+| `docket-inspected` | s02m29 | one of the drifted has seen Fintan's docket and approves (not used yet) |
+| `truss-held` | s02m30 | Grace's line held (not used yet) |
+| `tall-man-laughed` | s02m30 | the tall man laughed (not used yet) |
+| `choir-kept` | s02m31 | the choir never stopped (not used yet) |
+| `courier-tenor` | s02m31 | stood in with the tenors (not used yet) |
+| `sunset-beaten` | s02m32 | twenty in before the sun was down (not used yet) |
+| `crane-lighthouse` | s02m32 | Crane was the lighthouse (not used yet) |
+| `pritchard-opened` | s02m33 | Pritchard opened to the knocking (not used yet) |
+| `pritchard-socks` | s02m33 | Pritchard came out in his socks (not used yet) |
+| `slip-geese` | s02m34 | drove forty up the slip (not used yet) |
+| `miss-finch` | s02m34 | Miss Finch let go when Hester said so (not used yet) |
+| `hut-cleared` | s02m35 | left Jem his three brothers (not used yet) |
+| `hut-split` | s02m35 | was held while Jem spoke to his brothers (not used yet) |
+| `roof-caught` | s02m36 | brought back the south corner (not used yet) |
+| `roof-ballast` | s02m36 | they held the roof down (not used yet) |
+| `line-held` | s02m37 | they stopped at the yellow line (not used yet) |
+| `pleasant-journey` | s02m37 | they went to look for a pleasant journey (not used yet) |
+| `wire-cleared` | s02m38 | pulled the scaffolding off the wire (not used yet) |
+| `rao-pulled` | s02m38 | Rao pulled the last yard (not used yet) |
+| `skellow-turned` | s02m39 | turned eighty at the bridge (not used yet) |
+| `skellow-rope` | s02m39 | a rope of people over the bridge (not used yet) |
+| `lane-open` | s02m39 | broke the lane to Skellow (not used yet) |
+| `lane-started` | s02m39 | started the lane to Skellow (not used yet) |
+| `edge-wall` | s02m40 | stopped sixty at the edge (not used yet) |
+| `edge-strap` | s02m40 | Cathal had the strap (not used yet) |
+| `top-found` | s03m01 | found the four on the top before the snow did (not used yet) |
+| `top-coat` | s03m01 | found the four on the top by the feel of a coat (not used yet) |
+| `bell-rung` | s03m02 | led the committee's quickened up the hill with the dinner bell (not used yet) |
+| `bell-given` | s03m02 | one of the drifted has the dinner bell, and rings it well (not used yet) |
+| `seven-a` | s03m02 | chose: Good morning at seven (not used yet) |
+| `seven-b` | s03m02 | chose: Leave it quiet (not used yet) |
+| `string-gate` | s03m03 | came home along Bee's string (not used yet) |
+| `string-foot` | s03m03 | one of the drifted lifted her foot off the string when Bee asked (not used yet) |
+| `skylight-open` | s03m04 | opened Crane's skylight for sixty guests (not used yet) |
+| `imrie-forecast` | s03m04 | Mrs Imrie read the forecast, and sixty people lay down (not used yet) |
+| `points-over` | s03m06 | threw the points in time; eight wagons of coal came home (not used yet) |
+| `points-quarry` | s03m06 | five wagons of coal are in the quarry |
+| `bullock-caught` | s03m08 | steered the bullock with the milk can home (not used yet) |
+| `bullock-pond` | s03m08 | the bullock took off the can himself, and kept quiet about it (not used yet) |
+| `peelers-hands` | s03m09 | led Nuala's peelers out of the smoke, a hand for a knife (not used yet) |
+| `peelers-finished` | s03m09 | Cathal told the peelers that they were finished (not used yet) |
+| `waltz-lawn` | s03m10 | danced the Misses Tarn's guests out on to the lawn (not used yet) |
+| `waltz-gramophone` | s03m10 | Moira sat on the gramophone (not used yet) |
+| `prop-in-time` | s03m11 | brought Grace the beam with four seconds to spare (not used yet) |
+| `prop-gateman` | s03m11 | the man from the West Gate held up a wall that nobody had asked him to hold (not used yet) |
+| `ladder-quick` | s03m12 | got the ladder to the doctor before the ice broke (not used yet) |
+| `ladder-late` | s03m12 | the doctor went through the ice at the mill, and went on to three more houses (not used yet) |
+| `howl-in-time` | s03m13 | turned them back from the sea when the horn howled (not used yet) |
+| `howl-knees` | s03m13 | four of the drifted pulled the courier out of the sea with them (not used yet) |
+| `tapers-enough` | s03m14 | lit the lamps along the wall in time for all of them (not used yet) |
+| `tapers-his` | s03m14 | one of the drifted took the taper and lit the lamps himself (not used yet) |
+| `rope-holds` | s03m15 | the rope along the tide line held (not used yet) |
+| `rope-hands` | s03m15 | a line of people held hands in the sea (not used yet) |
+| `cutters-quick` | s03m15 | brought Roz the cutters (not used yet) |
+| `cutters-teeth` | s03m15 | Roz bit through the wire (not used yet) |
+| `launch-rope` | s03m17 | caught the Tennessee Two by her rope (not used yet) |
+| `launch-door` | s03m17 | the wardrobe door caught the Tennessee Two (not used yet) |
+| `swilkie-through` | s03m18 | ran the paddle through the Swilkie before it rose (not used yet) |
+| `swilkie-spat` | s03m18 | the Swilkie turned the Tennessee Two about and spat her out (not used yet) |
+| `shelter-glass` | s03m19 | got Wray into the bus shelter (not used yet) |
+| `shelter-listened` | s03m19 | Wray got free by keeping quiet (not used yet) |
+| `long-field-shut` | s03m20 | shut the gate of the long field in time (not used yet) |
+| `long-field-gate` | s03m20 | Doctor Pillai, drifted, stopped to shut the gate behind her (not used yet) |
+| `aunties-window` | s03m22 | thirty of the drifted looked at the new baby through the window (not used yet) |
+| `aunties-ring` | s03m22 | thirty of the drifted stood round the new baby and kept the wind off (not used yet) |
+| `fintan-came-back` | s03m23 | Fintan got clean away, and came back by himself (not used yet) |
+| `refuge-dry` | s03m25 | got the doctor to the refuge box dry (not used yet) |
+| `refuge-wet` | s03m25 | the doctor pulled the courier up the ladder of the refuge box (not used yet) |
+| `garside-a` | s03m26 | chose: The family, now (not used yet) |
+| `garside-b` | s03m26 | chose: The guests first (not used yet) |
+| `bus-through` | s03m28 | opened the oak gate for the bus (not used yet) |
+| `bus-gate` | s03m28 | the bus opened the oak gate by itself (not used yet) |
+| `bricks-a` | s03m29 | chose: Keep the bricks going (not used yet) |
+| `bricks-b` | s03m29 | chose: Stand with the boy (not used yet) |
+| `tin-caught` | s03m31 | caught the tin with Bee's letters (not used yet) |
+| `tin-wray` | s03m31 | Wray went into the sea for the tin with Bee's letters (not used yet) |
+| `trench-open` | s03m32 | opened Grace's trench before the ice came down (not used yet) |
+| `trench-sacks` | s03m32 | a chain of people with sacks in their arms kept the water out (not used yet) |
+| `cake-wet` | s03m33 | put out Lowrie's birthday cake with a bucket (not used yet) |
+| `cake-sat` | s03m33 | Idris put out Lowrie's birthday cake by sitting on it (not used yet) |
+| `mark-stood` | s03m34 | stood the leading mark up in time for Kit's boat (not used yet) |
+| `mark-late` | s03m34 | Kit's boat touched the Teeth and came off (not used yet) |
+| `chart-whole` | s04m01 | got the chart of Averay back from the goat (not used yet) |
+| `chart-eaten` | s04m01 | the goat ate the bottom left of the chart of Averay (not used yet) |
+| `shares-gate` | s04m02 | got the log under the Equal Shares and she went through the gate (not used yet) |
+| `shares-wall` | s04m02 | the Equal Shares went through a stone wall (not used yet) |
+| `sail-sat-on` | s04m03 | caught Moira and the sail (not used yet) |
+| `sail-pond` | s04m03 | Moira and the sail went into the pond (not used yet) |
+| `seventh-a` | s04m04 | chose: Go to Cathal (not used yet) |
+| `seventh-b` | s04m04 | chose: Go to Nuala (not used yet) |
+| `nuala-in-time` | s04m06 | Nuala got to the boat in time (not used yet) |
+| `nuala-waded` | s04m06 | Nuala waded out to the boat (not used yet) |
+| `gale-first` | s04m09 | put the bow over the first three (not used yet) |
+| `gale-oar` | s04m09 | Cathal brought her head round with an oar (not used yet) |
+| `gale-over` | s04m09 | went over the top of the big wave (not used yet) |
+| `gale-under` | s04m09 | the Equal Shares went under, and the courier went on walking (not used yet) |
+| `quay-shut` | s04m12 | Constance and the courier held the quay gate together (not used yet) |
+| `quay-swam` | s04m12 | three from the kelp sheds swam to the boat (not used yet) |
+| `nairn-caught` | s04m13 | caught up with Gregor Nairn on the breakwater (not used yet) |
+| `nairn-end` | s04m13 | Gregor Nairn ran to the end of the breakwater and stopped (not used yet) |
+| `innes-led` | s04m14 | led Constable Innes away from the pantry (not used yet) |
+| `innes-counted` | s04m14 | Constable Innes counted to a hundred with his eyes shut (not used yet) |
+| `alfie-beaten` | s04m15 | beat Alfie Bell to the horseshoe (not used yet) |
+| `alfie-won` | s04m15 | Alfie Bell beat Harrow to the horseshoe (not used yet) |
+| `stones-crossed` | s04m19 | brought the votes over the stepping stones (not used yet) |
+| `stones-ross` | s04m19 | one of the Ross brothers voted, and carried the bag up the hill (not used yet) |
+| `valve-in-time` | s04m20 | brought the big valve in time (not used yet) |
+| `valve-nairn` | s04m20 | Gregor Nairn said that the fire was not out (not used yet) |
+| `femi-fetched` | s04m22 | fetched Femi back for the last good night (not used yet) |
+| `femi-came-back` | s04m22 | Femi could not bear the wrong key, and came back (not used yet) |
+| `nairn-ran-down` | s04m23 | Gregor Nairn came down from the light to hear the end of the weather (not used yet) |
+| `nairn-ran-out` | s04m23 | Gregor Nairn ran along the breakwater with a dead radio in his arms (not used yet) |
+| `candle-in-time` | s04m24 | lit High Candle in time for the nine boats (not used yet) |
+| `candle-piano` | s04m24 | boat six touched the sand and threw out a piano (not used yet) |
+| `lund-stopped` | s04m26 | stopped Pat Lund at the corner before she saw who was in her house (not used yet) |
+| `lund-went-in` | s04m26 | Pat Lund walked in on the family living in her house (not used yet) |
+| `rosses-gate` | s04m27 | stood in the field gate, and the Ross brothers stopped (not used yet) |
+| `rosses-chair` | s04m27 | Vane offered the Ross brothers a chair (not used yet) |
+| `witness-a` | s04m28 | chose: Speak for him (not used yet) |
+| `witness-b` | s04m28 | chose: Leave it to them (not used yet) |
+| `corner-saved` | s04m29 | got the last corner of the barley in before the rain (not used yet) |
+| `corner-coats` | s04m29 | they lay down on the last of the barley in their coats (not used yet) |
+| `bandstand-caught` | s04m30 | cut Fintan off at the bandstand (not used yet) |
+| `bandstand-deckchair` | s04m30 | Fintan was caught by a deck chair on the day of his wedding (not used yet) |
+| `kit-stairs-dry` | s04m31 | off the Salt Stairs dry, with Kit talking all the way (not used yet) |
+| `kit-stairs-wet` | s04m31 | Kit counted the last steps of the Salt Stairs aloud (not used yet) |
+| `cockles-wall` | s04m33 | got the children up on the wall before the tide of people came by (not used yet) |
+| `cockles-bucket` | s04m33 | one of the drifted was given a bucket (not used yet) |
+| `fuse-whole` | s05m02 | the jackdaw dropped the last fuse, whole (not used yet) |
+| `fuse-nest` | s05m02 | the last fuse was in a jackdaw's nest in the bus shelter chimney (not used yet) |
+| `swimmer-coat` | s05m06 | the swimmer gave the courier his coat to hold (not used yet) |
+| `swimmer-dived` | s05m06 | the swimmer dived in, and wanted his time (not used yet) |
+| `skerry-stepped` | s05m07 | Iona stepped ashore on Far Skerry (not used yet) |
+| `skerry-landed-high` | s05m07 | the swell put the Tennessee Two half way to the door (not used yet) |
+| `lens-by-hand` | s05m09 | Bee walked the lens round by hand until the oil came (not used yet) |
+| `lens-with-dad` | s05m09 | Bee and her father walked the lens round together (not used yet) |
+| `second-post-dry` | s05m13 | got back to the second post before the dip filled (not used yet) |
+| `second-post-carried` | s05m13 | Bee's father carried her in from the sands (not used yet) |
+| `bolts-drawn` | s05m14 | drew the six bolts at the Tarns' in time (not used yet) |
+| `bolts-lusty` | s05m14 | Ken Lusty went through the glass backwards and held it open (not used yet) |
+| `horse-caught` | s05m16 | caught Mrs Fairlie's wooden horse (not used yet) |
+| `horse-long` | s05m16 | Mister Long waded in for the wooden horse (not used yet) |
+| `canopy-out` | s05m17 | got Dilys out of the ferry terminal before the roof came down (not used yet) |
+| `canopy-desk` | s05m17 | sat with Dilys under the ticket desk while the roof came down (not used yet) |
+| `goat-led` | s05m19 | led the goat away from Quern while Dilys read (not used yet) |
+| `goat-asleep` | s05m19 | the goat went to sleep on the courier's feet while Dilys read (not used yet) |
+| `drum-gate` | s05m21 | shut the gate and stopped the drum of wire (not used yet) |
+| `drum-ford` | s05m21 | Fintan waded in for the drum of wire (not used yet) |
+| `old-river-lamp` | s05m23 | held the spare lamp past the end of the row, and they came in to it (not used yet) |
+| `old-river-oram` | s05m23 | Mrs Oram left her place and swung the green jar (not used yet) |
+| `second-lamp-held` | s05m25 | stood at the second post with the lamp until the last of them had passed (not used yet) |
+| `second-lamp-click` | s05m25 | the lamp went out, and they came to the courier's click (not used yet) |
+| `dip-rope` | s05m25 | threw Vane the rope across the dip (not used yet) |
+| `dip-lowe` | s05m25 | Mister Lowe swam the dip for Vane (not used yet) |
+| `kite-hat-caught` | s05m28 | caught Mister Coombes's hat (not used yet) |
+| `kite-hat-crane` | s05m28 | Mister Coombes's hat landed on Obadiah Crane (not used yet) |
+| `dynamo-held` | s05m30 | kept the dynamo turning while Roz spoke to her sister (not used yet) |
+| `dynamo-three` | s05m30 | Jem and Cathal got on the belt as well (not used yet) |
+| `sash-caught` | s05m31 | got Femi's sash down to the boat (not used yet) |
+| `sash-thrown` | s05m31 | Nuala threw the sash off the wall and Femi caught it with his face (not used yet) |
+| `hallam-open` | s05m32 | got to Hallam's before it shut (not used yet) |
+| `hallam-shut` | s05m32 | Rose Hallam knocked on the glass from the inside (not used yet) |
 | `goat-respect` | side01 | outran the goat |
 | `goat-pocket` | side01 | the goat ate a pocket (not used yet) |
 | `shoes-all` | side02 | all the right shoes came home (not used yet) |
@@ -345,3 +580,15 @@ The list is kept in the order of the missions. Add yours when you add one.
 | `lamb-watched` | side14 | they watched the lamb being born (not used yet) |
 | `bus-rolling` | side15 | pushed the bus off (not used yet) |
 | `bus-leaned` | side15 | they leaned on the bus until it went (not used yet) |
+| `ham-saved` | side18 | headed off the ham (not used yet) |
+| `ham-shared` | side18 | nine guests and a cat had the Sunday ham (not used yet) |
+| `danny-stopped` | side22 | caught Danny before his dinner (not used yet) |
+| `danny-stew` | side22 | Danny answered with his mouth full (not used yet) |
+| `shares-hooked` | side23 | hooked the Equal Shares before the brothers went in (not used yet) |
+| `shares-brothers` | side23 | both brothers went in after their boat (not used yet) |
+| `ball-kicked` | side26 | the courier scored, and nobody knew for whom (not used yet) |
+| `ball-walker` | side26 | one of the drifted scored the last goal (not used yet) |
+| `box-shut` | side27 | shut the box of umbrellas (not used yet) |
+| `umbrellas-loose` | side27 | a thousand red umbrellas went up the coast (not used yet) |
+| `blue-dry` | side29 | shut the drain in time and the blue letter came out dry (not used yet) |
+| `blue-hat` | side29 | the blue letter came out stuck to Idris's hat (not used yet) |
