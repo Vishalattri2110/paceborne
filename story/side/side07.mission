@@ -63,7 +63,7 @@ scene 70%
 
 scene end
   sfx radio-on
-  IONA: You can stand still now, courier. They want me to read it out, as they don't trust each other to do the voice. "Dear Dilys and Idris. By now you'll have fallen out over the piano. I know you will, as you did it over the bicycle, and the tortoise. It's a horrible piano. It has never been in tune. I only kept it so that there'd be one thing in the house that didn't answer back."
+  IONA: You can stand still now, courier. They want me to read it out, because they don't trust each other to do the voice. "Dear Dilys and Idris. By now you'll have fallen out over the piano. I know you will, because you did it over the bicycle, and the tortoise. It's a horrible piano. It has never been in tune. I only kept it so that there'd be one thing in the house that didn't answer back."
   pause 1.5
   IONA: "Sell it, or burn it, or play it. But do it in the same room. Love, Mam. The humbugs are for whoever finds this."
   pause 3

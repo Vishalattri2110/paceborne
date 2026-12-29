@@ -4,13 +4,13 @@ kind side
 season 1
 number 6
 minutes 20
-needs s01m14
+needs s01m15
 summary The doctor wants to know about one kitchen: what is on the shelf, what is by the window, and what has been moved.
 want medicine, tins, cloth
 
 scene start
   sfx radio-on
-  PILLAI: Good afternoon, courier. This is a house call. The patient will not be at home, since she is standing in a field. I wish you to examine her kitchen.
+  PILLAI: Good afternoon, courier. This is a house call. The patient will not be at home, since she is out walking. I wish you to examine her kitchen.
   if moira-named
     PILLAI: Moira Kell. I have found her in the parish book. She lived over the baker's in Low Harrow, up the outside stair. It has stayed dry.
   else
