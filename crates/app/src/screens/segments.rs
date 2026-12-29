@@ -27,6 +27,7 @@ use paceborne_core::{
 use paceborne_formats::course::Course;
 use paceborne_map::{Overlay, Tone};
 use paceborne_route::{segment::SHORTEST, Segment};
+use paceborne_session::RaceState;
 use std::sync::Arc;
 
 fn facts(m: &Mine, units: Units) -> String {
@@ -265,7 +266,7 @@ fn day(app: App, t: &Try) -> String {
 }
 
 /// A route as if somebody had gone it, with a place at least every 10 metres.
-fn as_points(course: &Course) -> Vec<Point> {
+pub fn as_points(course: &Course) -> Vec<Point> {
     let mut out = Vec::new();
     for w in course.places.windows(2) {
         let long = (w[1].dist - w[0].dist).max(0.0);
@@ -382,9 +383,61 @@ pub fn CutPage(id: String, route: bool) -> Element {
     }
 }
 
+/// The seconds between two times, for reading at a glance.
+fn versus(ahead: f64) -> (&'static str, String) {
+    let s = ahead.abs().round();
+    let size = if s < 60.0 { format!("{s} s") } else { clock(s) };
+    match s {
+        _ if s < 1.0 => ("", "Even".into()),
+        _ if ahead > 0.0 => ("ahead", format!("{size} ahead")),
+        _ => ("behind", format!("{size} behind")),
+    }
+}
+
+/// The race with the best time on a segment, while recording.
+#[component]
+pub fn RaceStrip(race: RaceState, units: Units) -> Element {
+    let part = race.done / (race.done + race.left).max(1.0) * 100.0;
+    let (tone, against) = race.ahead.map(versus).unzip();
+    let first = race.ahead.is_none();
+    rsx! {
+        div { class: "duel", role: if race.finished { "status" },
+            div { class: "duel-line",
+                b { class: "duel-name", "{race.name}" }
+                b { class: "duel-gap {tone.unwrap_or_default()}",
+                    match (race.finished, race.ahead) {
+                        (true, Some(a)) if a > 0.0 => "New best".to_string(),
+                        (true, None) => "First time".into(),
+                        _ => against.unwrap_or_default(),
+                    }
+                }
+            }
+            div { class: "duel-bar", i { style: "width:{part:.1}%" } }
+            div { class: "duel-line muted",
+                span { "{clock(race.seconds)}" }
+                span {
+                    if race.finished {
+                        match race.ahead {
+                            Some(a) if a > 0.0 => format!("{} faster than before", versus(a).1.trim_end_matches(" ahead")),
+                            _ => units.distance_named(race.done),
+                        }
+                    } else if first { "No time to beat yet" } else { "{units.distance_named(race.left)} left" }
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn small_gaps_are_even() {
+        assert_eq!(versus(0.3), ("", "Even".into()));
+        assert_eq!(versus(12.4), ("ahead", "12 s ahead".into()));
+        assert_eq!(versus(-75.0), ("behind", "1:15 behind".into()));
+    }
 
     #[test]
     fn a_touch_moves_the_nearer_end() {

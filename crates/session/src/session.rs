@@ -9,7 +9,11 @@ use paceborne_core::{
     workout::{Guide, Position, Say, Workout},
 };
 use paceborne_formats::course::{Course, Cue};
-use paceborne_route::follow::{Follower, News};
+use paceborne_route::{
+    follow::{Follower, News},
+    segment::{Effort, Live as Pass, Racer},
+    Segment,
+};
 use paceborne_story::{
     chase::{ChaseEnd, ChaseSettings},
     director::{Action, Director, Outcome, Plan as Length, Setup, Sound, Tick},
@@ -50,6 +54,16 @@ pub struct Plan {
     pub gear: Option<String>,
     /// The route to follow.
     pub course: Option<Course>,
+    /// The segments that count when the runner comes over them.
+    pub races: Vec<Race>,
+}
+
+/// A segment and the best time on it so far.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Race {
+    pub segment: Segment,
+    pub best: Option<Effort>,
 }
 
 impl Default for Plan {
@@ -66,6 +80,7 @@ impl Default for Plan {
             goal: None,
             gear: None,
             course: None,
+            races: Vec::new(),
         }
     }
 }
@@ -141,6 +156,85 @@ pub struct WayState {
     pub finished: bool,
 }
 
+/// The present pass over a segment, or the last one for a short time.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RaceState {
+    pub id: String,
+    pub name: String,
+    /// Metres.
+    pub done: f64,
+    pub left: f64,
+    pub seconds: f64,
+    /// Seconds ahead of the best time, below 0 behind it. Nothing without one.
+    pub ahead: Option<f64>,
+    pub finished: bool,
+}
+
+/// How long the result of a segment is shown.
+const RESULT_S: f64 = 30.0;
+
+struct Runner {
+    racer: Racer,
+    best: Option<f64>,
+    half_said: bool,
+    /// What is shown, and when it came.
+    now: Option<(f64, RaceState)>,
+}
+
+impl Runner {
+    fn new(race: &Race) -> Runner {
+        Runner {
+            racer: Racer::new(race.segment.clone(), race.best.clone()),
+            best: race.best.as_ref().map(|b| b.seconds),
+            half_said: false,
+            now: None,
+        }
+    }
+
+    /// Goes on to a position. The clips to say, if any, and true when something began or ended.
+    fn update(&mut self, t: f64, pos: Pos) -> (Clips, bool) {
+        let whole = self.racer.segment().meters;
+        let state = |done: f64, seconds, ahead, finished| {
+            let s = self.racer.segment();
+            RaceState { id: s.id.clone(), name: s.name.clone(), done, left: whole - done, seconds, ahead, finished }
+        };
+        let (started, ended) = (state(0.0, 0.0, None, false), state(whole, 0.0, None, true));
+        match self.racer.update(t, pos) {
+            Some(Pass::Started) => {
+                self.half_said = false;
+                self.now = Some((t, started));
+                (Clips::new(), true)
+            }
+            Some(Pass::On { done, left, seconds, ahead }) => {
+                self.now = Some((t, RaceState { done, left, seconds, ahead, ..started }));
+                // Short ones are over before it is said.
+                let half = !self.half_said && whole >= 400.0 && done >= whole / 2.0;
+                self.half_said |= half;
+                (ahead.filter(|_| half).map(cues::gap).unwrap_or_default(), false)
+            }
+            Some(Pass::Finished { seconds, .. }) => {
+                let ahead = self.best.map(|b| b - seconds);
+                self.now = Some((t, RaceState { seconds, ahead, ..ended }));
+                if self.best.is_none_or(|b| seconds < b) {
+                    self.best = Some(seconds);
+                }
+                (cues::segment(seconds, ahead), true)
+            }
+            Some(Pass::Left) => {
+                self.now = None;
+                (Clips::new(), false)
+            }
+            Some(Pass::Near { .. }) | None => {
+                if self.now.as_ref().is_some_and(|(since, s)| s.finished && t - since > RESULT_S) {
+                    self.now = None;
+                }
+                (Clips::new(), false)
+            }
+        }
+    }
+}
+
 /// Something small to show for a while.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -185,6 +279,7 @@ pub struct State {
     /// 0 to 1.
     pub goal: Option<f64>,
     pub way: Option<WayState>,
+    pub race: Option<RaceState>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -211,6 +306,7 @@ pub struct Session {
     had_heart: bool,
     goal_said: (bool, bool),
     follower: Option<Follower>,
+    runners: Vec<Runner>,
     arrived: bool,
 }
 
@@ -250,6 +346,7 @@ impl Session {
             had_heart: false,
             goal_said: (false, false),
             follower: plan.course.clone().filter(|c| c.places.len() > 1).map(Follower::new),
+            runners: plan.races.iter().map(Runner::new).collect(),
             arrived: false,
             plan,
         }
@@ -320,6 +417,7 @@ impl Session {
             notices: self.notices.iter().rev().take(4).cloned().collect(),
             goal,
             way: self.way(live.pos),
+            race: self.race(),
             live,
         }
     }
@@ -337,6 +435,30 @@ impl Session {
             next: now.next.and_then(|(i, meters)| Some((follower.cue(i)?.clone(), meters))),
             finished: self.arrived,
         })
+    }
+
+    /// The segment that ends first, or else the last result.
+    fn race(&self) -> Option<RaceState> {
+        let all = self.runners.iter().filter_map(|r| r.now.as_ref());
+        let on = all.clone().filter(|(_, s)| !s.finished).min_by(|a, b| a.1.left.total_cmp(&b.1.left));
+        on.or_else(|| all.max_by(|a, b| a.0.total_cmp(&b.0))).map(|(_, s)| s.clone())
+    }
+
+    /// Compares the runner with the best times on the segments.
+    fn race_on(&mut self, live: &Live, out: &mut Vec<Effect>) {
+        let (Some(pos), Some(accuracy)) = (live.pos, live.accuracy) else { return };
+        if accuracy > 35.0 {
+            return;
+        }
+        for i in 0..self.runners.len() {
+            let (clips, buzz) = self.runners[i].update(live.elapsed_s, pos);
+            if buzz {
+                out.push(Effect::Buzz(Buzz::Short));
+            }
+            if !clips.is_empty() && self.plan.cues.events {
+                self.wait(clips);
+            }
+        }
     }
 
     /// Goes along the route with a fresh position.
@@ -486,6 +608,7 @@ impl Session {
             self.guide_said(said);
         }
         self.guide_along(&live, out);
+        self.race_on(&live, out);
         self.goal(&live);
         self.regular(&live);
     }

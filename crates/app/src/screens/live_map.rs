@@ -278,6 +278,7 @@ pub fn LiveMap() -> Element {
                 button { class: "map-one", "aria-label": "Follow me", "aria-pressed": "{!moved}", onclick: here, Glyph { icon: Icon::Here, size: 22 } }
             },
             if let Some(way) = &status.state.way { NextTurn { way: way.clone(), units } }
+            if let Some(race) = &status.state.race { super::segments::RaceStrip { race: race.clone(), units } }
             div { class: "live-strip",
                 dl { class: "stats tight",
                     if has_rate { Stat { name: "Distance", value: units.distance(live.meters), unit: units.long_name() } }

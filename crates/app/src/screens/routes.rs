@@ -50,6 +50,7 @@ pub fn Routes() -> Element {
         }
         div { class: "rows",
             super::segments::SegmentsRow {}
+            super::heat::HeatRow {}
             Bring {}
             Row { icon: Icon::Map, title: "Maps", text: "Network, heights and storage", onclick: move |()| app.open(Screen::Map(Page::Settings)) }
         }
@@ -285,6 +286,7 @@ pub fn RoutePage(id: String) -> Element {
                         Row { icon: Icon::Edit, title: "Change the way", onclick: { let id = change.id.clone(); move |()| { more.set(false); app.open(Screen::Map(Page::Plan(Some(id.clone())))); } } }
                     }
                     Row { icon: Icon::Edit, title: "Change the name", onclick: { let old = change.course.name.clone(); move |()| { more.set(false); name.set(Some(old.clone())); } } }
+                    Row { icon: Icon::Fly, title: "Fly over it", text: "The way from the air", onclick: { let id = change.id.clone(); move |()| { more.set(false); app.open(Screen::Map(Page::FlyRoute(id.clone()))); } } }
                     Row { icon: Icon::Flag, title: "Make a segment from it", text: "Your times on a part of the way", onclick: { let id = change.id.clone(); move |()| { more.set(false); app.open(Screen::Map(Page::CutRoute(id.clone()))); } } }
                     Row { icon: Icon::Download, title: "Save the map along it", text: "For places without a connection", onclick: move |()| { more.set(false); saves.set(true); } }
                     private::LeaveOut { hidden, on: leave_out }
@@ -326,7 +328,7 @@ pub fn NameSheet(title: String, name: String, onclose: EventHandler<()>, onsave:
     rsx! {
         Sheet { title, onclose,
             label { class: "field", span { "Name" }
-                input { r#type: "text", value: "{text}", maxlength: "80", oninput: move |e| text.set(e.value()),
+                input { r#type: "text", initial_value: "{text}", maxlength: "80", oninput: move |e| text.set(e.value()),
                     onkeydown: move |e| if e.key() == Key::Enter { save() },
                     onmounted: move |e| async move { let _ = e.set_focus(true).await; } }
             }

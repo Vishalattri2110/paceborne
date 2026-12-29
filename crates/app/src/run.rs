@@ -59,6 +59,7 @@ pub fn plan(app: App, choice: &Choice) -> Plan {
         gear: paceborne_diary::gear::usual(&app.store().borrow().kept().unwrap_or_default(), choice.sport)
             .map(|g| g.id.clone()),
         course: choice.sport.is_outdoor().then(|| consume_context::<Atlas>().book.course()).flatten(),
+        races: consume_context::<Atlas>().segments.races(choice.sport),
     }
 }
 

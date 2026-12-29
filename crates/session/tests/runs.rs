@@ -2,6 +2,7 @@
 //! Whole runs, second by second, on a made-up route.
 
 use paceborne_core::{filter::Fix, geo::Pos, recorder::Command, workout, Point, Sport};
+use paceborne_route::Segment;
 use paceborne_session::*;
 use paceborne_story::director::{Plan as Length, Sound};
 
@@ -199,4 +200,39 @@ fn an_indoor_workout_needs_nothing_but_time() {
     let r = session.recording();
     assert_eq!(r.activity.summary.moving_s, 600.0);
     assert!(r.points.iter().all(|p: &Point| p.pos.is_none()));
+}
+
+#[test]
+fn a_segment_is_raced_against_the_best_time() {
+    let start = Pos::new(46.0, 7.0);
+    let points: Vec<Point> = (0..400u32)
+        .map(|i| {
+            let dist = f64::from(i) * 3.0;
+            Point { t: i * 1000, dist, pos: Some(start.moved(200.0, dist)), moving: true, ..Point::default() }
+        })
+        .collect();
+    let segment = Segment::cut("a", "Long lane", Sport::Run, &points, 300.0, 900.0).unwrap();
+    let best = segment.efforts(&points).pop();
+    let race = |best| {
+        let mut host = Host::new(Plan { races: vec![Race { segment: segment.clone(), best }], ..Plan::default() });
+        host.command(Command::Start);
+        host.go(60, 3.3);
+        assert_eq!(host.session.state().race, None, "not there yet");
+        host.go(100, 3.3);
+        let on = host.session.state().race.unwrap();
+        assert!(!on.finished && (150.0..320.0).contains(&on.done), "{on:?}");
+        host.go(120, 3.3);
+        (host.session.state().race.unwrap(), on, host)
+    };
+    let (end, on, mut host) = race(best);
+    assert!((3.0..12.0).contains(&on.ahead.unwrap()), "{on:?}");
+    assert!(end.finished && (end.seconds - 181.8).abs() < 4.0 && (end.ahead.unwrap() - 18.2).abs() < 4.0, "{end:?}");
+    let said: Vec<String> =
+        host.effects.iter().filter_map(|e| if let Effect::Cue(c) = e { Some(c.join(" ")) } else { None }).collect();
+    assert!(said.iter().any(|c| c.contains("personal-best time n-3 minutes") && c.contains("ahead-by")), "{said:?}");
+    host.go(60, 3.3);
+    assert_eq!(host.session.state().race, None, "the result goes away");
+    // The first time there is nothing to compare with.
+    let (end, ..) = race(None);
+    assert!(end.finished && end.ahead.is_none());
 }

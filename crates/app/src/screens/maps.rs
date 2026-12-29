@@ -50,6 +50,11 @@ pub enum Page {
     /// Makes a segment from an activity, or from a route.
     CutActivity(String),
     CutRoute(String),
+    /// Everywhere that the user has been.
+    Heat,
+    /// A flight over the way of an activity, or of a route.
+    Fly(String),
+    FlyRoute(String),
 }
 
 impl Page {
@@ -66,6 +71,8 @@ impl Page {
             Page::Save => "Save an area",
             Page::Private => "Private places",
             Page::Segments => "Segments",
+            Page::Heat => "Where you have been",
+            Page::Fly(_) | Page::FlyRoute(_) => "Fly over",
             Page::Segment(_) => "Segment",
             Page::CutActivity(_) | Page::CutRoute(_) => "New segment",
         }
@@ -82,11 +89,14 @@ impl Page {
             "save" => Page::Save,
             "private" => Page::Private,
             "segments" => Page::Segments,
+            "heat" => Page::Heat,
             _ => match name.split_once(':')? {
                 ("trace", id) => Page::Trace(id.into()),
                 ("route", id) => Page::Route(id.into()),
                 ("plan", id) => Page::Plan(Some(id.into())),
                 ("segment", id) => Page::Segment(id.into()),
+                ("fly", id) => Page::Fly(id.into()),
+                ("fly-route", id) => Page::FlyRoute(id.into()),
                 ("cut", id) => Page::CutActivity(id.into()),
                 ("cut-route", id) => Page::CutRoute(id.into()),
                 _ => return None,
@@ -108,6 +118,9 @@ pub fn MapScreen(page: Page) -> Element {
         Page::Offline => rsx! { super::offline::Offline {} },
         Page::Save => rsx! { super::offline::SaveArea {} },
         Page::Private => rsx! { super::private::Private {} },
+        Page::Heat => rsx! { super::heat::HeatPage {} },
+        Page::Fly(id) => rsx! { super::fly::FlyPage { id, route: false } },
+        Page::FlyRoute(id) => rsx! { super::fly::FlyPage { id, route: true } },
         Page::Segments => rsx! { segments::SegmentList {} },
         Page::Segment(id) => rsx! { segments::SegmentPage { id } },
         Page::CutActivity(id) => rsx! { segments::CutPage { id, route: false } },
@@ -294,9 +307,11 @@ fn TracePage(id: String) -> Element {
         .map_or_else(Layers::default, |pos| Layers::new(vec![Overlay::Here { pos, accuracy: None, heading: None }]));
     let when = local(a.start_ms, a.offset_min).format("%-d %B %Y").to_string();
     let title = a.title();
+    let flies = id.clone();
     let seconds = here.as_ref().map_or(0.0, |p| f64::from(p.t) / 1000.0);
     rsx! {
         MapPage { chart, title, sub: when, label: "The way of this activity", layers: layers(), over,
+            actions: rsx! { button { class: "icon-button", "aria-label": "Fly over it", onclick: move |_| app.open(Screen::Map(Page::Fly(flies.clone()))), Glyph { icon: Icon::Fly, size: 22 } } },
             if tints.len() > 1 {
                 Segments { label: "Colour", options: tints.iter().map(|t| t.0.to_string()).collect::<Vec<_>>(),
                     chosen: tints.iter().position(|t| t.1 == tint()).unwrap_or(0),

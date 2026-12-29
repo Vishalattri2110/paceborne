@@ -159,6 +159,28 @@ pub fn step(placed: &Placed) -> Clips {
     out
 }
 
+/// "Ahead by twelve seconds." Nothing when it is even.
+pub fn gap(ahead: f64) -> Clips {
+    let mut out = Clips::new();
+    if ahead.abs() >= 0.5 {
+        say(&mut out, &[if ahead > 0.0 { "ahead-by" } else { "behind-by" }]);
+        time(&mut out, ahead.abs());
+    }
+    out
+}
+
+/// The time on a segment at its end, and the seconds ahead of the best one before.
+pub fn segment(seconds: f64, ahead: Option<f64>) -> Clips {
+    let mut out = Clips::new();
+    if ahead.is_some_and(|a| a > 0.0) {
+        say(&mut out, &["personal-best"]);
+    }
+    say(&mut out, &["time"]);
+    time(&mut out, seconds);
+    out.extend(ahead.map(gap).unwrap_or_default());
+    out
+}
+
 pub fn one(id: &str) -> Clips {
     vec![id.to_string()]
 }

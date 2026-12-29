@@ -128,3 +128,23 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5
 .tries .place { width: 1.5rem; text-align: center; color: var(--soft); font-weight: 600; }
 .tries li:first-child .place { color: var(--lamp-text, var(--ink)); }
 .try-more { display: flex; flex-direction: column; align-items: flex-end; font-size: .8125rem; color: var(--soft); }
+
+/* From the air */
+.fly { display: flex; flex-direction: column; background: var(--page); }
+.fly-view { flex: 1; min-height: 0; position: relative; overflow: hidden; display: grid; place-items: center; background: #dfe8ec; }
+.fly.dark .fly-view { background: #12181f; }
+.fly-view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fly-view .map-credits { position: absolute; left: .75rem; bottom: .5rem; }
+.fly .map-panel { position: relative; }
+@container (min-width: 760px) { .fly-view { position: absolute; inset: 0; } .fly .map-panel { position: absolute; } .fly-view .map-credits { left: auto; right: 1rem; } }
+
+/* The race on a segment */
+.duel { background: var(--card); color: var(--ink); border-radius: 18px; padding: .75rem 1rem; display: flex; flex-direction: column; gap: .5rem; }
+.map-panel .duel { background: none; padding: 0; }
+.duel-line { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-variant-numeric: tabular-nums; }
+.duel-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duel-gap { flex: none; font-size: 1.375rem; line-height: 1.2; }
+.duel-gap.ahead { color: var(--good); }
+.duel-gap.behind { color: var(--bad); }
+.duel-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.duel-bar i { display: block; height: 100%; border-radius: 3px; background: var(--lamp); }

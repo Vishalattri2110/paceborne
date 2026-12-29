@@ -3,7 +3,14 @@
 
 use crate::{model::App, town};
 use dioxus::prelude::*;
-use paceborne_map::{cache::Cache, draw::Look, net::Http, style::Theme as Tint, Maps, Settings};
+use paceborne_map::{
+    cache::Cache,
+    draw::Look,
+    fly::{Flight, Ground},
+    net::Http,
+    style::Theme as Tint,
+    Maps, Settings,
+};
 use paceborne_store::profile::Theme;
 use std::{
     path::PathBuf,
@@ -23,7 +30,11 @@ pub struct Shelf {
     maps: OnceLock<(Arc<Maps>, bool)>,
     /// The streets that the last route was planned on.
     pub land: crate::ways::LandShelf,
+    /// The ground of the flight that is open, with its number.
+    flight: Mutex<Option<Arc<Air>>>,
 }
+
+type Air = (u64, Ground, Flight);
 
 impl Shelf {
     fn open(&self) -> &(Arc<Maps>, bool) {
@@ -44,6 +55,22 @@ impl Shelf {
 
     pub fn maps(&self) -> Arc<Maps> {
         self.open().0.clone()
+    }
+
+    /// Keeps the ground of a flight, or lets it go.
+    pub fn fly(&self, air: Option<Air>) {
+        *self.flight.lock().unwrap_or_else(PoisonError::into_inner) = air.map(Arc::new);
+    }
+
+    /// The picture for a path like "map/fly/3/360/640/0.25".
+    fn aloft(&self, path: &str) -> Option<Vec<u8>> {
+        let mut parts = path.split_once("/fly/")?.1.split('/');
+        let number: u64 = parts.next()?.parse().ok()?;
+        let (wide, high) = (parts.next()?.parse().ok()?, parts.next()?.parse().ok()?);
+        let part = parts.next()?.parse().ok()?;
+        let air = self.flight.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        let air = air.filter(|a| a.0 == number)?;
+        Some(air.1.frame(&air.2, part, wide, high).bmp())
     }
 
     /// False when nothing can be kept on the disk.
@@ -79,6 +106,7 @@ impl Atlas {
             first: first.clone(),
             maps: OnceLock::new(),
             land: Mutex::default(),
+            flight: Mutex::default(),
         };
         Atlas {
             app,
@@ -157,11 +185,18 @@ impl Desk {
                 }
             };
             drop(jobs);
+            if path.contains("/fly/") {
+                match shelf.aloft(&path) {
+                    Some(body) => answer(responder, 200, "image/bmp", body, false),
+                    None => answer(responder, 404, "image/bmp", Vec::new(), false),
+                }
+                continue;
+            }
             let (status, body, keep) = match shelf.maps().serve(&path) {
                 Some(d) => (200, d.png.to_vec(), d.missing.is_none()),
                 None => (404, Vec::new(), false),
             };
-            answer(responder, status, body, keep);
+            answer(responder, status, "image/png", body, keep);
         }
     }
 
@@ -172,15 +207,15 @@ impl Desk {
         drop(jobs);
         self.bell.notify_one();
         if let Some((_, responder)) = old {
-            answer(responder, 503, Vec::new(), false);
+            answer(responder, 503, "image/png", Vec::new(), false);
         }
     }
 }
 
-fn answer(responder: shell::wry::RequestAsyncResponder, status: u16, body: Vec<u8>, keep: bool) {
+fn answer(responder: shell::wry::RequestAsyncResponder, status: u16, kind: &str, body: Vec<u8>, keep: bool) {
     let response = shell::wry::http::Response::builder()
         .status(status)
-        .header("Content-Type", "image/png")
+        .header("Content-Type", kind)
         .header("Cache-Control", if keep { "max-age=86400" } else { "no-store" })
         .body(body);
     if let Ok(response) = response {
@@ -202,6 +237,16 @@ pub fn use_atlas(app: App) -> Atlas {
     let other = desk.clone();
     shell::use_asset_handler("map", move |ask, responder| desk.take((ask.uri().path().into(), responder)));
     shell::use_asset_handler("heat", move |ask, responder| other.take((ask.uri().path().into(), responder)));
+    // Times on segments are ready before the next start.
+    use_effect(move || {
+        let has_some = !app.activities.read().is_empty() && !atlas.segments.all.peek().is_empty();
+        if has_some {
+            spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+                atlas.segments.refresh();
+            });
+        }
+    });
     use_future(move || async move {
         let mut dark = atlas.dark;
         let mut look = document::eval(

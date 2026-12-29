@@ -81,6 +81,7 @@ pub fn Live() -> Element {
                     if let Some(next) = &w.next { p { class: "muted", "Then: {next}" } }
                 }
             }
+            if let Some(race) = &state.race { super::segments::RaceStrip { race: race.clone(), units } }
             if let Some(way) = &state.way { super::live_map::NextTurn { way: way.clone(), units } }
             if let Some(mission) = &state.mission { MissionPanel { mission: mission.clone(), line: status.line, state: state.clone() } }
             if live.sport.is_outdoor() && state.mission.is_none() && state.workout.is_none() { super::live_map::LiveCard {} }

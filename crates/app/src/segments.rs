@@ -5,6 +5,7 @@ use crate::model::App;
 use dioxus::prelude::*;
 use paceborne_core::{Activity, Sport};
 use paceborne_route::{segment::Effort, Segment};
+use paceborne_session::Race;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -31,6 +32,8 @@ pub struct Mine {
     pub segment: Segment,
     /// The fastest first.
     pub tries: Vec<Try>,
+    /// The activity and the start of the best one, with its seconds at each place of the segment.
+    pace: (String, u32, Vec<f32>),
     seen: BTreeMap<String, Stamp>,
 }
 
@@ -41,6 +44,23 @@ impl Mine {
 
     pub fn best(&self) -> Option<&Try> {
         self.tries.first()
+    }
+
+    /// The best pass has other places than those that are kept.
+    fn is_stale(&self) -> bool {
+        self.best().is_some_and(|b| (&b.activity, b.from) != (&self.pace.0, self.pace.1))
+    }
+
+    /// For the comparison while running.
+    fn race(&self) -> Race {
+        let best = self.best().filter(|_| !self.is_stale()).map(|b| Effort {
+            from: b.from,
+            to: b.to,
+            seconds: b.seconds,
+            at: self.pace.2.clone(),
+            avg_heart: b.avg_heart,
+        });
+        Race { segment: self.segment.clone(), best }
     }
 
     fn wants(&self, a: &Activity) -> bool {
@@ -85,6 +105,9 @@ pub fn same_kind(a: Sport, b: Sport) -> bool {
 }
 
 const KEY: &str = "segments";
+
+/// The most segments that are watched in one activity.
+const RACES: usize = 60;
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct Shelf {
@@ -131,6 +154,15 @@ impl Shelf {
         fine
     }
 
+    /// What to race on in a sport. The last used ones, because each costs a little all the way.
+    pub fn races(self, sport: Sport) -> Vec<Race> {
+        let all = self.all.peek();
+        let mut all: Vec<&Mine> =
+            all.iter().filter(|m| !m.segment.dangerous && same_kind(m.segment.sport, sport)).collect();
+        all.sort_by_key(|m| std::cmp::Reverse(m.tries.iter().map(|t| t.start_ms).max().unwrap_or(i64::MAX)));
+        all.into_iter().take(RACES).map(Mine::race).collect()
+    }
+
     pub fn delete(self, id: &str) -> bool {
         self.change(|all| all.retain(|m| m.segment.id != id))
     }
@@ -173,6 +205,14 @@ impl Shelf {
                 tokio::time::sleep(std::time::Duration::from_millis(2)).await;
             }
         }
+        for m in all.iter_mut().filter(|m| m.is_stale()) {
+            let Some((id, from)) = m.best().map(|b| (b.activity.clone(), b.from)) else { continue };
+            let points = self.app.store().borrow().points(&id).unwrap_or_default();
+            let best = m.segment.efforts(&points).into_iter().find(|e| e.from == from);
+            // Kept also when it cannot be found, or this would never end.
+            m.pace = (id, from, best.map(|b| b.at).unwrap_or_default());
+            changed = true;
+        }
         changed
             && self.change(|now| {
                 for m in now.iter_mut() {
@@ -180,6 +220,7 @@ impl Shelf {
                     if let Some(found) = found {
                         m.tries = found.tries.clone();
                         m.seen = found.seen.clone();
+                        m.pace = found.pace.clone();
                     }
                 }
             })

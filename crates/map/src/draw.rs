@@ -42,6 +42,27 @@ pub struct Picture {
 }
 
 impl Picture {
+    /// A file without any packing, for pictures that follow each other quickly.
+    pub fn bmp(&self) -> Vec<u8> {
+        const HEAD: usize = 54;
+        let (wide, high) = (self.wide as usize, self.side as usize);
+        let row = (wide * 3).next_multiple_of(4);
+        let size = HEAD + row * high;
+        let mut out = Vec::with_capacity(size);
+        out.extend(b"BM");
+        for v in [size as u32, 0, HEAD as u32, 40, self.wide, self.side, 1 | 24 << 16, 0, (row * high) as u32] {
+            out.extend(v.to_le_bytes());
+        }
+        out.resize(HEAD, 0);
+        // The last row comes first, and blue before red.
+        for line in self.pixels.chunks_exact((wide * 4).max(1)).rev() {
+            let end = out.len() + row;
+            out.extend(line.as_chunks::<4>().0.iter().flat_map(|p| [p[2], p[1], p[0]]));
+            out.resize(end, 0);
+        }
+        out
+    }
+
     pub fn png(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.pixels.len() / 8);
         let mut encoder = png::Encoder::new(&mut out, self.wide, self.side);
@@ -659,6 +680,16 @@ mod tests {
     }
 
     const T: Tile = Tile { z: 14, x: 100, y: 200 };
+
+    #[test]
+    fn a_plain_file_has_whole_rows() {
+        // Red above green, three pixels wide.
+        let pixels = [[255, 0, 0, 255]; 3].into_iter().chain([[0, 255, 0, 255]; 3]).flatten().collect();
+        let bmp = Picture { wide: 3, side: 2, pixels, opaque: true }.bmp();
+        assert_eq!((bmp.len(), &bmp[..2], bmp[2], bmp[10], bmp[18], bmp[22]), (54 + 24, &b"BM"[..], 78, 54, 3, 2));
+        assert_eq!((bmp[26], bmp[28]), (1, 24));
+        assert_eq!((&bmp[54..57], &bmp[66..69]), (&[0, 255, 0][..], &[0, 0, 255][..]), "from below, blue first");
+    }
 
     #[test]
     fn draws_what_is_there() {

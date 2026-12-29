@@ -129,7 +129,7 @@ impl Heat {
                     pixels.extend([0; 4]);
                     continue;
                 }
-                let (color, alpha) = heat_color(((1.0 + v).ln() / full).min(1.0), theme);
+                let (color, alpha) = color(((1.0 + v).ln() / full).min(1.0), theme);
                 let alpha = alpha * (v * 2.0).min(1.0);
                 let part = |shift: u32| ((color >> shift & 255) as f32 * alpha + 0.5) as u8;
                 pixels.extend([part(16), part(8), part(0), (alpha * 255.0 + 0.5) as u8]);
@@ -197,7 +197,7 @@ fn blur(from: &[f32], wide: usize, r: usize) -> Vec<f32> {
 }
 
 /// One hue: from faint to strong by how often somebody was there.
-fn heat_color(t: f32, theme: Theme) -> (u32, f32) {
+pub fn color(t: f32, theme: Theme) -> (u32, f32) {
     let stops: [(u32, f32); 4] = match theme {
         Theme::Light => [(0xf0b050, 0.42), (0xe58a1f, 0.72), (0xb85a10, 0.88), (0x6e2c05, 0.95)],
         Theme::Dark => [(0x8a5210, 0.5), (0xd98a24, 0.78), (0xffc25e, 0.92), (0xfff1cf, 1.0)],

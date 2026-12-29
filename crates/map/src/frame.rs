@@ -492,7 +492,9 @@ impl Maps {
             ("map", None) => Some(self.picture(tile, &look)),
             ("heat", None) => {
                 let heat = lock(&self.heat).clone().filter(|h| h.id().to_string() == version)?;
-                let png = heat.tile(tile, look.theme, look.side)?.png();
+                // An empty one, because a web view draws a frame around a picture that is not there.
+                let empty = || Picture { wide: 1, side: 1, pixels: vec![0; 4], opaque: false };
+                let png = heat.tile(tile, look.theme, look.side).unwrap_or_else(empty).png();
                 Some(crate::Drawn { png: Arc::new(png), missing: None })
             }
             _ => None,
