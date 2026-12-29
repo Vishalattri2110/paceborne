@@ -8,6 +8,7 @@ use dioxus::{html::input_data::MouseButton, prelude::*};
 use paceborne_core::geo::{Bounds, Pos};
 use paceborne_map::{
     frame::Frame,
+    style::Kind,
     view::{Camera, Margin},
     Maps, Missing, Overlay, View,
 };
@@ -66,6 +67,14 @@ pub struct Tap {
     pub pos: Pos,
     /// Metres that a finger covers.
     pub reach: f64,
+}
+
+/// A line that was drawn with a finger.
+#[derive(Clone, Debug)]
+pub struct Drawn {
+    pub line: Vec<Pos>,
+    /// Metres of one pixel.
+    pub pixel: f64,
 }
 
 /// Where a map looks. The screen that shows it keeps this.
@@ -342,6 +351,8 @@ pub fn MapView(
     #[props(default)]
     frame: bool,
     ontap: Option<EventHandler<Tap>>,
+    /// One finger draws a line then, and two move the map.
+    ondraw: Option<EventHandler<Drawn>>,
     children: Element,
 ) -> Element {
     let app = use_context::<App>();
@@ -349,9 +360,10 @@ pub fn MapView(
     let frames = use_signal(Vec::<Sheet>::new);
     let mut job = use_hook(|| CopyValue::new(Job::default()));
     let mut hand = use_hook(|| CopyValue::new(Hand::new()));
+    let mut stroke = use_signal(Vec::<(f64, f64)>::new);
     let units = app.profile.read().units;
     let mut look = atlas.look();
-    look.contours = contours.then_some(units);
+    look.contours = (contours || look.kind != Kind::Street).then_some(units);
 
     let view = move |camera: Camera, layers: &Layers| View {
         units,
@@ -440,6 +452,7 @@ pub fn MapView(
                             h.speed = (0.0, 0.0);
                         } else {
                             h.several = true;
+                            if !stroke.peek().is_empty() { stroke.write().clear(); }
                         }
                         h.last = Instant::now();
                         h.fingers.push((e.pointer_id(), at));
@@ -451,12 +464,22 @@ pub fn MapView(
                         // The button was let go outside of the window.
                         if e.pointer_type() == "mouse" && e.held_buttons().is_empty() {
                             h.fingers.clear();
+                            if !stroke.peek().is_empty() { stroke.write().clear(); }
                             return;
                         }
                         let camera = *chart.camera.peek();
                         let Some(camera) = camera else { return };
                         let old = h.fingers[i].1;
                         if !h.moved && !h.several && (at.0 - h.from.0).hypot(at.1 - h.from.1) < 7.0 { return; }
+                        if ondraw.is_some() && !h.several {
+                            h.moved = true;
+                            h.fingers[i].1 = at;
+                            let mut s = stroke.write();
+                            if s.is_empty() { s.push(h.from); }
+                            // A point for every few pixels is enough.
+                            if s.last().is_none_or(|l| (l.0 - at.0).hypot(l.1 - at.1) >= 3.0) { s.push(at); }
+                            return;
+                        }
                         let next = if h.fingers.len() >= 2 {
                             let from = [h.fingers[0].1, h.fingers[1].1];
                             h.fingers[i].1 = at;
@@ -481,6 +504,14 @@ pub fn MapView(
                         if known == h.fingers.len() || !h.fingers.is_empty() { return; }
                         let camera = *chart.camera.peek();
                         let Some(camera) = camera else { return };
+                        if !stroke.peek().is_empty() {
+                            drop(h);
+                            let line = std::mem::take(&mut *stroke.write());
+                            if let Some(ondraw) = ondraw {
+                                ondraw.call(Drawn { line: line.iter().map(|p| camera.pos_at(p.0, p.1)).collect(), pixel: camera.meters_per_px() });
+                            }
+                            return;
+                        }
                         if h.moved {
                             let quick = h.speed.0.hypot(h.speed.1);
                             if quick > 260.0 && !h.several && h.last.elapsed() < Duration::from_millis(60) {
@@ -502,8 +533,14 @@ pub fn MapView(
                             chart.by_hand(camera.zoom_at(at.0, at.1, 1.0), true);
                         }
                     },
-                    onpointercancel: move |_| hand.write().fingers.clear(),
-                    onpointerleave: move |e| if e.pointer_type() == "mouse" { hand.write().fingers.clear() },
+                    onpointercancel: move |_| {
+                        hand.write().fingers.clear();
+                        if !stroke.peek().is_empty() { stroke.write().clear(); }
+                    },
+                    onpointerleave: move |e| if e.pointer_type() == "mouse" {
+                        hand.write().fingers.clear();
+                        if !stroke.peek().is_empty() { stroke.write().clear(); }
+                    },
                     onwheel: move |e| {
                         let at = spot(e.element_coordinates());
                         let delta = match e.delta() {
@@ -535,6 +572,11 @@ pub fn MapView(
                         e.stop_propagation();
                         chart.by_hand(next, true);
                     },
+                }
+            }
+            if !stroke.read().is_empty() {
+                svg { class: "map-stroke", "aria-hidden": "true",
+                    polyline { points: stroke.read().iter().map(|p| format!("{:.0},{:.0}", p.0, p.1)).collect::<Vec<_>>().join(" ") }
                 }
             }
             if frame {

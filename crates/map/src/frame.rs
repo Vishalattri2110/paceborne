@@ -15,7 +15,7 @@ use crate::{
     maps::{lock, Maps, Missing},
     overlay::{arrows, colored, line, marks, MarkKind, Ramp, Shade},
     source::Credit,
-    style::{css, Rgb, Theme},
+    style::{css, Kind, Rgb, Theme},
     tile::Tile,
     view::{Camera, Margin, Placed},
 };
@@ -412,7 +412,7 @@ fn look_name(look: &Look) -> String {
         Some(Units::Imperial) => 'f',
     };
     let theme = if look.theme == Theme::Light { 'l' } else { 'd' };
-    format!("{theme}{}{contours}{}", if look.hills { 'h' } else { 'n' }, look.side)
+    format!("{theme}{}{contours}{}{}", if look.hills { 'h' } else { 'n' }, look.kind.letter(), look.side)
 }
 
 fn read_look(name: &str) -> Option<Look> {
@@ -429,8 +429,9 @@ fn read_look(name: &str) -> Option<Look> {
         'f' => Some(Units::Imperial),
         _ => return None,
     };
+    let kind = Kind::from_letter(c.next()?)?;
     let side = c.as_str().parse().ok().filter(|s| (64..=2048).contains(s))?;
-    Some(Look { theme, side, hills, contours })
+    Some(Look { theme, side, hills, contours, kind })
 }
 
 impl Maps {
@@ -844,7 +845,7 @@ mod tests {
         let drawn = maps.serve(&t.path).unwrap();
         assert!(drawn.missing.is_none());
         assert_eq!(drawn.png, maps.picture(t.placed.tile, &frame.look).png);
-        for bad in ["", "map", "map/1.0/lhm128/3/9/1.png", "map/1.0/xhm128/3/1/1.png", "map/1.0/lhm9/3/1/1.png"] {
+        for bad in ["", "map", "map/1.0/lhms128/3/9/1.png", "map/1.0/lhmx128/3/1/1.png", "map/1.0/lhms9/3/1/1.png"] {
             assert!(maps.serve(bad).is_none(), "{bad}");
         }
         assert!(maps.serve(&t.path.replace(".png", "/1.png")).is_none());
@@ -855,7 +856,7 @@ mod tests {
         assert_ne!(maps.frame(&view(13.0)).tiles[0].path, t.path);
         for look in [
             Look::default(),
-            Look { theme: Theme::Dark, side: 256, hills: false, contours: None },
+            Look { theme: Theme::Dark, side: 256, hills: false, contours: None, kind: Kind::Facing },
             Look { contours: Some(Units::Imperial), ..Look::default() },
         ] {
             assert_eq!(read_look(&look_name(&look)), Some(look));

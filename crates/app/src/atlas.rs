@@ -158,7 +158,7 @@ impl Atlas {
     }
 
     pub fn look(self) -> Look {
-        Look { theme: self.tint(), ..Look::default() }
+        Look { theme: self.tint(), kind: self.settings.read().kind, ..Look::default() }
     }
 }
 

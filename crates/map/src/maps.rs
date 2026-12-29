@@ -10,7 +10,7 @@ use crate::{
     net::{Answer, Ask, Fetch},
     relief::{height, Encoding, Heights, Relief},
     source::{host, Content, Credit, Origin, Source, PARALLEL},
-    style::Theme,
+    style::{Kind, Theme},
     tile::Tile,
 };
 use paceborne_core::{geo::Pos, units::Units};
@@ -37,6 +37,7 @@ pub struct Settings {
     pub heights: Option<Source>,
     /// For names on the map, such as `de`. Empty for the names as they are written there.
     pub language: String,
+    pub kind: Kind,
     /// Bytes for tiles that were looked at. Saved areas come on top.
     pub limit: u64,
 }
@@ -48,6 +49,7 @@ impl Default for Settings {
             map: Source::open_free_map(),
             heights: Some(Source::terrain_tiles()),
             language: String::new(),
+            kind: Kind::Street,
             limit: 200 << 20,
         }
     }
@@ -186,7 +188,7 @@ pub(crate) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 type Key = (String, Tile);
-type PictureKey = (Tile, Theme, u32, bool, Option<bool>);
+type PictureKey = (Tile, Theme, u32, bool, Option<bool>, Kind);
 
 pub struct Maps {
     pub(crate) cache: Mutex<Cache>,
@@ -527,7 +529,7 @@ impl Maps {
 
     /// A tile for the screen. It always gives a picture, at the worst an empty one.
     pub fn picture(&self, tile: Tile, look: &Look) -> Drawn {
-        let key = (tile, look.theme, look.side, look.hills, look.contours.map(|u| u == Units::Metric));
+        let key = (tile, look.theme, look.side, look.hills, look.contours.map(|u| u == Units::Metric), look.kind);
         if let Some(png) = lock(&self.pictures).get(&key) {
             return Drawn { png, missing: None };
         }

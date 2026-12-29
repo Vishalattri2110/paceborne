@@ -64,6 +64,7 @@ object Bridge {
             "battery" -> open(activity, batteryScreens(activity, ask.optString("which")))
             "app-settings" -> open(activity, listOf(details(activity)))
             "location-settings" -> open(activity, listOf(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)))
+            "navigate" -> ask.getString("place").let { open(activity, listOf(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$it?q=$it")))) }
             "bluetooth-settings" -> open(activity, listOf(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)))
             "health-settings" -> open(activity, Health.settings(activity))
             "health-state" -> out.put("state", Health.state(activity))

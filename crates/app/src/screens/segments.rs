@@ -13,7 +13,7 @@ use crate::{
         charts::RouteShape,
         icons::{Glyph, Icon},
         map::{use_chart, Layers, Tap},
-        parts::{Empty, Head, Row, Sheet, Stat, Stepper, Switch},
+        parts::{Empty, Head, Row, Segments, Sheet, Stat, Stepper, Switch},
     },
 };
 use dioxus::prelude::*;
@@ -33,6 +33,21 @@ use paceborne_route::{
 use paceborne_session::RaceState;
 use std::sync::Arc;
 
+const LONG: [&str; 4] = ["Any length", "Short", "Middle", "Long"];
+const STEEP: [&str; 3] = ["Any ground", "Flat", "Hilly"];
+
+/// Short is under a kilometre, long is over three. Hilly climbs two metres in a hundred.
+fn fits(s: &Segment, long: usize, steep: usize) -> bool {
+    let of_length = match long {
+        1 => s.meters < 1000.0,
+        2 => (1000.0..=3000.0).contains(&s.meters),
+        3 => s.meters > 3000.0,
+        _ => true,
+    };
+    let hilly = s.up.map(|up| up / s.meters.max(1.0) >= 0.02);
+    of_length && (steep == 0 || hilly == Some(steep == 2))
+}
+
 fn facts(m: &Mine, units: Units) -> String {
     let mut text = units.distance_named(m.segment.meters);
     if let Some(up) = m.segment.up.filter(|u| *u >= 5.0) {
@@ -48,7 +63,9 @@ pub fn SegmentList() -> Element {
     use_hook(|| atlas.segments.refresh());
     let units = app.profile.read().units;
     let all = atlas.segments.all.read();
-    let mut order: Vec<&Mine> = all.iter().collect();
+    let mut long = use_signal(|| 0usize);
+    let mut steep = use_signal(|| 0usize);
+    let mut order: Vec<&Mine> = all.iter().filter(|m| fits(&m.segment, long(), steep())).collect();
     order.sort_by_key(|m| !m.segment.starred);
     // The newest way is the likeliest one to take a part of.
     let newest =
@@ -58,7 +75,14 @@ pub fn SegmentList() -> Element {
         if let Some(id) = newest {
             button { class: "button full", onclick: move |_| app.open(Screen::Map(Page::CutActivity(id.clone()))), Glyph { icon: Icon::Plus, size: 20 } "Make one from my last activity" }
         }
-        if order.is_empty() {
+        if all.len() > 1 {
+            Row { icon: Icon::Map, title: "All on one map", text: "Touch a line to open it", onclick: move |()| app.open(Screen::Map(Page::SegmentMap)) }
+            Segments { label: "Length", options: LONG.map(String::from).to_vec(), chosen: long(), onchange: move |i| long.set(i) }
+            Segments { label: "Ground", options: STEEP.map(String::from).to_vec(), chosen: steep(), onchange: move |i| steep.set(i) }
+        }
+        if order.is_empty() && !all.is_empty() {
+            p { class: "muted", role: "status", "No segment of yours is like that." }
+        } else if order.is_empty() {
             Empty { icon: Icon::Flag, title: "No segments yet", text: "Take a hill or a lap out of an activity or a route. Your times on it are found in everything that you recorded." }
         } else {
             div { class: "rows",
@@ -75,6 +99,52 @@ pub fn SegmentList() -> Element {
         }
         Looking {}
         p { class: "fine", "Segments and times stay on this device." }
+    }
+}
+
+/// The segment under a touch.
+fn touched<'a>(all: &'a [Mine], tap: &Tap) -> Option<&'a Mine> {
+    let far = |m: &Mine| m.segment.line.iter().map(|p| p.distance(tap.pos)).fold(f64::INFINITY, f64::min);
+    let near = all.iter().map(|m| (far(m), m)).filter(|(far, _)| *far < tap.reach);
+    near.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, m)| m)
+}
+
+/// All own segments on one map.
+#[component]
+pub fn SegmentMap() -> Element {
+    let app = use_context::<App>();
+    let atlas = use_context::<Atlas>();
+    let units = app.profile.read().units;
+    let chart = use_chart();
+    let layers = use_memo(move || {
+        let all = atlas.segments.all.read();
+        chart.fit(Bounds::of(all.iter().flat_map(|m| m.segment.line.iter().copied())));
+        let lines = all.iter().map(|m| Overlay::route(m.segment.line.iter().copied(), Tone::Strong));
+        let pins = all
+            .iter()
+            .enumerate()
+            .filter_map(|(i, m)| Some(Overlay::Pin { pos: *m.segment.line.first()?, text: format!("{}", i + 1) }));
+        Layers::new(lines.chain(pins).collect())
+    });
+    let open = move |id: &str| app.open(Screen::Map(Page::Segment(id.into())));
+    let all = atlas.segments.all.read();
+    rsx! {
+        MapPage { chart, title: "Your segments", label: "Map of your segments", layers: layers(),
+            ontap: move |tap: Tap| {
+                let id = touched(&atlas.segments.all.peek(), &tap).map(|m| m.segment.id.clone());
+                if let Some(id) = id { open(&id) }
+            },
+            p { class: "muted", if all.is_empty() { "You have no segments yet." } else { "The numbers stand where each one begins." } }
+            div { class: "rows",
+                for (i, m) in all.iter().enumerate() {
+                    button { key: "{m.segment.id}", class: "row", onclick: { let id = m.segment.id.clone(); move |_| open(&id) },
+                        span { class: "row-text", b { "{i + 1}  {m.segment.name}" } span { "{facts(m, units)}" } }
+                        if let Some(best) = m.best() { span { class: "row-value", "{clock(best.seconds)}" } }
+                        Glyph { icon: Icon::Next, size: 18 }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -484,6 +554,29 @@ pub fn RaceStrip(race: RaceState, units: Units) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_list_can_be_made_shorter() {
+        let of = |meters, up| Segment { meters, up, ..Segment::default() };
+        assert!(fits(&of(400.0, None), 0, 0) && fits(&of(400.0, Some(20.0)), 1, 2));
+        assert!(!fits(&of(400.0, Some(20.0)), 2, 0) && !fits(&of(400.0, Some(20.0)), 1, 1));
+        assert!(fits(&of(5000.0, Some(20.0)), 3, 1));
+        // Without heights nobody knows.
+        assert!(!fits(&of(400.0, None), 0, 1) && !fits(&of(400.0, None), 0, 2));
+    }
+
+    #[test]
+    fn a_touch_finds_the_nearest_segment() {
+        let start = Pos::new(-48.9, -12.3);
+        let mine = |id: &str, north: f64| {
+            let line = (0..10).map(|i| start.moved(0.0, north).moved(90.0, f64::from(i) * 20.0)).collect();
+            Mine::new(Segment { id: id.into(), line, ..Segment::default() })
+        };
+        let all = [mine("a", 0.0), mine("b", 100.0)];
+        let at = |north: f64| Tap { pos: start.moved(0.0, north), reach: 45.0 };
+        let found = |north: f64| touched(&all, &at(north)).map(|m| m.segment.id.as_str());
+        assert_eq!((found(10.0), found(70.0), found(300.0)), (Some("a"), Some("b"), None));
+    }
 
     #[test]
     fn small_gaps_are_even() {

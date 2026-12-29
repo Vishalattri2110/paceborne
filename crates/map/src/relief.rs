@@ -219,6 +219,20 @@ impl Relief {
         out
     }
 
+    /// For every corner of the cells how far the ground rises to the east and to the south, in
+    /// metres for each metre.
+    pub fn slopes(&self) -> Vec<(f32, f32)> {
+        let mut out = Vec::with_capacity((CELLS + 1) * (CELLS + 1));
+        for y in EDGE..=CELLS + EDGE {
+            for x in EDGE..=CELLS + EDGE {
+                let at = |x: usize, y: usize| self.meters[y * ROW + x];
+                let part = 2.0 * self.step;
+                out.push(((at(x + 1, y) - at(x - 1, y)) / part, (at(x, y + 1) - at(x, y - 1)) / part));
+            }
+        }
+        out
+    }
+
     /// Lines of the same height, each with its height and its places in cells.
     pub fn contours(&self, step: f32) -> Vec<(f32, Vec<(f32, f32)>)> {
         // Every second corner is enough and gives calmer lines.
@@ -391,6 +405,15 @@ mod tests {
         assert!(north_west[4000] > 0.05 && south_east[4000] < -0.05);
         let flat = Relief::new(Tile::at(HOME.moved(0.0, 9000.0), 15), 13, tiles).unwrap().shade(15);
         assert!(flat.iter().all(|s| s.abs() < 1e-4));
+    }
+
+    #[test]
+    fn slopes_are_as_steep_as_the_ground() {
+        // East of the top the ground falls to the east, one in five.
+        let tile = Tile::at(HOME.moved(90.0, 2500.0), 15);
+        let slopes = Relief::new(tile, 13, tiles).unwrap().slopes();
+        assert_eq!(slopes.len(), (CELLS + 1) * (CELLS + 1));
+        assert!(slopes.iter().all(|(e, s)| (e + 0.2).abs() < 0.05 && s.abs() < 0.09), "{:?}", slopes[4000]);
     }
 
     #[test]

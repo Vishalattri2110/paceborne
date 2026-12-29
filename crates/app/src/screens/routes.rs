@@ -10,14 +10,14 @@ use crate::{
     ui::{
         charts::{Line, RouteShape},
         icons::{Glyph, Icon},
-        map::{use_chart, Layers, Tap},
+        map::{use_chart, Drawn, Layers, Tap},
         parts::{Empty, Head, Row, Segments, Sheet, Stat, Stepper, Switch},
     },
     ways::{self, Saved, Wish},
 };
 use dioxus::prelude::*;
 use paceborne_core::{
-    geo::{Bounds, Pos},
+    geo::{simplify, Bounds, Pos},
     units::Units,
 };
 use paceborne_formats::course::{Course, Cue, Turn};
@@ -104,7 +104,7 @@ pub fn read_files(app: App, atlas: Atlas, files: Vec<(String, Vec<u8>)>) {
         count += atlas.book.read(name, bytes).unwrap_or(0);
     }
     match count {
-        0 => app.warn("There is no route in this file. GPX and TCX files are read."),
+        0 => app.warn("There is no route in this file. GPX, TCX and FIT files are read."),
         1 => {
             let id = atlas.book.routes.peek().first().map(|r| r.id.clone());
             if let Some(id) = id {
@@ -261,6 +261,7 @@ pub fn RoutePage(id: String) -> Element {
     };
     let change = route.clone();
     let shared = route.course.clone();
+    let way_there = route.course.places.first().map(|p| format!("{:.6},{:.6}", p.pos.lat, p.pos.lon));
     let hidden = *send.read() && private::zones(app).is_some_and(|z| private::touches(&route.line(), &z));
     let gone = id.clone();
     rsx! {
@@ -333,6 +334,10 @@ pub fn RoutePage(id: String) -> Element {
                     Row { icon: Icon::Fly, title: "Fly over it", text: "The way from the air", onclick: { let id = change.id.clone(); move |()| { more.set(false); app.open(Screen::Map(Page::FlyRoute(id.clone()))); } } }
                     Row { icon: Icon::Flag, title: "Make a segment from it", text: "Your times on a part of the way", onclick: { let id = change.id.clone(); move |()| { more.set(false); app.open(Screen::Map(Page::CutRoute(id.clone()))); } } }
                     Row { icon: Icon::Download, title: "Save the map along it", text: "For places without a connection", onclick: move |()| { more.set(false); saves.set(true); } }
+                    Row { icon: Icon::Book, title: "Print it", text: "The map and the turns on one page", onclick: { let id = change.id.clone(); move |()| { more.set(false); app.open(Screen::Map(Page::Paper(id.clone()))); } } }
+                    if let Some(start) = way_there.clone().filter(|_| system::IS_ANDROID) {
+                        Row { icon: Icon::Here, title: "Find the way to its start", text: "Your navigation app gets the place", onclick: move |()| { more.set(false); system::ask(serde_json::json!({ "do": "navigate", "place": start })); } }
+                    }
                     Row { icon: Icon::Share, title: "Share as a file", text: "GPX, TCX or FIT", onclick: move |()| { more.set(false); send.set(true); } }
                     Row { icon: Icon::Trash, tone: "heart", title: "Delete", onclick: move |()| {
                         more.set(false);
@@ -430,6 +435,8 @@ pub fn NameSheet(title: String, name: String, onclose: EventHandler<()>, onsave:
 const MODES: [(&str, Mode); 5] =
     [("Run", Mode::Run), ("Walk", Mode::Walk), ("Hike", Mode::Hike), ("Ride", Mode::Ride), ("Gravel", Mode::Gravel)];
 
+const MOST_PINS: usize = 12;
+
 /// Plans a route by touch, or finds a round trip.
 #[component]
 pub fn Planner(id: Option<String>, round: bool) -> Element {
@@ -449,6 +456,9 @@ pub fn Planner(id: Option<String>, round: bool) -> Element {
     let mut busy = use_signal(|| false);
     let mut number = use_hook(|| CopyValue::new(0u32));
     let mut options = use_signal(|| false);
+    let mut draws = use_signal(|| false);
+    // How many places there were before and after each line that was drawn.
+    let mut strokes = use_signal(Vec::<(usize, usize)>::new);
     let mut naming = use_signal(|| false);
     use_hook(|| {
         let known = old.as_ref().and_then(|r| Bounds::of(r.line()));
@@ -525,7 +535,9 @@ pub fn Planner(id: Option<String>, round: bool) -> Element {
         // The last place of a round trip is its first.
         let same = places.len() > 2 && places.first() == places.last();
         let shown = if same { &places[..places.len() - 1] } else { &places[..] };
-        for (i, pos) in shown.iter().enumerate() {
+        // A line that was drawn has too many places for numbers.
+        let last = shown.len().saturating_sub(1);
+        for (i, pos) in shown.iter().enumerate().filter(|(i, _)| last < MOST_PINS || *i == 0 || *i == last) {
             all.push(Overlay::Pin {
                 pos: *pos,
                 text: if shown.len() > 1 { (i + 1).to_string() } else { String::new() },
@@ -546,6 +558,30 @@ pub fn Planner(id: Option<String>, round: bool) -> Element {
         } else {
             let at = if closed { all.len() - 1 } else { all.len() };
             all.insert(at, tap.pos);
+        }
+    };
+    let draw = move |drawn: Drawn| {
+        let mut all = places.write();
+        if closed {
+            all.pop();
+        }
+        let before = all.len();
+        // On the ways of the map a rough line is better: the way itself says the rest.
+        let rough = drawn.pixel * if profile.peek().straight { 3.0 } else { 24.0 };
+        all.extend(simplify(&drawn.line, rough).into_iter().map(|i| drawn.line[i]));
+        strokes.write().push((before, all.len()));
+    };
+    let undo = move |_| {
+        let mut all = places.write();
+        // What was drawn in one go also goes in one go.
+        let mut strokes = strokes.write();
+        strokes.retain(|s| s.1 <= all.len());
+        let now = all.len();
+        match strokes.pop_if(|s| s.1 == now) {
+            Some((before, _)) => all.truncate(before),
+            None => {
+                all.pop();
+            }
         }
     };
     let plan = plans.read().get(*pick.read()).cloned();
@@ -569,6 +605,12 @@ pub fn Planner(id: Option<String>, round: bool) -> Element {
     let mode = MODES.iter().find(|m| m.1 == profile.read().mode).map_or("", |m| m.0);
     rsx! {
         MapPage { chart, title, sub: mode, label: "Map for planning. Enter adds a place in the middle.", layers: layers(), ontap: tap,
+            ondraw: (*draws.read() && !round).then(|| EventHandler::new(draw)),
+            tools: rsx! {
+                if !round {
+                    button { class: "map-one", "aria-label": "Draw with a finger", "aria-pressed": "{draws}", onclick: move |_| draws.toggle(), Glyph { icon: Icon::Edit, size: 22 } }
+                }
+            },
             actions: rsx! {
                 button { class: "icon-button", "aria-label": "Options", onclick: move |_| options.set(true), Glyph { icon: Icon::Settings, size: 22 } }
             },
@@ -602,12 +644,12 @@ pub fn Planner(id: Option<String>, round: bool) -> Element {
             } else if *busy.read() {
                 p { class: "muted", role: "status", if round { "Looking for good loops" } else { "Looking for the way" } }
             } else {
-                p { class: "muted", if round { "Touch the map where you want to start." } else { "Touch the map to add places. Touch one again to take it away." } }
+                p { class: "muted", if round { "Touch the map where you want to start." } else if *draws.read() { "Draw the way with one finger. Two fingers move the map." } else { "Touch the map to add places. Touch one again to take it away." } }
             }
             if !round || plan.is_some() {
                 div { class: "actions",
                     if !round {
-                        button { class: "button second", disabled: places.read().is_empty(), onclick: move |_| { places.write().pop(); }, "Undo" }
+                        button { class: "button second", disabled: places.read().is_empty(), onclick: undo, "Undo" }
                         button { class: "button second", disabled: places.read().len() < 2 || closed, onclick: move |_| { let first = places.peek()[0]; places.write().push(first); }, "aria-label": "Back to the start", "Loop" }
                     }
                     button { class: "button lamp", disabled: plan.is_none() || *busy.read(), onclick: move |_| naming.set(true), "Save" }

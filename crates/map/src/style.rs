@@ -13,6 +13,65 @@ pub enum Theme {
     Dark,
 }
 
+/// What the map is for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    #[default]
+    Street,
+    /// With contour lines everywhere.
+    Outdoor,
+    /// Pale ground, as under snow.
+    Winter,
+    /// How steep the ground is.
+    Steep,
+    /// Which way the slopes face.
+    Facing,
+}
+
+impl Kind {
+    pub const ALL: [Kind; 5] = [Kind::Street, Kind::Outdoor, Kind::Winter, Kind::Steep, Kind::Facing];
+
+    /// One letter for the address of a tile.
+    pub fn letter(self) -> char {
+        match self {
+            Kind::Street => 's',
+            Kind::Outdoor => 'o',
+            Kind::Winter => 'w',
+            Kind::Steep => 'p',
+            Kind::Facing => 'f',
+        }
+    }
+
+    pub fn from_letter(letter: char) -> Option<Kind> {
+        Kind::ALL.into_iter().find(|k| k.letter() == letter)
+    }
+
+    /// The colour of the ground, with snow on it in winter.
+    pub fn over(self, rgb: Rgb, theme: Theme) -> Rgb {
+        match (self, theme) {
+            (Kind::Winter, Theme::Light) => blend(rgb, 0xf7fafd, 0.72),
+            (Kind::Winter, Theme::Dark) => blend(rgb, 0x2b3540, 0.55),
+            _ => rgb,
+        }
+    }
+}
+
+/// Steepness in degrees from which on each colour counts, up to the next.
+pub const STEEP: [(f32, Rgb); 6] =
+    [(5.0, 0xf6df8e), (10.0, 0xf3b84c), (20.0, 0xe5803a), (30.0, 0xd0453b), (35.0, 0xa52a6b), (40.0, 0x5d2a86)];
+
+/// Colours for north, north-east and so on round to north-west.
+pub const FACING: [Rgb; 8] = [0x3f6fc4, 0x2fa3b5, 0x43b27a, 0xb9c244, 0xf0b73c, 0xe67c3c, 0xd0567c, 0x8b62c0];
+
+/// A colour on the way from `a` to `b`.
+pub fn blend(a: Rgb, b: Rgb, part: f32) -> Rgb {
+    [16, 8, 0].into_iter().fold(0, |out, shift| {
+        let (a, b) = ((a >> shift & 0xff) as f32, (b >> shift & 0xff) as f32);
+        out | ((a + (b - a) * part).round() as Rgb) << shift
+    })
+}
+
 pub type Rgb = u32;
 
 pub fn css(color: Rgb) -> String {
@@ -226,6 +285,18 @@ mod tests {
         };
         let (a, b) = (light(a), light(b));
         (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+
+    #[test]
+    fn snow_is_pale_and_ways_show_on_it() {
+        for theme in [Theme::Light, Theme::Dark] {
+            for ground in [Ground::Land, Ground::Wood, Ground::Park] {
+                let snow = Kind::Winter.over(theme.ground(ground).unwrap(), theme);
+                assert!(contrast(theme.palette().path, snow) >= 3.0, "{theme:?} {ground:?} {}", css(snow));
+            }
+        }
+        assert_eq!((blend(0, 0xffffff, 1.0), blend(0x102030, 0, 0.0)), (0xffffff, 0x102030));
+        assert!(Kind::ALL.into_iter().all(|k| Kind::from_letter(k.letter()) == Some(k)));
     }
 
     #[test]

@@ -8,8 +8,8 @@ use crate::{
     ui::{
         charts::Line,
         icons::{Glyph, Icon},
-        map::{use_chart, Agree, Chart, Layers, MapView, Tap},
-        parts::{Empty, Head, Row, Segments, Stat, Switch},
+        map::{use_chart, Agree, Chart, Drawn, Layers, MapView, Tap},
+        parts::{Empty, Head, Row, Segments, Sheet, Stat, Switch},
     },
     ways::Saved,
 };
@@ -23,7 +23,7 @@ use paceborne_core::{
 };
 use paceborne_map::{
     overlay::{Ramp, Shade},
-    style::css,
+    style::{css, Kind, FACING, STEEP},
     Maps, Overlay, Source, Tone,
 };
 use std::{sync::Arc, time::Duration};
@@ -48,6 +48,7 @@ pub enum Page {
     /// Places that are left out of what is shared.
     Private,
     Segments,
+    SegmentMap,
     Segment(String),
     /// Makes a segment from an activity, or from a route.
     CutActivity(String),
@@ -57,6 +58,8 @@ pub enum Page {
     /// A flight over the way of an activity, or of a route.
     Fly(String),
     FlyRoute(String),
+    /// A route on paper.
+    Paper(String),
 }
 
 impl Page {
@@ -72,9 +75,10 @@ impl Page {
             Page::Offline => "Saved maps",
             Page::Save => "Save an area",
             Page::Private => "Private places",
-            Page::Segments => "Segments",
+            Page::Segments | Page::SegmentMap => "Segments",
             Page::Heat => "Where you have been",
             Page::Fly(_) | Page::FlyRoute(_) => "Fly over",
+            Page::Paper(_) => "Print",
             Page::Segment(_) => "Segment",
             Page::CutActivity(_) | Page::CutRoute(_) => "New segment",
         }
@@ -91,6 +95,7 @@ impl Page {
             "save" => Page::Save,
             "private" => Page::Private,
             "segments" => Page::Segments,
+            "segment-map" => Page::SegmentMap,
             "heat" => Page::Heat,
             _ => match name.split_once(':')? {
                 ("trace", id) => Page::Trace(id.into()),
@@ -99,6 +104,7 @@ impl Page {
                 ("segment", id) => Page::Segment(id.into()),
                 ("fly", id) => Page::Fly(id.into()),
                 ("fly-route", id) => Page::FlyRoute(id.into()),
+                ("paper", id) => Page::Paper(id.into()),
                 ("cut", id) => Page::CutActivity(id.into()),
                 ("cut-route", id) => Page::CutRoute(id.into()),
                 _ => return None,
@@ -123,7 +129,9 @@ pub fn MapScreen(page: Page) -> Element {
         Page::Heat => rsx! { super::heat::HeatPage {} },
         Page::Fly(id) => rsx! { super::fly::FlyPage { id, route: false } },
         Page::FlyRoute(id) => rsx! { super::fly::FlyPage { id, route: true } },
+        Page::Paper(id) => rsx! { super::paper::PaperPage { id } },
         Page::Segments => rsx! { segments::SegmentList {} },
+        Page::SegmentMap => rsx! { segments::SegmentMap {} },
         Page::Segment(id) => rsx! { segments::SegmentPage { id } },
         Page::CutActivity(id) => rsx! { segments::CutPage { id, route: false } },
         Page::CutRoute(id) => rsx! { segments::CutPage { id, route: true } },
@@ -142,14 +150,16 @@ pub fn MapPage(
     #[props(default)] contours: bool,
     #[props(default)] frame: bool,
     ontap: Option<EventHandler<Tap>>,
+    ondraw: Option<EventHandler<Drawn>>,
     #[props(default = VNode::empty())] actions: Element,
     #[props(default = VNode::empty())] tools: Element,
     children: Element,
 ) -> Element {
     let app = use_context::<App>();
+    let mut kinds = use_signal(|| false);
     rsx! {
         div { class: "map-page",
-            MapView { chart, label, layers, over, contours, frame, ontap, tools, panel: children,
+            MapView { chart, label, layers, over, contours, frame, ontap, ondraw, tools: rsx! { {tools} KindButton { onclick: move |()| kinds.set(true) } }, panel: children,
                 header { class: "map-head",
                     button { class: "icon-button", "aria-label": "Back", onclick: move |_| { app.back(); }, Glyph { icon: Icon::Back } }
                     div { class: "head-text",
@@ -159,6 +169,59 @@ pub fn MapPage(
                     div { class: "head-actions", {actions} }
                 }
             }
+            if *kinds.read() { KindSheet { onclose: move |()| kinds.set(false) } }
+        }
+    }
+}
+
+#[component]
+fn KindButton(onclick: EventHandler<()>) -> Element {
+    rsx! { button { class: "map-one", "aria-label": "Kind of map", onclick: move |_| onclick.call(()), Glyph { icon: Icon::Layers, size: 22 } } }
+}
+
+const WINDS: [&str; 8] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+
+/// Chooses what the map shows, for all maps of the app.
+#[component]
+fn KindSheet(onclose: EventHandler<()>) -> Element {
+    let atlas = use_context::<Atlas>();
+    let (now, hills) = (atlas.settings.read().kind, atlas.settings.read().heights.is_some());
+    let kinds = Kind::ALL.into_iter().filter(move |k| hills || matches!(k, Kind::Street | Kind::Winter));
+    let name = |kind: Kind| match kind {
+        Kind::Street => ("Street", "Quiet, with the ways to run on"),
+        Kind::Outdoor => ("Outdoor", "With lines of equal height"),
+        Kind::Winter => ("Winter", "Pale ground, as under snow"),
+        Kind::Steep => ("Steepness", "How steep the ground is"),
+        Kind::Facing => ("Sun side", "Which way the slopes face"),
+    };
+    let legend: Vec<(String, String)> = match now {
+        Kind::Steep => {
+            let next = STEEP.iter().skip(1).map(|s| Some(s.0)).chain([None]);
+            STEEP
+                .iter()
+                .zip(next)
+                .map(|(s, next)| {
+                    (css(s.1), next.map_or(format!("{}\u{b0} +", s.0), |n| format!("{}\u{2013}{n}\u{b0}", s.0)))
+                })
+                .collect()
+        }
+        Kind::Facing => FACING.iter().zip(WINDS).map(|(c, w)| (css(*c), w.to_string())).collect(),
+        _ => vec![],
+    };
+    rsx! {
+        Sheet { title: "Kind of map", onclose,
+            div { class: "choices", role: "radiogroup", "aria-label": "Kind of map",
+                for kind in kinds {
+                    Choice { key: "{kind:?}", title: name(kind).0, text: name(kind).1, on: kind == now, onclick: move |()| atlas.set(|s| s.kind = kind) }
+                }
+            }
+            if !legend.is_empty() {
+                ul { class: "map-legend", "aria-label": "Colours",
+                    for (color, text) in legend { li { key: "{text}", i { style: "background:{color}" } "{text}" } }
+                }
+                p { class: "fine", "Worked out from height data that is too coarse for short steep places. This is no avalanche forecast: read the bulletin of the region." }
+            }
+            button { class: "button full", onclick: move |_| onclose.call(()), "Done" }
         }
     }
 }

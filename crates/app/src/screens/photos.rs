@@ -29,17 +29,20 @@ struct Read {
     data: String,
 }
 
+/// Where the camera says, or else where the user was at that time.
+pub fn place(photo: &Photo, points: &[Point], start_ms: i64) -> Option<Pos> {
+    let on_the_way = || {
+        let t = photo.taken_ms? - start_ms;
+        let near = points.iter().filter(|q| q.pos.is_some()).min_by_key(|q| (i64::from(q.t) - t).abs())?;
+        ((i64::from(near.t) - t).abs() < 120_000).then_some(near.pos)?
+    };
+    photo.pos.or_else(on_the_way)
+}
+
 /// Where each photo belongs on the map, with its number in the list.
 pub fn pins(photos: &[Photo], points: &[Point], start_ms: i64) -> Vec<(Pos, String)> {
-    let place = |p: &Photo| {
-        let on_the_way = || {
-            let t = p.taken_ms? - start_ms;
-            let near = points.iter().filter(|q| q.pos.is_some()).min_by_key(|q| (i64::from(q.t) - t).abs())?;
-            ((i64::from(near.t) - t).abs() < 120_000).then_some(near.pos)?
-        };
-        p.pos.or_else(on_the_way)
-    };
-    photos.iter().enumerate().filter_map(|(i, p)| Some((place(p)?, format!("{}", i + 1)))).collect()
+    let numbered = photos.iter().enumerate();
+    numbered.filter_map(|(i, p)| Some((place(p, points, start_ms)?, format!("{}", i + 1)))).collect()
 }
 
 /// The time from the camera, or that of the file when it fits the activity.

@@ -78,7 +78,7 @@ impl Maps {
         let (wide, high) = (cols * SIDE, rows * SIDE);
         let mut pixels = vec![rgb(theme.palette().land).map(|v| v as u8); wide * high];
         let mut missing = None;
-        let look = Look { theme, side: SIDE as u32, hills: true, contours: None };
+        let look = Look { theme, side: SIDE as u32, hills: true, contours: None, ..Look::default() };
         for t in &list {
             let (picture, why) = self.render(*t, &look);
             missing = missing.or(why);

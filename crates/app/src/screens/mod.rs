@@ -14,6 +14,7 @@ pub mod live;
 pub mod live_map;
 pub mod maps;
 pub mod offline;
+pub mod paper;
 pub mod photos;
 pub mod private;
 pub mod routes;

@@ -88,6 +88,21 @@ There are two kinds of saved tiles:
 
 Deleting a saved area does not delete tiles that another saved area needs.
 
+## Kinds of map
+
+The button with the layers on every map changes what it shows.
+
+| Kind | Shows |
+|---|---|
+| Street | streets, paths and hills in quiet colours |
+| Outdoor | the same with lines of equal height |
+| Winter | pale ground, as under snow, so that a line on it is easy to see |
+| Steepness | how steep the ground is, in steps |
+| Sun side | which way the slopes face |
+
+Steepness and sun side are worked out on the device from the height tiles. These are too coarse for short steep places.
+They are no avalanche forecast. Read the bulletin of the region before you go.
+
 ## Your own tiles
 
 Choose a file on the device:

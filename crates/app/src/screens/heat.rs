@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Everywhere that the user has been, on one map. It is made and stays on the device.
 
-use super::maps::{MapPage, Page};
+use super::{
+    maps::{MapPage, Page},
+    photos,
+};
 use crate::{
     atlas::Atlas,
     model::{App, Screen},
     ui::{
         icons::Icon,
         map::{use_chart, Layers},
-        parts::{Empty, Head, Row, Segments, Stat},
+        parts::{Empty, Head, Row, Segments, Stat, Switch},
     },
 };
+use base64::{engine::general_purpose::STANDARD, Engine as _};
 use chrono::Datelike as _;
 use dioxus::prelude::*;
 use paceborne_core::{
@@ -28,7 +32,20 @@ struct Trip {
     meters: f64,
     /// The pieces without the gaps.
     ways: Arc<Vec<Vec<Pos>>>,
+    shots: Vec<Shot>,
 }
+
+/// A photo that has a place.
+#[derive(Clone, PartialEq)]
+struct Shot {
+    activity: String,
+    pos: Pos,
+    /// For the page, as base64.
+    small: Arc<str>,
+}
+
+/// More would hide the map.
+const SHOTS: usize = 60;
 
 impl PartialEq for Trip {
     fn eq(&self, other: &Trip) -> bool {
@@ -75,7 +92,13 @@ pub fn HeatPage() -> Element {
                     .collect();
                 if !ways.is_empty() {
                     let year = crate::model::local(a.start_ms, a.offset_min).year();
-                    out.push(Trip { sport: a.sport, year, meters: a.summary.meters, ways: Arc::new(ways) });
+                    let taken = app.store().borrow().photos(&a.id).unwrap_or_default();
+                    let shot = |p: &paceborne_store::Photo| {
+                        let pos = photos::place(p, &points, a.start_ms)?;
+                        Some(Shot { activity: a.id.clone(), pos, small: STANDARD.encode(&p.small).into() })
+                    };
+                    let shots = taken.iter().filter_map(shot).collect();
+                    out.push(Trip { sport: a.sport, year, meters: a.summary.meters, ways: Arc::new(ways), shots });
                 }
                 // Touches come first.
                 if i % 4 == 3 {
@@ -126,8 +149,19 @@ pub fn HeatPage() -> Element {
             chart.fit(around(trips, trips[0].ways[0].first().copied()));
         }
     });
-    let layers =
-        use_memo(move || Layers::new(heat.read().iter().flatten().map(|h| Overlay::Heat(h.clone())).collect()));
+    let mut with_photos = use_signal(|| false);
+    let shots = use_memo(move || {
+        let chosen = chosen.read();
+        chosen.iter().flat_map(|t| t.shots.iter().cloned()).take(SHOTS).collect::<Vec<Shot>>()
+    });
+    let layers = use_memo(move || {
+        let heat = heat.read();
+        let glow = heat.iter().flatten().map(|h| Overlay::Heat(h.clone()));
+        let shots = shots.read();
+        let seen = shots.iter().enumerate().filter(|_| with_photos());
+        let pins = seen.map(|(i, s)| Overlay::Pin { pos: s.pos, text: format!("{}", i + 1) });
+        Layers::new(glow.chain(pins).collect())
+    });
     let loaded = trips.read().is_some();
     if loaded && trips.read().as_ref().is_some_and(|t| t.is_empty()) {
         return rsx! {
@@ -157,6 +191,19 @@ pub fn HeatPage() -> Element {
                     span { "Once" }
                     i { style: "background:{glow(atlas.tint())}" }
                     span { "Often" }
+                }
+                if !shots.read().is_empty() {
+                    Switch { title: "Photos", text: if shots.read().len() == SHOTS { format!("The newest {SHOTS}") } else { String::new() }, on: with_photos(), onchange: move |on| with_photos.set(on) }
+                    if with_photos() {
+                        div { class: "photos",
+                            for (i, s) in shots.read().iter().enumerate() {
+                                button { key: "{i}", "aria-label": "Photo {i + 1}, open its activity", onclick: { let id = s.activity.clone(); move |_| app.open(Screen::Activity(id.clone())) },
+                                    img { src: "data:image/jpeg;base64,{s.small}", alt: "" }
+                                    span { "{i + 1}" }
+                                }
+                            }
+                        }
+                    }
                 }
                 button { class: "button second", onclick: move |_| chart.fit(around(&chosen.read(), None)), "Show everything" }
                 p { class: "fine", "Made on this device. Nobody else sees it." }

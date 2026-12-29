@@ -4,7 +4,7 @@
 use crate::{
     features::{Border, Features, Ground, Pt, Road, Surface, Way, SIDE},
     relief::{Relief, CELLS},
-    style::{width, Palette, Rgb, Theme},
+    style::{width, Kind, Palette, Rgb, Theme, FACING, STEEP},
     tile::Tile,
 };
 use paceborne_core::units::Units;
@@ -23,11 +23,12 @@ pub struct Look {
     pub hills: bool,
     /// Contour lines, in steps that suit metres or feet.
     pub contours: Option<Units>,
+    pub kind: Kind,
 }
 
 impl Default for Look {
     fn default() -> Look {
-        Look { theme: Theme::Light, side: 512, hills: true, contours: Some(Units::Metric) }
+        Look { theme: Theme::Light, side: 512, hills: true, contours: Some(Units::Metric), kind: Kind::Street }
     }
 }
 
@@ -116,16 +117,20 @@ pub fn draw(tile: Tile, data: &[(Tile, &Features)], relief: Option<&Relief>, loo
         pixels,
         palette: look.theme.palette(),
         theme: look.theme,
+        kind: look.kind,
         side: side as f32,
         scale: side as f32 / 256.0,
         zoom: f32::from(tile.z),
         data: data.iter().map(|(at, f)| (Fit::new(tile, *at, side as f32), *f)).collect(),
     };
-    pen.pixels.fill(color(pen.palette.land, 1.0));
+    pen.pixels.fill(color(look.kind.over(pen.palette.land, look.theme), 1.0));
     pen.grounds(|g| g < Ground::Water);
     if let Some(relief) = relief {
         if look.hills {
             shade(&mut pen.pixels, &relief.shade(tile.z), pen.palette, look.theme);
+        }
+        if matches!(look.kind, Kind::Steep | Kind::Facing) {
+            slopes(&mut pen.pixels, &relief.slopes(), look.kind);
         }
         if let Some((step, strong)) = look.contours.and_then(|u| contour_step(tile.z, u)) {
             pen.contours(relief, step, strong);
@@ -217,6 +222,7 @@ struct Pen<'a> {
     pixels: Pixmap,
     palette: &'static Palette,
     theme: Theme,
+    kind: Kind,
     side: f32,
     /// Pixels for one CSS pixel.
     scale: f32,
@@ -317,6 +323,8 @@ impl Pen<'_> {
         kinds.dedup();
         for ground in kinds {
             let (Some(rgb), Some(path)) = (self.theme.ground(ground), self.ground(ground)) else { continue };
+            let rgb =
+                if (Ground::Water..=Ground::Pool).contains(&ground) { rgb } else { self.kind.over(rgb, self.theme) };
             let alpha = if ground == Ground::Reserve { 0.7 } else { 1.0 };
             self.pixels.fill_path(&path, &paint(rgb, alpha), FillRule::Winding, Transform::identity(), None);
             if self.zoom >= 15.0 && matches!(ground, Ground::Pitch | Ground::Track) {
@@ -633,6 +641,41 @@ impl Sort {
     }
 }
 
+/// The colour of a slope and how strong it is. `east` and `south` are metres up for each metre.
+fn tone(kind: Kind, east: f32, south: f32) -> Option<(Rgb, f32)> {
+    let steep = east.hypot(south).atan().to_degrees();
+    if kind == Kind::Steep {
+        return STEEP.iter().rev().find(|s| steep >= s.0).map(|s| (s.1, 0.55));
+    }
+    // It faces to where the water runs.
+    let way = (-east).atan2(south).to_degrees().rem_euclid(360.0);
+    (steep >= 3.0).then(|| (FACING[(way / 45.0).round() as usize % 8], (steep / 15.0).clamp(0.25, 0.6)))
+}
+
+/// Colours the ground by how steep it is or by where it faces.
+fn slopes(pixels: &mut Pixmap, slopes: &[(f32, f32)], kind: Kind) {
+    let side = pixels.width() as usize;
+    let step = CELLS as f32 / side as f32;
+    let spot = |i: usize| {
+        let at = (i as f32 + 0.5) * step;
+        ((at as usize).min(CELLS - 1), at.fract())
+    };
+    let between = |a: (f32, f32), b: (f32, f32), t: f32| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+    for (i, line) in pixels.data_mut().chunks_exact_mut(side * 4).enumerate() {
+        let (y, fy) = spot(i);
+        let (a, b) = (&slopes[y * (CELLS + 1)..], &slopes[(y + 1) * (CELLS + 1)..]);
+        for (i, p) in line.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let (x, fx) = spot(i);
+            let (east, south) = between(between(a[x], a[x + 1], fx), between(b[x], b[x + 1], fx), fy);
+            let Some((rgb, much)) = tone(kind, east, south) else { continue };
+            for (p, shift) in p.iter_mut().zip([16, 8, 0]) {
+                let old = f32::from(*p);
+                *p = (old + ((rgb >> shift & 0xff) as f32 - old) * much + 0.5) as u8;
+            }
+        }
+    }
+}
+
 fn shade(pixels: &mut Pixmap, shade: &[f32], palette: &Palette, theme: Theme) {
     let side = pixels.width() as usize;
     let (dark, bright) = if theme == Theme::Light { (0.62, 0.55) } else { (0.85, 0.16) };
@@ -689,6 +732,19 @@ mod tests {
         assert_eq!((bmp.len(), &bmp[..2], bmp[2], bmp[10], bmp[18], bmp[22]), (54 + 24, &b"BM"[..], 78, 54, 3, 2));
         assert_eq!((bmp[26], bmp[28]), (1, 24));
         assert_eq!((&bmp[54..57], &bmp[66..69]), (&[0, 255, 0][..], &[0, 0, 255][..]), "from below, blue first");
+    }
+
+    #[test]
+    fn slopes_have_the_colour_of_their_side() {
+        assert_eq!(tone(Kind::Steep, 0.02, 0.0), None);
+        assert_eq!(tone(Kind::Steep, 0.0, 0.7).unwrap().0, STEEP[3].1, "35 degrees begin a little later");
+        assert_eq!(tone(Kind::Steep, 1.0, 1.0).unwrap().0, STEEP[5].1);
+        // Higher in the south: it faces north.
+        assert_eq!(tone(Kind::Facing, 0.0, 0.3).unwrap().0, FACING[0]);
+        assert_eq!(tone(Kind::Facing, -0.3, 0.0).unwrap().0, FACING[2], "higher in the west: east");
+        assert_eq!(tone(Kind::Facing, 0.0, -0.3).unwrap().0, FACING[4]);
+        assert_eq!(tone(Kind::Facing, 0.3, 0.3).unwrap().0, FACING[7]);
+        assert_eq!(tone(Kind::Facing, 0.01, 0.0), None);
     }
 
     #[test]
