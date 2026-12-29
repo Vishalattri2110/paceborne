@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "paceborne-server"
+description = "A small server for a circle of friends or a club, run by themselves"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+paceborne-core.workspace = true
+paceborne-route.workspace = true
+paceborne-social.workspace = true
+argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+base64 = "0.22"
+chrono.workspace = true
+flate2.workspace = true
+getrandom = "0.3"
+rusqlite = { version = "0.44", default-features = false, features = ["bundled", "cache"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.11"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "signal", "macros", "time"] }
+
+[dev-dependencies]
+ureq = { version = "3", default-features = false }
