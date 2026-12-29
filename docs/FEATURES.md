@@ -16,8 +16,8 @@ This page lists what Paceborne does or will do, part by part, and how far each p
 | State | Features |
 |---|---|
 | done | 103 |
-| partial | 37 |
-| planned | 370 |
+| partial | 39 |
+| planned | 368 |
 | needs a sensor | 4 |
 | needs other people | 10 |
 | not possible | 26 |
@@ -594,7 +594,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Choices that change the story | By voice, headset button or pace | planned |  |
 | Story summary before the next mission | Short recap | planned |  |
 | Mission list with a short description | With length, and warnings for hard themes | planned |  |
-| Mission download for offline use | Packs, checked after download | planned |  |
+| Mission download for offline use | Packs, checked after download | partial | Settings, Voices. Season 1 so far. Without a pack, the phone's own voice or the text on the screen takes over |
 | Text of all episodes | Reading view and captions | planned |  |
 | Epilogue, scripts and other extras | Notes in the codex | planned |  |
 | Story puzzles and small games | A few in the codex | planned |  |
@@ -609,7 +609,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Actors for all people in the story | Own voices made with open models | planned | Not human actors, said in the credits |
+| Actors for all people in the story | Own voices made with open models | partial | Season 1 so far. Not human actors. Nuala, Jem, Dilys, Idris, Lowrie, Bee and Doctor Pillai sound American, and nobody has the Scottish, Irish, Welsh, Indian or Nigerian accent of the script |
 | Music from any player | Asks for quiet moments only | planned |  |
 | Playlist of own files | Player for files on the device | planned |  |
 | Music control during a workout | Buttons on the live screen | planned |  |

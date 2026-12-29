@@ -10,3 +10,11 @@ sha256 = "6e599f7984393c0c5bfbf03274e757130d54c99a3039fd18359e94d2ec6aabe5"
 size = 3951492
 missions = ["s01m01", "s01m02", "s01m03"]
 inside = true
+
+[[asset]]
+name = "voices-s01.pack"
+what = "Season 1, from mission 4"
+release = "assets-2"
+sha256 = "cc6a7523b49d401c25e8c2d8739117e7e87871a95f24d8a08293b750c2054cf6"
+size = 32874054
+missions = ["s01"]

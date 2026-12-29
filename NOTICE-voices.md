@@ -8,13 +8,19 @@ All voices in the packs are synthetic. No recording of a real person was used to
 |---|---|---|---|
 | Qwen3-TTS-12Hz-1.7B-VoiceDesign, Alibaba Qwen team | the reference recordings of the story characters, made from the descriptions in `tools/voice/voices.toml` | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign `5ecdb673` |
 | Qwen3-TTS-12Hz-1.7B-Base, Alibaba Qwen team | every story line, spoken after those recordings | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base `fd4b2543` |
-| Kokoro-82M, hexgrad | the coach's cues (voice `bf_emma`), and the plain reference recording of the characters that have a `kokoro` voice in `tools/voice/voices.toml` | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M `f3ff3571` |
+| Kokoro-82M, hexgrad | the coach's cues (voice `bf_emma`), and the plain reference recording of the characters that have a `kokoro` voice, or an even mixture of two, in `tools/voice/voices.toml` | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M `f3ff3571` |
 
 Kokoro-82M was trained on public domain, permissively licensed and synthetic speech. Its authors credit two sets under CC BY: Koniwa `tnc` (CC BY 3.0, https://github.com/koniwa/koniwa) and SIWIS (CC BY 4.0, https://datashare.ed.ac.uk/handle/10283/2353).
 
 ## Accents
 
-`story/cast.md` gives many characters a Scottish, Irish, Welsh, Indian or Nigerian accent. The voices do not have them. VoiceDesign mostly speaks American English, whatever accent the description asks for, so several characters sound American or have no clear accent. Those with a Kokoro voice, and the coach, sound English. The app and its texts must not promise more than that.
+`story/cast.md` gives many characters a Scottish, Irish, Welsh, Indian or Nigerian accent. The voices do not have them. VoiceDesign mostly speaks American English, whatever accent the description asks for. What a check of the reference recordings by a program says (nobody with an ear for accents has judged them yet):
+
+- English: the coach, Iona, Hester, Femi, Vane, Crane, Tull, Thwaite, Miss Aldridge, Tam, Fintan and the announcer. The plain recordings of the first nine come from Kokoro voices.
+- American, though the script says otherwise: Nuala, Jem, Dilys, Idris, Lowrie and Bee, and mostly Doctor Pillai. Granny is between English and American.
+- American as written: Roz.
+
+Whispered, shouted or urgent lines may lean to American also where the plain voice is English. The app and its texts must not promise more than that.
 
 ## Models that only checked the clips
 
