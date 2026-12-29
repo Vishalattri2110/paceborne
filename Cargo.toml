@@ -14,6 +14,7 @@ repository = "https://github.com/ericcurtin/paceborne"
 [workspace.dependencies]
 paceborne-app = { path = "crates/app" }
 paceborne-audio = { path = "crates/audio" }
+paceborne-coach = { path = "crates/coach" }
 paceborne-core = { path = "crates/core" }
 paceborne-drive = { path = "crates/drive" }
 paceborne-food = { path = "crates/food" }
@@ -21,9 +22,12 @@ paceborne-formats = { path = "crates/formats" }
 paceborne-diary = { path = "crates/diary" }
 paceborne-desk = { path = "crates/desk" }
 paceborne-device = { path = "crates/device" }
+paceborne-gym = { path = "crates/gym" }
 paceborne-health = { path = "crates/health" }
 paceborne-map = { path = "crates/map" }
 paceborne-mind = { path = "crates/mind" }
+paceborne-report = { path = "crates/report" }
+paceborne-sample = { path = "crates/sample" }
 paceborne-session = { path = "crates/session" }
 paceborne-setup = { path = "crates/setup" }
 paceborne-store = { path = "crates/store" }

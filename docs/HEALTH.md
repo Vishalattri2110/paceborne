@@ -333,6 +333,44 @@ How many days or weeks in a row you reached a goal.
 
 **Limits.** It is a game. When you are ill, rest.
 
+## Training and calm
+
+### Energy of a workout
+
+About how many kilocalories the exercises took above those of resting.
+
+**How.** Each kind of exercise has a value from a public compendium that says how many times the energy of sitting it takes. Only the time of the sets counts, the rests between them do not.
+
+**Formula.** `kcal = (MET - 1) x kg x hours`
+
+**Source.** Ainsworth and others 2011, Med Sci Sports Exerc 43:1575-1581.
+
+**Limits.** An estimate. The values are means of groups, and people differ by a third and more. It does not know how hard you worked.
+
+### Weight that you could lift once
+
+A way to compare sets with different weights and repetitions.
+
+**How.** Worked out from sets of up to twelve repetitions, since the rule gets worse with more. A real single lift is taken as it is.
+
+**Formula.** `once = kg x (1 + repetitions / 30)`
+
+**Source.** Epley 1985, Poundage Chart, Boyd Epley Workout, Lincoln, Nebraska.
+
+**Limits.** An estimate that can be off by a tenth. It is no reason to try that weight, least of all alone.
+
+### Heart-rate variability of a quiet minute
+
+How much the time between two heartbeats changes while you sit still.
+
+**How.** The square root of the mean of the squared differences between neighbouring beats (RMSSD). Beats more than a fifth off the one before are left out. A minute is the least, and a chest strap is needed.
+
+**Formula.** `RMSSD = square root of mean((beat - beat before)^2)`
+
+**Source.** Task Force of the European Society of Cardiology and the North American Society of Pacing and Electrophysiology 1996, Circulation 93:1043-1065.
+
+**Limits.** Slow breathing raises it at once, so it can only be compared with values taken in the same way. It is not the value of the night and says nothing about illness.
+
 ## Body, food and cycle
 
 ### Weight trend

@@ -3252,6 +3252,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "paceborne-coach"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "paceborne-core",
+ "paceborne-drive",
+ "paceborne-health",
+ "paceborne-train",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "paceborne-core"
 version = "0.1.0"
 dependencies = [
@@ -3326,6 +3339,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "paceborne-gym"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "paceborne-core",
+ "paceborne-diary",
+ "paceborne-health",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "paceborne-health"
 version = "0.1.0"
 dependencies = [
@@ -3363,6 +3388,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "paceborne-report"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "paceborne-diary",
+ "paceborne-health",
+ "serde",
+]
+
+[[package]]
 name = "paceborne-route"
 version = "0.1.0"
 dependencies = [
@@ -3372,6 +3407,22 @@ dependencies = [
  "paceborne-train",
  "serde",
  "thiserror 2.0.27",
+]
+
+[[package]]
+name = "paceborne-sample"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "paceborne-core",
+ "paceborne-diary",
+ "paceborne-drive",
+ "paceborne-food",
+ "paceborne-gym",
+ "paceborne-health",
+ "paceborne-report",
+ "paceborne-store",
+ "paceborne-train",
 ]
 
 [[package]]

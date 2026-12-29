@@ -6,6 +6,7 @@ mod body;
 mod movement;
 mod sleep;
 mod state;
+mod training;
 mod trends;
 
 pub use paceborne_train::explain::Topic;
@@ -21,6 +22,7 @@ pub const AREAS: &[Area] = &[
     Area { title: "Sleep", topics: sleep::TOPICS },
     Area { title: "Readiness and strain", topics: state::TOPICS },
     Area { title: "Movement and energy", topics: movement::TOPICS },
+    Area { title: "Training and calm", topics: training::TOPICS },
     Area { title: "Body, food and cycle", topics: body::TOPICS },
 ];
 

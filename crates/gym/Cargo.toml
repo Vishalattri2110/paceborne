@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "paceborne-gym"
+description = "Guided exercises with a moving figure, workouts, programmes and logs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+chrono.workspace = true
+paceborne-core.workspace = true
+paceborne-diary.workspace = true
+paceborne-health.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

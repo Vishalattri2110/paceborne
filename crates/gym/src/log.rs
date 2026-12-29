@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: Apache-2.0
+//! What was done, set by set, and what to do next time.
+
+use crate::moves::{self, Gear, Group};
+use crate::timer::{Kind, Stage};
+use crate::workout::{Amount, Workout};
+use chrono::NaiveDate;
+use paceborne_diary::Keep;
+use paceborne_health::{energy, Figure, Missing};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Set {
+    pub exercise: String,
+    pub amount: Amount,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kg: Option<f64>,
+    /// How many more would have been possible. Nothing when nobody asked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left: Option<u32>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Log {
+    pub id: String,
+    pub workout: String,
+    pub name: String,
+    pub day: NaiveDate,
+    pub start_ms: i64,
+    pub end_ms: i64,
+    pub sets: Vec<Set>,
+    #[serde(default)]
+    pub note: String,
+}
+
+impl Keep for Log {
+    const KIND: &'static str = "workout-log";
+    fn id(&self) -> &str {
+        &self.id
+    }
+}
+
+impl Set {
+    /// The set of a stage as planned. The app changes the number when it was another one.
+    pub fn of(stage: &Stage) -> Option<Set> {
+        (stage.kind == Kind::Work).then(|| Set {
+            exercise: stage.step.exercise.clone(),
+            amount: stage.step.amount,
+            kg: stage.step.kg,
+            left: None,
+        })
+    }
+
+    fn reps(&self) -> u32 {
+        if let Amount::Reps(n) = self.amount {
+            n
+        } else {
+            0
+        }
+    }
+
+    fn seconds(&self) -> f64 {
+        let one = moves::find(&self.exercise).map_or(3.0, |e| f64::from(e.moving.seconds()));
+        match self.amount {
+            Amount::Reps(n) => f64::from(n) * one,
+            Amount::Seconds(s) => f64::from(s),
+        }
+    }
+
+    /// The weight that could be lifted once: weight times (1 + repetitions / 30). Epley 1985. Only
+    /// sets of up to 12 count, since the rule gets worse with more.
+    pub fn one_rep(&self) -> Option<f64> {
+        let (kg, n) = (self.kg.filter(|k| *k > 0.0)?, self.reps());
+        match n {
+            1 => Some(kg),
+            2..=12 => Some(kg * (1.0 + f64::from(n) / 30.0)),
+            _ => None,
+        }
+    }
+}
+
+impl Log {
+    pub fn minutes(&self) -> f64 {
+        (self.end_ms - self.start_ms).max(0) as f64 / 60_000.0
+    }
+
+    /// Weight times repetitions. Exercises with the own body do not count here.
+    pub fn volume(&self) -> f64 {
+        self.sets.iter().map(|s| s.kg.unwrap_or(0.0) * f64::from(s.reps())).sum()
+    }
+
+    /// Energy above rest in the time of the sets. The rests between them are not counted.
+    pub fn energy(&self, weight_kg: Option<f64>) -> Figure {
+        let Some(kg) = weight_kg else {
+            return Figure::none(
+                "workout-energy",
+                "kcal",
+                vec![Missing::new("Weight", "enter it once in the body page.")],
+            );
+        };
+        let work: f64 = self
+            .sets
+            .iter()
+            .filter_map(|s| Some(energy::by_met(moves::find(&s.exercise)?.group.met(), s.seconds() / 60.0, kg)))
+            .sum();
+        Figure::new("workout-energy", work.round(), "kcal").estimate()
+    }
+
+    pub fn groups(&self) -> BTreeMap<Group, usize> {
+        let mut out = BTreeMap::new();
+        for e in self.sets.iter().filter_map(|s| moves::find(&s.exercise)) {
+            *out.entry(e.group).or_default() += 1;
+        }
+        out
+    }
+}
+
+/// The best of one exercise.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct Best {
+    pub reps: Option<(NaiveDate, u32)>,
+    pub seconds: Option<(NaiveDate, u32)>,
+    pub kg: Option<(NaiveDate, f64)>,
+    /// An estimate, see `Set::one_rep`.
+    pub one_rep: Option<(NaiveDate, f64)>,
+}
+
+pub fn best(logs: &[Log], exercise: &str) -> Best {
+    let mut out = Best::default();
+    fn put<T: PartialOrd + Copy>(place: &mut Option<(NaiveDate, T)>, day: NaiveDate, value: T) {
+        if place.is_none_or(|p| value > p.1) {
+            *place = Some((day, value));
+        }
+    }
+    let mut logs: Vec<&Log> = logs.iter().collect();
+    logs.sort_by_key(|l| l.start_ms);
+    for log in logs {
+        for s in log.sets.iter().filter(|s| s.exercise == exercise) {
+            match s.amount {
+                Amount::Reps(n) if n > 0 => put(&mut out.reps, log.day, n),
+                Amount::Seconds(n) if n > 0 => put(&mut out.seconds, log.day, n),
+                _ => continue,
+            }
+            if let Some(kg) = s.kg.filter(|k| *k > 0.0) {
+                put(&mut out.kg, log.day, kg);
+            }
+            if let Some(one) = s.one_rep() {
+                put(&mut out.one_rep, log.day, one);
+            }
+        }
+    }
+    out
+}
+
+/// What to try next time, and why.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Next {
+    pub amount: Amount,
+    pub kg: Option<f64>,
+    pub why: String,
+}
+
+/// First more repetitions, then more weight: the usual double progression. The step in weight is
+/// at most a tenth, as the position stand of the American College of Sports Medicine advises
+/// (2009, Med Sci Sports Exerc 41:687-708). It looks at the last time this exercise was done.
+pub fn next(logs: &[Log], exercise: &str, planned: Amount) -> Option<Next> {
+    let e = moves::find(exercise)?;
+    let last = logs.iter().filter(|l| l.sets.iter().any(|s| s.exercise == exercise)).max_by_key(|l| l.start_ms)?;
+    let sets: Vec<&Set> = last.sets.iter().filter(|s| s.exercise == exercise).collect();
+    let kg = sets.iter().filter_map(|s| s.kg).reduce(f64::max);
+    let tired = sets.iter().any(|s| s.left == Some(0));
+    let value = |a: Amount| match a {
+        Amount::Reps(n) | Amount::Seconds(n) => n,
+    };
+    let least = sets.iter().map(|s| value(s.amount)).min()?;
+    let make = |n: u32| match planned {
+        Amount::Reps(_) => Amount::Reps(n),
+        Amount::Seconds(_) => Amount::Seconds(n),
+    };
+    let same_kind = sets.iter().all(|s| matches!(s.amount, Amount::Reps(_)) == matches!(planned, Amount::Reps(_)));
+    if !same_kind {
+        return None;
+    }
+    let goal = value(planned);
+    let (step, top) = if matches!(planned, Amount::Reps(_)) { (1, 15) } else { (5, 60) };
+    if least < goal {
+        let why = format!("Last time one set had {least} and not {goal}. Do {goal} in all sets first.");
+        return Some(Next { amount: planned, kg, why });
+    }
+    if tired {
+        let why = "All sets were done, but nothing was left at the end. The same once more.".into();
+        return Some(Next { amount: make(least), kg, why });
+    }
+    if let (Some(kg), true) = (kg, e.gear == Some(Gear::Dumbbells) && least >= 12) {
+        let more = (kg * 1.1 * 2.0).floor() / 2.0;
+        let more = if more > kg { more } else { kg + 0.5 };
+        let why = format!("All sets had {least} or more. Take {more} kg now, with fewer repetitions.");
+        return Some(Next { amount: make(8), kg: Some(more), why });
+    }
+    if least >= top {
+        let harder = moves::instead_of(exercise, &moves::Filter::default())
+            .into_iter()
+            .find(|o| o.level > e.level && o.gear.is_none_or(|g| Some(g) == e.gear));
+        let why = match harder {
+            Some(h) => format!("You did {least} in all sets. {} would be the next step.", h.name),
+            None => format!("You did {least} in all sets. Go slower, or keep it as it is."),
+        };
+        return Some(Next { amount: make(least), kg, why });
+    }
+    let why = format!("All sets had {least}. A little more this time.");
+    Some(Next { amount: make(least + step), kg, why })
+}
+
+/// A workout with the numbers for today.
+pub fn adapt(w: &Workout, logs: &[Log]) -> Workout {
+    let mut out = w.clone();
+    for s in out.blocks.iter_mut().flat_map(|b| &mut b.steps) {
+        if let Some(n) = next(logs, &s.exercise, s.amount) {
+            (s.amount, s.kg) = (n.amount, n.kg.or(s.kg));
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn day(n: u32) -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, 3, n).unwrap()
+    }
+
+    fn log(n: u32, exercise: &str, reps: &[u32], kg: Option<f64>, left: Option<u32>) -> Log {
+        let set = |r: &u32| Set { exercise: exercise.into(), amount: Amount::Reps(*r), kg, left };
+        Log {
+            id: n.to_string(),
+            workout: "a".into(),
+            name: "Test".into(),
+            day: day(n),
+            start_ms: i64::from(n) * 86_400_000,
+            end_ms: i64::from(n) * 86_400_000 + 1_800_000,
+            sets: reps.iter().map(set).collect(),
+            note: String::new(),
+        }
+    }
+
+    #[test]
+    fn best_and_volume() {
+        let logs = [log(2, "curl", &[10, 9], Some(12.0), None), log(1, "curl", &[14], Some(10.0), None)];
+        let b = best(&logs, "curl");
+        assert_eq!((b.reps, b.kg), (Some((day(1), 14)), Some((day(2), 12.0))));
+        assert_eq!(b.one_rep, Some((day(2), 16.0)));
+        assert_eq!((logs[0].volume(), logs[0].minutes()), (228.0, 30.0));
+        assert!(logs[0].energy(Some(70.0)).estimate && logs[0].energy(None).value.is_none());
+        assert_eq!(best(&logs, "squat"), Best::default());
+    }
+
+    #[test]
+    fn next_time() {
+        let plan = Amount::Reps(10);
+        let ask = |l: Log| next(&[l], "curl", plan).unwrap();
+        assert_eq!(ask(log(1, "curl", &[10, 8], Some(10.0), None)).amount, plan);
+        assert_eq!(ask(log(1, "curl", &[10, 10], Some(10.0), None)).amount, Amount::Reps(11));
+        assert_eq!(ask(log(1, "curl", &[10, 10], Some(10.0), Some(0))).amount, Amount::Reps(10));
+        let heavier = ask(log(1, "curl", &[12, 12], Some(10.0), Some(2)));
+        assert_eq!((heavier.amount, heavier.kg), (Amount::Reps(8), Some(11.0)));
+        let harder = next(&[log(1, "squat", &[15, 16], None, None)], "squat", plan).unwrap();
+        assert!(harder.why.contains("next step") || harder.why.contains("slower"), "{}", harder.why);
+        assert!(next(&[], "curl", plan).is_none());
+    }
+
+    #[test]
+    fn only_work_is_logged() {
+        let w = &crate::ready::all()[0];
+        let sets: Vec<_> = crate::timer::stages(w).iter().filter_map(Set::of).collect();
+        assert!(!sets.is_empty() && sets.iter().all(|s| moves::find(&s.exercise).is_some()));
+        assert_eq!(adapt(w, &[]), *w);
+    }
+}
