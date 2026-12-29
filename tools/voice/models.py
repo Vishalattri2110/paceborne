@@ -193,7 +193,7 @@ class Ecapa:
 
 
 class Kokoro:
-    """Kokoro-82M. It tells when each word begins and ends, so a word can be cut out of a sentence."""
+    """Kokoro-82M. It tells when each word begins and ends."""
 
     def __init__(self, folder):
         import sys
@@ -211,39 +211,18 @@ class Kokoro:
         pack = torch.load(f"{self.folder}/voices/{voice}.pt", weights_only=True)
         return next(self.pipeline(text, voice=pack, speed=speed)).audio.cpu().numpy().astype(np.float64)
 
-    def cut(self, before, text, after, voice, speed):
-        """Says `before text after` and returns the part that says `text`.
+    def word(self, text, voice, speed, start=-0.03, like=None):
+        """Like `say`, but cut close to the first and the last word. Kokoro breathes out loud after many a short text.
 
-        `after` is a full stop, or a mark, a word and a full stop."""
+        The clip begins `start` seconds from the first word. The voice has a manner for each length of text; `like`
+        takes the one for a text of so many sounds."""
         pack = torch.load(f"{self.folder}/voices/{voice}.pt", weights_only=True)
-        said = next(self.pipeline(f"{before} {text}{after}".strip(), voice=pack, speed=speed))
+        if like:
+            pack = pack[like : like + 1].expand(len(pack), -1, -1)
+        said = next(self.pipeline(text, voice=pack, speed=speed))
+        words = [t for t in said.tokens if re.search(r"\w", t.text)]
         x = said.audio.cpu().numpy().astype(np.float64)
-        count = lambda t: len(re.sub(r"([,;.])", r" \1 ", t).split())
-        words = said.tokens
-        first, last = 0, len(x)
-        if before:
-            start = words[count(before)].start_ts
-            first = gap(x, start - 0.25, start + 0.05)[1]
-        if after != ".":
-            stop = words[len(words) - count(after) + 1].start_ts
-            last = gap(x, stop - 0.25, stop + 0.05)[0] + RATE // 100
-        return x[first:last]
-
-
-def gap(x, low, high):
-    """The longest silence between two times, as its two ends. Without one, the place where a cut is heard least."""
-    step = RATE // 200
-    at = max(0, int(low * RATE))
-    part = x[at : int(high * RATE)]
-    power = np.convolve(part**2, np.ones(2 * step), "valid")[::step] / (2 * step)
-    quiet = power < 1e-4 * np.mean(x**2) * 10
-    best, begin = (0, 0), None
-    for i, q in enumerate([*quiet, False]):
-        if q and begin is None:
-            begin = i
-        elif not q and begin is not None:
-            best, begin = max(best, (i - begin, -begin)), None
-    if best[0] >= 6:
-        return at + step * -best[1], at + step * (best[0] - best[1])
-    place = at + step * int(np.argmin(power)) + step
-    return place, place
+        x = x[max(0, int((words[0].start_ts + start) * RATE)) : int((words[-1].end_ts + 0.04) * RATE)].copy()
+        x[: RATE // 100] *= np.linspace(0, 1, RATE // 100)
+        x[-RATE // 50 :] *= np.linspace(1, 0, RATE // 50)
+        return x

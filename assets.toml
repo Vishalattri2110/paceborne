@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# Files that are too large for the repository. They are kept in the releases on GitHub.
+# `cargo xtask assets` fetches those with `inside = true` and checks them. NOTICE-voices.md has their licences.
+
+[[asset]]
+name = "voices-first.pack"
+what = "The coach and season 1, missions 1 to 3"
+release = "assets-1"
+sha256 = "6e599f7984393c0c5bfbf03274e757130d54c99a3039fd18359e94d2ec6aabe5"
+size = 3951492
+inside = true

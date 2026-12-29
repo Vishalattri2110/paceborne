@@ -12,7 +12,7 @@ SAME = [
     "one won", "there their theyre", "its it is", "your youre", "were we are", "no know", "right write", "here hear", "by buy bye", "road rode",
     "sea see", "new knew", "whole hole", "way weigh", "wait weight", "past passed", "tide tied", "week weak", "meter metre", "shh sh shhh",
     "er uh", "whos whose", "pier peer", "break brake", "tail tale", "sail sale", "bow bough", "plane plain", "steel steal", "key quay",
-    "stile style", "jem gem", "j jay", "pole poll", "owt out", "nought not",
+    "stile style", "jem gem", "j jay", "pole poll", "owt out", "nought not", "hour our", "on en",
     "through thru", "gray grey", "dr doctor", "mr mister", "mum mom", "goodbye good bye", "someone some one",
 ]
 
@@ -54,7 +54,8 @@ class Judge:
         one, two = "".join(a), "".join(b)
         if re.search(r"\d", one + two):
             # "Five oh seven" may be heard as 5.07, but "five point seven" not as 57.
-            return "".join("1" if w == "one" else w for w in a) == "".join("1" if w == "one" else w if "." in one else w.replace(".", "") for w in b)
+            digit = {"one": "1", "for": "4"}
+            return "".join(digit.get(w, w) for w in a) == "".join(digit.get(w, w if "." in one else w.replace(".", "")) for w in b)
         if len(a) > 1 and a[-1] == "is" and one[:-2] + "s" == two:
             # "Sleeve is" stands for "sleeve's" here, which sounds like "sleeves".
             return True

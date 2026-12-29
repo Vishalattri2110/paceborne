@@ -88,6 +88,8 @@ def radio(x, name):
 
 
 def finish(x, style, name, cue=False):
+    if len(x) < RATE // 20:
+        return x
     x = x - np.mean(x)
     x = sosfiltfilt(butter(2, 60, "highpass", fs=RATE, output="sos"), x)
     x = trim(x, 0.01, 0.03) if cue else trim(x)
