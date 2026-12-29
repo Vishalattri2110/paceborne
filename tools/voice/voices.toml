@@ -1,0 +1,199 @@
+# SPDX-License-Identifier: Apache-2.0
+# Who sounds how. Each voice is made from its description by Qwen3-TTS VoiceDesign, see README.md.
+# pitch: wanted median in hertz. accent: names used by the accent judge.
+# The designer makes most voices American, whatever accent it is asked for. A person with a `kokoro` voice gets the plain
+# recording from Kokoro instead, which speaks clear British English; the description is then used for the styles only.
+
+text = "I walked the whole coast road before the sun came up. Nobody else was out there, so I counted the lamps, and I kept going until I could see the harbour."
+
+# Written so for the speaker only, where it stumbles over the words of the script.
+[spelling]
+"Southwesterly" = "South-westerly"
+"He'd just happen" = "He would just happen"
+
+[styles.whisper]
+how = "She or he whispers: very quiet, only breath and no voice, close to the microphone, tense."
+text = "Keep your head down and do not make a sound. They are right behind that wall, and they are listening."
+
+[styles.shout]
+how = "Shouting at the top of the voice across a long distance, urgent and loud."
+text = "Run! Get out of there now! Do not look back, just run! The gate is open, come on, move!"
+
+# Not a style of the missions: plain lines that are mostly exclamations are spoken like this.
+[styles.urgent]
+how = "Urgent and tense, voice raised, hurried, warning a friend who is in danger."
+text = "They are coming your way! Quick, off the road, go left, go left! Not that gate, the next one! Keep moving!"
+
+[styles.sad]
+how = "Speaking slowly and softly in deep grief, close to tears, the voice low and breaking."
+text = "He never came home. I left the door open every night that winter, and in the end I had to close it."
+
+[styles.warm]
+how = "Speaking softly and warmly, with a smile, tender and proud, to a dear friend."
+text = "You did so well today. Come in, sit down by the fire, and let me look at you. I am really glad you are here."
+
+[styles.afraid]
+how = "Terrified, breathing fast, the voice trembling and high, close to panic."
+text = "Something is in here with me. I can hear it moving on the stairs. Please, please, tell me what to do."
+
+[styles.laughing]
+how = "Laughing out loud while speaking, giggling between the words, very amused."
+text = "Ha ha ha! Oh no, you did not! You fell in the harbour, with the soup? Ha ha! Oh, I wish I had seen it."
+
+[voices.iona]
+voice = "A young British woman, 29, born and raised in South East England, a native speaker of British English. Strong British accent and rhythm, not American. Clear middle-pitched voice, close to the microphone. She talks fast and stops short, dry and wry, a smile in the voice, like a radio operator talking to a friend."
+kokoro = "bf_isabella"
+speed = 1.08
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [180, 230]
+
+[voices.tam]
+voice = "A very old British man, 76, born and raised in the north of England, a native speaker of British English. Strong British accent and rhythm, not American. Low, rough, gravelly voice, slow and unhurried, with long breaths. Gruff lighthouse keeper. The voice drops at the end of every sentence."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [75, 115]
+
+[voices.pillai]
+voice = "A British woman doctor, 52, born and raised in London, a native speaker of British English. Strong British accent and rhythm, not American. Medium low voice, exact crisp consonants, even pace, firm and calm, kind underneath."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [155, 200]
+
+[voices.nuala]
+voice = "A British woman, 47, born and raised in Liverpool in England, a native speaker of British English. Strong British accent and rhythm, not American. Big, round, loud and warm voice, a little hoarse, chatty cook in a busy kitchen, sentences running together with a lilt."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [185, 250]
+
+[voices.roz]
+voice = "An American woman, 38, from the South, with a slight drawl. Low relaxed alto voice, a bit smoky, easy and unhurried, deadpan jokes. A mechanic at work."
+accent = ["us", "canada"]
+pitch = [150, 190]
+
+[voices.femi]
+voice = "A British man, 27, born and raised in London, a native speaker of British English. Strong British accent and rhythm, not American. Bright musical tenor voice with a wide range, theatrical, joyful and expressive, enjoying every long word."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [125, 180]
+
+[voices.jem]
+voice = "A teenage lad, 19, born and raised in Leeds in England, a native speaker of British English. Strong British accent and rhythm, not American. Light, young, high male voice, slightly out of breath, very fast and cocky, boasting."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [125, 185]
+
+[voices.dilys]
+voice = "A British woman, 71, born and raised in England, a native speaker of British English. Strong British accent and rhythm, not American. A trained stage voice: warm, polished, mature, mischievous, every word placed, like a retired theatre actress."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [165, 215]
+
+[voices.bee]
+voice = "A little British girl, ten years old, born and raised in England, a native speaker of British English. Strong British accent and rhythm, not American. High, small, plain child's voice, flat, serious and matter-of-fact."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [240, 340]
+
+[voices.hester]
+voice = "A British woman, 68, born and raised in England, a native speaker of British English. Strong British accent and rhythm, not American. Upper-class, low, soft, very steady mature voice, measured and wry, with long pauses. A retired judge."
+kokoro = "bf_alice"
+speed = 0.9
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [140, 180]
+
+[voices.crane]
+voice = "A middle-aged man, 44, born and raised in Lancashire in England, a native speaker of British English. Strong British accent and rhythm, not American. Flat, slightly nasal baritone, mournful, monotone and deadpan, every sentence going downhill."
+kokoro = "bm_lewis"
+speed = 0.95
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [90, 125]
+
+[voices.fintan]
+voice = "A British man, 51, born and raised in England, a native speaker of British English. Strong British accent and rhythm, not American. Smooth, silky, middle-low voice, amused and sly, in no hurry, a charming salesman."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [100, 140]
+
+[voices.vane]
+voice = "An English gentleman, 58, born and raised in England, a native speaker of British English. Strong British accent and rhythm, not American. Refined light baritone voice, courteous, gentle and tired, never hurried, like a senior civil servant giving condolences."
+kokoro = "bm_george"
+speed = 0.95
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [105, 140]
+
+[voices.tull]
+voice = "A woman, 35, born and raised in London, a native speaker of British English. Strong British accent and rhythm, not American. Medium high, crisp, clipped voice, efficient and a little short of breath, reading out regulations."
+kokoro = "bf_lily"
+speed = 1.1
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [200, 255]
+
+[voices.idris]
+voice = "A British man, 66, born and raised in England, a native speaker of British English. Strong British accent and rhythm, not American. Soft, gentle, smiling tenor voice, chatty grandfather, melodic rise and fall."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [125, 175]
+
+[voices.announcer]
+voice = "An English radio announcer of the 1940s, 60 years old, with old-fashioned received pronunciation. Formal, clipped, perfect diction, calm and solemn, reading the shipping forecast."
+accent = ["england"]
+pitch = [95, 135]
+
+[voices.granny]
+voice = "A very old British grandmother, 80, born and raised in the English countryside, a native speaker of British English. Strong British accent and rhythm, not American. Thin, cracked, trembling voice, slow, close and tender, telling a story to a child by the fire."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [165, 230]
+
+[voices.lowrie]
+voice = "A British teenage boy, 16, born and raised in England, a native speaker of British English. Strong British accent and rhythm, not American. Young, hoarse, quiet, hesitant voice, halting, shy, as if he had not spoken for months."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [115, 180]
+
+[voices.thwaite]
+voice = "A woman, 44, born and raised in Yorkshire in England, a native speaker of British English. Strong British accent and rhythm, not American. Brisk, funny, busy mother talking a little too close to a cheap answering machine, matter-of-fact and quick."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [185, 235]
+
+[voices.aldridge]
+voice = "An English woman, 61, born and raised in England, a native speaker of British English. Strong British accent and rhythm, not American. Prim, light, narrow, dry, exact voice, every word filed in its place, a strict private secretary."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [190, 240]
+
+[voices.moira]
+voice = "A woman, 52, born and raised in Lancashire in England, a native speaker of British English. Strong British accent and rhythm, not American. Strong, clear middle voice with an edge, sardonic and wide awake, a small gap before the rude part."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [165, 205]
+
+[voices.cathal]
+voice = "A young British man, 22, born and raised in England, a native speaker of British English. Strong British accent and rhythm, not American. Low, quiet, slow and thoughtful voice, close to the microphone, dry humour deep down."
+kokoro = "bm_daniel"
+speed = 0.95
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [90, 130]
+
+[voices.grace]
+voice = "A British woman, 28, born and raised in London, a native speaker of British English. Strong British accent and rhythm, not American. Deep, warm contralto voice, thoughtful and unhurried, a pause before the important word."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [140, 180]
+
+[voices.rao]
+voice = "A British man, 36, born and raised in London, a native speaker of British English. Strong British accent and rhythm, not American. Light, quick, cheerful tenor voice, brisk and friendly, a busy manager with good news."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [125, 175]
+
+[voices.kit]
+voice = "A young British woman, 19, born and raised in the north of England, a native speaker of British English. Strong British accent and rhythm, not American. Light, forward, bright voice that goes up and down, quick and breathless, eager questions piling up on each other."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [205, 270]
+
+[voices.wray]
+voice = "A man, 41, born and raised in Devon in England, a native speaker of British English. Strong British accent and rhythm, not American. Warm, round, rural voice, calm and level, very polite, a pause after each sentence, like a ship's radio officer."
+kokoro = "bm_fable"
+speed = 0.95
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [90, 130]
+
+[voices.constance]
+voice = "An old British woman, 74, born and raised in England, a native speaker of British English. Strong British accent and rhythm, not American. Deep, dry, mature voice, slow and formal, every word weighed, like a headmistress reading aloud in chapel."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [140, 185]
+
+[voices.nairn]
+voice = "A British man, 45, born and raised in the north of England, a native speaker of British English. Strong British accent and rhythm, not American. Light, breathy, gentle voice, almost a whisper, halting and shy, with a sad lilt."
+accent = ["england", "scotland", "wales", "ireland"]
+pitch = [105, 150]
+
+[voices.coach]
+kokoro = "bf_emma"
+speed = 1.0

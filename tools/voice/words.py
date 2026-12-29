@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Compares what was heard with what was written. Spelling may differ, words may not."""
+import difflib
+import json
+import re
+
+from transformers.models.whisper.english_normalizer import EnglishTextNormalizer
+
+# Different spelling, same sound.
+SAME = [
+    "ok okay", "aye i eye", "hm hmm hmmm mm mmm", "ha hah", "ah aah ahh", "oh o", "alright all right", "for four", "to two too",
+    "one won", "there their theyre", "its it is", "your youre", "were we are", "no know", "right write", "here hear", "by buy bye", "road rode",
+    "sea see", "new knew", "whole hole", "way weigh", "wait weight", "past passed", "tide tied", "week weak", "meter metre", "shh sh shhh",
+    "er uh", "whos whose", "pier peer", "break brake", "tail tale", "sail sale", "bow bough", "plane plain", "steel steal", "key quay",
+    "stile style", "jem gem", "j jay", "pole poll", "owt out", "nought not",
+    "through thru", "gray grey", "dr doctor", "mr mister", "mum mom", "goodbye good bye", "someone some one",
+]
+
+UNITS = {"km": "kilometers", "m": "meters", "mi": "miles", "ft": "feet", "yd": "yards", "kcal": "kilocalories", "bpm": "beats per minute"}
+
+
+class Judge:
+    def __init__(self, whisper, names=()):
+        self.normal = EnglishTextNormalizer(json.load(open(f"{whisper}/normalizer.json")))
+        self.same = {}
+        for group in SAME:
+            words = group.split()
+            if group in ("alright all right", "its it is", "were we are", "goodbye good bye", "someone some one"):
+                self.same[words[1] + words[2]] = words[0]
+            else:
+                self.same.update({w: words[0] for w in words})
+        self.names = {re.sub(r"[^a-z]", "", n.lower().removesuffix("'s")) for n in names}
+
+    def words(self, text):
+        text = text.replace("’", "'").replace("—", ", ").replace("–", ", ").replace("…", " ").replace("-", " ")
+        text = re.sub(r"(\d):(\d\d)", r"\1\2", text)
+        text = re.sub(r"(\d) ?(km|mi|m|ft|yd|kcal|bpm)\b", lambda m: f"{m[1]} {UNITS[m[2]]}", text)
+        # The listener takes the street for the fourth one, and drops the word before a hundred.
+        text = re.sub(r"\b(4th|fourth|four|for) street\b", "fore street", text, flags=re.I)
+        text = re.sub(r"\ba (hundred|thousand|million)\b", r"one \1", text, flags=re.I)
+        # A point stays only inside a number.
+        return [w for w in (re.sub(r"[^a-z0-9%.]|(?<!\d)\.|\.(?!\d)", "", w) for w in self.normal(text).split()) if w]
+
+    def differences(self, wanted, heard):
+        """Pairs of (written, heard) that do not sound the same."""
+        a, b = self.words(wanted), self.words(heard)
+        out = []
+        for kind, i, j, k, l in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            if kind != "equal" and not self.alike(a[i:j], b[k:l]):
+                out.append((" ".join(a[i:j]), " ".join(b[k:l])))
+        return out
+
+    def alike(self, a, b):
+        one, two = "".join(a), "".join(b)
+        if re.search(r"\d", one + two):
+            # "Five oh seven" may be heard as 5.07, but "five point seven" not as 57.
+            return "".join("1" if w == "one" else w for w in a) == "".join("1" if w == "one" else w if "." in one else w.replace(".", "") for w in b)
+        if len(a) > 1 and a[-1] == "is" and one[:-2] + "s" == two:
+            # "Sleeve is" stands for "sleeve's" here, which sounds like "sleeves".
+            return True
+        if one == two or self.same.get(one, one) == self.same.get(two, two):
+            return True
+        if len(a) == len(b) and len(a) > 1:
+            return all(self.alike([x], [y]) for x, y in zip(a, b))
+        # A name has no fixed spelling: the consonants must agree.
+        if one and two and any(w in self.names or w.removesuffix("s") in self.names for w in a):
+            return difflib.SequenceMatcher(None, sound(one), sound(two)).ratio() >= 0.7
+        return False
+
+
+def sound(word):
+    """The consonants of a word, roughly as they are spoken."""
+    for old, new in [("ph", "f"), ("gh", ""), ("ck", "k"), ("sch", "sh"), ("tch", "ch"), ("wh", "w"), ("wr", "r"), ("kn", "n"),
+                     ("x", "ks"), ("q", "k"), ("z", "s"), ("dge", "j")]:
+        word = word.replace(old, new)
+    word = re.sub(r"c(?=[eiy])", "s", word).replace("c", "k")
+    word = word[:1] + re.sub(r"[aeiouyhw]", "", word[1:])
+    word = re.sub(r"^[aeiouy]", "a", word)
+    return re.sub(r"(.)\1+", r"\1", word)
+
+
+def names_in(texts):
+    """Words that are written with a capital inside sentences."""
+    out = set()
+    for text in texts:
+        for m in re.finditer(r"(?<=[a-z,;] )([A-Z][a-z']+)", text):
+            if m[1] not in ("I'm", "I'll", "I've", "I'd"):
+                out.add(m[1])
+    return out
