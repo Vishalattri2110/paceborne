@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Everything that is worked out once from the points of an activity and then kept, and what a
+//! whole history says without reading any points again.
+
+use crate::{
+    athlete::Athlete,
+    best::{self, Kind, Mark, Records},
+    courses::{self, Shape},
+    effort::{self, Effort},
+    fitness::Loads,
+    grade,
+    race::{self, Prediction, Shown},
+    totals::Entry,
+    vo2::{self, Estimate},
+    zones::{intensity_minutes, intensity_minutes_by_sport, IntensityMinutes, Zones},
+};
+use chrono::NaiveDate;
+use paceborne_core::track::{Activity, Point};
+use serde::{Deserialize, Serialize};
+
+/// Goes up when a method changes, so that kept values are worked out again.
+const VERSION: u32 = 1;
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Insight {
+    /// The name of the activity.
+    pub id: String,
+    /// What went in, see `stamp`.
+    pub stamp: String,
+    pub entry: Entry,
+    pub race: bool,
+    pub effort: Option<Effort>,
+    pub intensity: IntensityMinutes,
+    pub vo2: Option<Estimate>,
+    /// Seconds in each heart-rate zone.
+    pub heart_zones: Vec<f64>,
+    pub marks: Vec<Mark>,
+    pub shape: Option<Shape>,
+    /// Best mean power by seconds.
+    pub power: Vec<(u32, f64)>,
+    /// Mean speed on level ground for the same effort.
+    pub flat_speed: Option<f64>,
+}
+
+/// Changes when the activity or what is known about the person changes. Small changes of the
+/// person, as of the weight from day to day, do not count.
+pub fn stamp(a: &Activity, who: &Athlete) -> String {
+    let round = |v: Option<f64>, step: f64| v.map_or(-1, |v| (v / step).round() as i64);
+    format!(
+        "{VERSION}.{:?}.{}.{:.0}.{:.0}.{}.{}.{}.{}.{}.{}.{}",
+        a.sport,
+        crate::day_of(a),
+        a.summary.meters,
+        a.summary.moving_s,
+        a.felt.unwrap_or(0),
+        u8::from(a.race),
+        round(who.rest_heart(), 3.0),
+        round(who.max_heart().map(|m| m.value), 2.0),
+        round(who.threshold_heart, 1.0),
+        round(who.threshold_speed, 0.1),
+        round(who.threshold_power, 5.0),
+    )
+}
+
+impl Insight {
+    pub fn new(a: &Activity, points: &[Point], who: &Athlete) -> Insight {
+        let effort = effort::score(who, a.sport, a.summary.moving_s, a.felt, points);
+        let intensity = if points.is_empty() {
+            intensity_minutes_by_sport(a.sport, a.summary.moving_s, a.summary.avg_speed)
+        } else {
+            intensity_minutes(who, a.sport, points)
+        };
+        let day = crate::day_of(a);
+        let mut marks = best::marks(&a.id, day, a.sport, points);
+        if points.is_empty() && a.summary.meters > 0.0 {
+            // Entered by hand: only the length can be a record.
+            let kind = match a.sport {
+                s if s.is_run() => Some(Kind::LongestRun),
+                s if s.is_ride() => Some(Kind::LongestRide),
+                s if s.is_walk() => Some(Kind::LongestWalk),
+                _ => None,
+            };
+            marks.extend(kind.map(|kind| Mark { kind, value: a.summary.meters, activity: a.id.clone(), day }));
+        }
+        Insight {
+            id: a.id.clone(),
+            stamp: stamp(a, who),
+            entry: Entry::of(a, effort.map(|e| e.score), intensity.total()),
+            race: a.race,
+            effort,
+            intensity,
+            vo2: vo2::estimate(who, a.sport, points),
+            heart_zones: Zones::heart(who, a.sport).map(|z| z.time(points)).unwrap_or_default(),
+            marks,
+            shape: courses::shape(points),
+            power: best::power_curve(points, best::POWER_TIMES),
+            flat_speed: grade::adjust(a.sport, points)
+                .and_then(|g| g.dist.last().copied())
+                .filter(|_| a.summary.moving_s > 0.0)
+                .map(|d| d / a.summary.moving_s),
+        }
+    }
+}
+
+/// The best efforts of running as a base for predictions.
+pub fn shown(all: &[Insight]) -> Vec<Shown> {
+    let of = |i: &Insight| {
+        let race = i.race;
+        i.marks
+            .iter()
+            .filter_map(move |m| match m.kind {
+                Kind::RunTime(meters) => Some(Shown { meters: f64::from(meters), seconds: m.value, day: m.day, race }),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    all.iter().flat_map(of).collect()
+}
+
+/// The running fitness that the best effort of the last three months shows.
+pub fn running_index(all: &[Insight], today: NaiveDate) -> Option<f64> {
+    let p: Prediction = race::predict(&shown(all), 10_000.0, today)?;
+    Some(race::running_index(p.from.meters, p.from.seconds))
+}
+
+pub fn records(all: &[Insight]) -> Records {
+    Records::new(all.iter().flat_map(|i| i.marks.iter().cloned()))
+}
+
+pub fn loads(all: &[Insight]) -> Loads {
+    let mut out = Loads::new();
+    for i in all {
+        if let Some(effort) = i.effort {
+            *out.entry(i.entry.day).or_default() += effort.score;
+        }
+    }
+    out
+}
+
+/// The other outings on the course of one of them, oldest first, this one included. Empty when
+/// there is no other.
+pub fn matched<'a>(all: &'a [Insight], id: &str) -> Vec<&'a Insight> {
+    let Some(this) = all.iter().find(|i| i.id == id) else { return Vec::new() };
+    let Some(shape) = &this.shape else { return Vec::new() };
+    let same = |i: &&Insight| {
+        i.entry.sport == this.entry.sport
+            && (i.id == id || i.shape.as_ref().is_some_and(|s| courses::apart(shape, s).is_some()))
+    };
+    let mut out: Vec<&Insight> = all.iter().filter(same).collect();
+    out.sort_by_key(|i| i.entry.day);
+    if out.len() > 1 {
+        out
+    } else {
+        Vec::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sample;
+
+    #[test]
+    fn a_history_in_few_numbers() {
+        let today = crate::tests::day("2026-06-30");
+        let who = sample::athlete();
+        let all: Vec<Insight> = sample::history(3, today)
+            .filter(|(a, _)| (today - crate::day_of(a)).num_days() < 80)
+            .map(|(a, points)| Insight::new(&a, &points, &who))
+            .collect();
+        assert!(all.len() > 20, "{}", all.len());
+        let index = running_index(&all, today).unwrap();
+        assert!((36.0..48.0).contains(&index), "{index}");
+        assert!(loads(&all).values().sum::<f64>() > 500.0);
+        assert!(!records(&all).best(&Kind::RunTime(5000)).is_empty());
+        let on_course = all.iter().map(|i| matched(&all, &i.id).len()).max().unwrap();
+        assert!(on_course > 1, "the same course was never used twice");
+        let text = serde_json::to_string(&all[0]).unwrap();
+        assert_eq!(serde_json::from_str::<Insight>(&text).unwrap().id, all[0].id);
+        assert!(text.len() < 12_000, "{}", text.len());
+    }
+
+    #[test]
+    fn an_entry_by_hand_counts_too() {
+        let mut a =
+            Activity { id: "a".into(), sport: paceborne_core::Sport::Run, felt: Some(7), ..Activity::default() };
+        a.summary.meters = 10_000.0;
+        a.summary.moving_s = 3600.0;
+        let i = Insight::new(&a, &[], &Athlete::default());
+        assert_eq!((i.effort.unwrap().score.round(), i.marks.len()), (100.0, 1));
+        assert!(i.entry.intensity > 0.0);
+        let same = stamp(&a, &Athlete { weight_kg: Some(80.0), ..Athlete::default() });
+        assert_eq!(i.stamp, same, "the weight changes nothing here");
+        a.felt = Some(3);
+        assert_ne!(i.stamp, stamp(&a, &Athlete::default()));
+    }
+}

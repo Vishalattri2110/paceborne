@@ -10,6 +10,7 @@ pub mod effort;
 pub mod explain;
 pub mod fitness;
 pub mod grade;
+pub mod insight;
 pub mod plan;
 pub mod race;
 pub mod sample;
