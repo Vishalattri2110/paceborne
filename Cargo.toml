@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/session", "crates/story"]
+members = ["crates/core", "crates/formats", "crates/session", "crates/story"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,9 +13,13 @@ repository = "https://github.com/ericcurtin/paceborne"
 
 [workspace.dependencies]
 paceborne-core = { path = "crates/core" }
+paceborne-formats = { path = "crates/formats" }
 paceborne-session = { path = "crates/session" }
 paceborne-story = { path = "crates/story" }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+csv = "1.4"
+flate2 = { version = "1.2", default-features = false, features = ["rust_backend"] }
+quick-xml = "0.43"
 serde = { version = "1", features = ["derive"] }
 # Exact numbers, because recordings are replayed from their journal.
 serde_json = { version = "1", features = ["float_roundtrip"] }

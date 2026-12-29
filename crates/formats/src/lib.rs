@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Files of other programs. Reads and writes GPX, TCX and FIT, and reads the account exports of
+//! other products. A damaged file gives an error and never a panic.
+
+pub mod course;
+pub mod gpx;
+pub mod names;
+pub mod raw;
+pub mod tcx;
+pub mod time;
+pub mod twin;
+mod xml;
+
+pub use course::{Course, Cue, Place, Turn};
+
+use paceborne_core::track::{Activity, Point};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("this is not a {0} file")]
+    NotA(&'static str),
+    #[error("the file is damaged: {0}")]
+    Damaged(String),
+    #[error("there is nothing in this file that can be imported")]
+    Empty,
+    #[error("this kind of file is not known")]
+    Unknown,
+    #[error("this activity has no positions, and a GPX file needs them")]
+    NoPositions,
+    #[error("the file could not be read: {0}")]
+    Io(#[from] std::io::Error),
+}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+pub(crate) fn damaged(why: impl ToString) -> Error {
+    Error::Damaged(why.to_string())
+}
+
+/// An activity with its points.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Recording {
+    pub activity: Activity,
+    pub points: Vec<Point>,
+}
+
+/// What a file held.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Found {
+    pub recordings: Vec<Recording>,
+    pub courses: Vec<Course>,
+    /// What could not be read, in plain words. The rest is still good.
+    pub problems: Vec<String>,
+}
+
+impl Found {
+    pub fn is_empty(&self) -> bool {
+        self.recordings.is_empty() && self.courses.is_empty()
+    }
+
+    pub fn add(&mut self, other: Found) {
+        self.recordings.extend(other.recordings);
+        self.courses.extend(other.courses);
+        self.problems.extend(other.problems);
+    }
+
+    pub(crate) fn or_empty(self) -> Result<Found> {
+        if self.is_empty() {
+            return Err(Error::Empty);
+        }
+        Ok(self)
+    }
+}
