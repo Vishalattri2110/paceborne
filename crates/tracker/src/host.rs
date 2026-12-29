@@ -1,0 +1,411 @@
+// SPDX-License-Identifier: Apache-2.0
+use paceborne_audio::{Pack, Player, Voices};
+use paceborne_core::{Command, Input, Phase};
+use paceborne_session::{Buzz, Effect, Journal, Plan, Session, SessionInput, State};
+use paceborne_store::{Store, StoreError};
+use serde::{Deserialize, Serialize};
+use std::{
+    io,
+    path::{Path, PathBuf},
+    sync::{Mutex, MutexGuard, PoisonError},
+};
+
+const JOURNAL: &str = "run.journal";
+/// After this many seconds the last scene is cut off.
+const LAST_SCENE: i64 = 240;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Order {
+    Buzz(Buzz),
+    /// Everything is saved and said; the host may close.
+    Close,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DeviceState {
+    #[default]
+    Searching,
+    Connected,
+    Lost,
+}
+
+/// A sensor that belongs to this run.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Device {
+    pub address: String,
+    pub name: String,
+    pub state: DeviceState,
+    pub battery: Option<u8>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Status {
+    pub state: State,
+    /// The activity, once it is saved.
+    pub saved: Option<String>,
+    /// The line of `state.mission.lines` that is heard now.
+    pub line: Option<usize>,
+    /// The sound stands still because of a call or pulled headphones.
+    pub held: bool,
+    pub devices: Vec<Device>,
+}
+
+struct Inner {
+    session: Session,
+    journal: Option<Journal>,
+    ended_ms: Option<i64>,
+    saved: bool,
+    closed: bool,
+    orders: Vec<Order>,
+    held: bool,
+    devices: Vec<Device>,
+}
+
+pub struct Host {
+    dir: PathBuf,
+    inner: Mutex<Inner>,
+    /// Apart from the rest, so that a slow disk never makes the sound stop.
+    player: Mutex<Player>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Voice packs in the data folder.
+pub fn voices(dir: &Path) -> Voices {
+    let mut voices = Voices::default();
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir.join("voices"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "pack"))
+        .collect();
+    files.sort();
+    for file in files {
+        if let Ok(pack) = Pack::open(&file) {
+            voices.add(pack);
+        }
+    }
+    voices
+}
+
+impl Host {
+    /// A new run. Nothing is recorded before `Command::Start`.
+    pub fn begin(dir: &Path, mut plan: Plan, now_ms: i64) -> io::Result<Host> {
+        if plan.id.is_empty() {
+            plan.id = paceborne_store::new_id(now_ms);
+        }
+        let journal = Journal::create(&dir.join(JOURNAL), &plan)?;
+        Ok(Host::with(dir, Session::new(plan), Some(journal)))
+    }
+
+    /// Goes on with a run that was cut off.
+    pub fn resume(dir: &Path) -> io::Result<Option<Host>> {
+        let Some((session, last, journal)) = Journal::restore(&dir.join(JOURNAL))? else { return Ok(None) };
+        if session.phase() == Phase::Ready {
+            journal.remove()?;
+            return Ok(None);
+        }
+        let told = session.is_speaking();
+        let host = Host::with(dir, session, Some(journal));
+        {
+            let mut inner = lock(&host.inner);
+            if inner.session.phase() == Phase::Finished {
+                inner.ended_ms = Some(last);
+            }
+        }
+        if told {
+            // The scene that was playing is lost with the old process; the story goes on after it.
+            host.skip_speech(last);
+        }
+        Ok(Some(host))
+    }
+
+    /// A run is waiting to be resumed.
+    pub fn is_waiting(dir: &Path) -> bool {
+        dir.join(JOURNAL).is_file()
+    }
+
+    /// Saves a run that was cut off as it is. Returns the activity.
+    pub fn save_left(dir: &Path) -> Result<Option<String>, StoreError> {
+        let Some(host) = Host::resume(dir)? else { return Ok(None) };
+        let last = {
+            let inner = lock(&host.inner);
+            let live = inner.session.recorder().live();
+            live.start_ms + (live.elapsed_s * 1000.0) as i64
+        };
+        host.command(last, Command::Finish);
+        host.close(last)?;
+        let saved = host.status().saved;
+        Ok(saved)
+    }
+
+    pub fn discard_left(dir: &Path) -> io::Result<()> {
+        match std::fs::remove_file(dir.join(JOURNAL)) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        }
+    }
+
+    fn with(dir: &Path, session: Session, journal: Option<Journal>) -> Host {
+        Host {
+            dir: dir.into(),
+            player: Mutex::new(Player::new(voices(dir))),
+            inner: Mutex::new(Inner {
+                session,
+                journal,
+                ended_ms: None,
+                saved: false,
+                closed: false,
+                orders: Vec::new(),
+                held: false,
+                devices: Vec::new(),
+            }),
+        }
+    }
+
+    pub fn add_voices(&self, pack: Pack) {
+        lock(&self.player).voices().add(pack);
+    }
+
+    fn skip_speech(&self, ms: i64) {
+        let number = lock(&self.inner).session.speech_number();
+        if let Some(number) = number {
+            self.input(ms, SessionInput::Played(number));
+        }
+    }
+
+    pub fn sensor(&self, ms: i64, input: Input) {
+        self.input(ms, SessionInput::Sensor(input));
+    }
+
+    pub fn command(&self, ms: i64, command: Command) {
+        self.input(ms, SessionInput::Sensor(Input::Do(command)));
+    }
+
+    pub fn input(&self, ms: i64, input: SessionInput) {
+        let effects = {
+            let mut inner = lock(&self.inner);
+            if inner.closed {
+                return;
+            }
+            if let Some(journal) = &mut inner.journal {
+                // A full disk must not end the run.
+                let _ = journal.add(ms, &input);
+            }
+            let effects = inner.session.input(ms, &input);
+            if inner.session.phase() == Phase::Finished && inner.ended_ms.is_none() {
+                inner.ended_ms = Some(ms);
+            }
+            for effect in &effects {
+                if let Effect::Buzz(buzz) = effect {
+                    inner.orders.push(Order::Buzz(*buzz));
+                }
+            }
+            effects
+        };
+        let mut player = lock(&self.player);
+        for effect in effects {
+            match effect {
+                Effect::Story { number, sounds } => player.story(number, sounds),
+                Effect::Cue(clips) => player.cue(&clips),
+                Effect::Near(near) => player.near(near),
+                Effect::Buzz(_) => {}
+            }
+        }
+    }
+
+    /// Call it about once a second. Returns what the host has to do.
+    pub fn tick(&self, ms: i64) -> Vec<Order> {
+        let done = lock(&self.player).take_done();
+        for number in done {
+            self.input(ms, SessionInput::Played(number));
+        }
+        self.sensor(ms, Input::Tick);
+        let ended = lock(&self.inner).ended_ms;
+        if let Some(ended) = ended {
+            if !lock(&self.inner).saved && self.save().is_ok() {
+                lock(&self.inner).saved = true;
+            }
+            let quiet = !lock(&self.player).is_active() && lock(&self.inner).session.is_told();
+            if quiet || ms - ended > LAST_SCENE * 1000 {
+                // When it cannot be saved now, the journal stays for the next start.
+                let _ = self.close(ms);
+                lock(&self.inner).orders.push(Order::Close);
+            }
+        }
+        std::mem::take(&mut lock(&self.inner).orders)
+    }
+
+    /// Saves the activity alone; the story follows when its last scene was heard.
+    fn save(&self) -> Result<(), StoreError> {
+        let recording = lock(&self.inner).session.recording();
+        Store::open(&self.dir)?.save(&recording.activity, Some(&recording.points))
+    }
+
+    /// Saves everything and removes the journal.
+    pub fn close(&self, ms: i64) -> Result<(), StoreError> {
+        lock(&self.player).stop();
+        let mut inner = lock(&self.inner);
+        if inner.closed {
+            return Ok(());
+        }
+        let recording = inner.session.recording();
+        Store::open(&self.dir)?.save_recording(&recording, ms)?;
+        (inner.saved, inner.closed) = (true, true);
+        if let Some(journal) = inner.journal.take() {
+            journal.remove()?;
+        }
+        Ok(())
+    }
+
+    /// Throws the run away.
+    pub fn discard(&self) {
+        lock(&self.player).stop();
+        let mut inner = lock(&self.inner);
+        inner.closed = true;
+        if let Some(journal) = inner.journal.take() {
+            let _ = journal.remove();
+        }
+        inner.orders.push(Order::Close);
+    }
+
+    /// Fills the buffer at 48,000 frames a second, left and right in turn. False: close the sound device.
+    pub fn fill(&self, out: &mut [i16]) -> bool {
+        lock(&self.player).fill(out)
+    }
+
+    pub fn wants_sound(&self) -> bool {
+        lock(&self.player).is_active()
+    }
+
+    pub fn hold(&self, held: bool) {
+        lock(&self.player).hold(held);
+        lock(&self.inner).held = held;
+    }
+
+    pub fn device(&self, device: Device) {
+        let mut inner = lock(&self.inner);
+        match inner.devices.iter_mut().find(|d| d.address == device.address) {
+            Some(old) => {
+                let battery = device.battery.or(old.battery);
+                *old = Device { battery, ..device };
+            }
+            None => inner.devices.push(device),
+        }
+    }
+
+    pub fn status(&self) -> Status {
+        // One lock at a time, always.
+        let line = lock(&self.player).now();
+        let inner = lock(&self.inner);
+        let saved = inner.saved.then(|| inner.session.plan().id.clone());
+        Status {
+            state: inner.session.state(),
+            saved,
+            line: line.and_then(|(number, index)| inner.session.line(number, index)),
+            held: inner.held,
+            devices: inner.devices.clone(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use paceborne_session::MissionPlan;
+    use paceborne_story::director::Plan as Length;
+
+    fn folder(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("paceborne-host-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn plan() -> Plan {
+        let mission = paceborne_story::library::library().missions[0].clone();
+        Plan {
+            mission: Some(MissionPlan {
+                mission,
+                length: Length::Seconds(900.0),
+                chase: Default::default(),
+                flags: Default::default(),
+                from_scene: 0,
+                seed: 1,
+            }),
+            ..Plan::default()
+        }
+    }
+
+    /// Seconds with steps but no positions. Sound is taken as fast as it comes.
+    fn go(host: &Host, ms: &mut i64, seconds: u32) -> bool {
+        let mut buffer = vec![0; 96_000];
+        for _ in 0..seconds {
+            *ms += 1000;
+            host.sensor(*ms, Input::Steps(2));
+            if host.tick(*ms).contains(&Order::Close) {
+                return true;
+            }
+            host.fill(&mut buffer);
+        }
+        false
+    }
+
+    #[test]
+    fn a_run_is_saved_once_with_its_story() {
+        let dir = folder("run");
+        let mut ms = 1_760_000_000_000;
+        let host = Host::begin(&dir, plan(), ms).unwrap();
+        host.command(ms, Command::Start);
+        go(&host, &mut ms, 1000);
+        assert!(Host::is_waiting(&dir) && host.status().saved.is_none());
+        host.command(ms, Command::Finish);
+        assert!(go(&host, &mut ms, 300), "the last scene ends");
+        assert!(!Host::is_waiting(&dir));
+        let store = Store::open(&dir).unwrap();
+        let all = store.activities().unwrap();
+        assert_eq!(all.len(), 1);
+        assert_eq!(Some(&all[0].id), host.status().saved.as_ref());
+        assert!(store.story().unwrap().is_done("s01m01"));
+        assert_eq!(all[0].extra["mission"]["finished"], true);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_killed_run_is_resumed_or_saved() {
+        let dir = folder("kill");
+        let mut ms = 1_760_000_000_000;
+        let host = Host::begin(&dir, plan(), ms).unwrap();
+        host.command(ms, Command::Start);
+        go(&host, &mut ms, 200);
+        let before = host.status().state.live;
+        drop(host);
+        let host = Host::resume(&dir).unwrap().unwrap();
+        assert_eq!(host.status().state.live, before);
+        go(&host, &mut ms, 100);
+        assert!(host.status().state.live.meters > before.meters);
+        drop(host);
+        let id = Host::save_left(&dir).unwrap().unwrap();
+        let store = Store::open(&dir).unwrap();
+        assert!(store.activity(&id).unwrap().unwrap().summary.moving_s > 290.0);
+        assert!(!store.story().unwrap().is_done("s01m01"));
+        assert!(Host::save_left(&dir).unwrap().is_none());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_run_that_never_began_leaves_nothing() {
+        let dir = folder("none");
+        let host = Host::begin(&dir, plan(), 5).unwrap();
+        drop(host);
+        assert!(Host::resume(&dir).unwrap().is_none() && !Host::is_waiting(&dir));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

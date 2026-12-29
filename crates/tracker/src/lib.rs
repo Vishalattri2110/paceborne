@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Runs a session. The host process gives it sensor values and a clock and takes sound and
+//! orders; the screen asks it for the state, directly or over a socket from another process.
+
+mod host;
+pub mod link;
+
+pub use host::{Device, DeviceState, Host, Order, Status};

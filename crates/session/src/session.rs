@@ -33,6 +33,8 @@ pub struct MissionPlan {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Plan {
+    /// The name of the activity that comes of it.
+    pub id: String,
     pub settings: Settings,
     pub units: Units,
     pub cues: CueSettings,
@@ -48,6 +50,7 @@ pub struct Plan {
 impl Default for Plan {
     fn default() -> Self {
         Plan {
+            id: String::new(),
             settings: Settings::default(),
             units: Units::Metric,
             cues: CueSettings::default(),
@@ -174,6 +177,8 @@ pub struct Session {
     director: Option<Director>,
     guide: Option<Guide>,
     state: MissionState,
+    /// The batch that is heard, and which of its sounds are voices.
+    speech: Option<(u32, Vec<bool>)>,
     notices: Vec<(f64, Notice)>,
     /// Clips that wait until the story is silent, and since when.
     waiting: Option<(f64, Clips)>,
@@ -207,6 +212,7 @@ impl Session {
             director,
             guide: plan.workout.as_ref().map(Guide::new),
             state,
+            speech: None,
             notices: Vec::new(),
             waiting: None,
             next_cue: match plan.cues.every {
@@ -233,8 +239,25 @@ impl Session {
         self.recorder.phase()
     }
 
+    /// The story has nothing more to say.
+    pub fn is_told(&self) -> bool {
+        self.director.as_ref().is_none_or(|d| !d.is_busy())
+    }
+
     pub fn is_speaking(&self) -> bool {
         self.state.speaking
+    }
+
+    /// The number of the sounds that `Played` is awaited for.
+    pub fn speech_number(&self) -> Option<u32> {
+        self.speech.as_ref().filter(|_| self.state.speaking).map(|s| s.0)
+    }
+
+    /// The place in `MissionState::lines` of a sound in a batch.
+    pub fn line(&self, number: u32, index: usize) -> Option<usize> {
+        let (_, voices) = self.speech.as_ref().filter(|s| s.0 == number)?;
+        let before = voices.iter().take(index + 1).filter(|v| **v).count();
+        before.checked_sub(1)
     }
 
     pub fn state(&self) -> State {
@@ -447,6 +470,8 @@ impl Session {
             match action {
                 Action::Play { number, sounds } => {
                     self.state.speaking = true;
+                    let voices = sounds.iter().map(|s| matches!(s, Sound::Voice { .. })).collect();
+                    self.speech = Some((number, voices));
                     self.state.lines = sounds
                         .iter()
                         .filter_map(|s| match s {
@@ -508,8 +533,8 @@ impl Session {
         }
     }
 
-    /// The recording so far. `id` names it for ever.
-    pub fn recording(&self, id: &str) -> Recording {
+    /// The recording so far.
+    pub fn recording(&self) -> Recording {
         let mut summary = self.recorder.summary();
         summary.kcal = Some(calories(
             self.plan.settings.sport,
@@ -520,7 +545,7 @@ impl Session {
         ));
         let outcome = self.director.as_ref().map(|d| d.outcome().clone());
         let mut activity = Activity {
-            id: id.into(),
+            id: self.plan.id.clone(),
             sport: self.plan.settings.sport,
             start_ms: self.recorder.start_ms(),
             offset_min: self.plan.offset_min,

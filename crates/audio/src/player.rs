@@ -206,7 +206,7 @@ impl Player {
         if self.near.is_some() && self.pursuit.is_none() {
             self.pursuit = Some(Arc::new(effects::pursuit()));
         }
-        for frame in out.chunks_exact_mut(2) {
+        for frame in out.as_chunks_mut::<2>().0 {
             if self.voice.is_none() {
                 self.next();
             }

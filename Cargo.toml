@@ -16,7 +16,9 @@ paceborne-audio = { path = "crates/audio" }
 paceborne-core = { path = "crates/core" }
 paceborne-formats = { path = "crates/formats" }
 paceborne-session = { path = "crates/session" }
+paceborne-store = { path = "crates/store" }
 paceborne-story = { path = "crates/story" }
+paceborne-tracker = { path = "crates/tracker" }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
 csv = "1.4"
 flate2 = { version = "1.2", default-features = false, features = ["rust_backend"] }

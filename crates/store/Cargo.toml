@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "paceborne-store"
+description = "The database on the device, with its migrations"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+paceborne-core.workspace = true
+paceborne-session.workspace = true
+paceborne-story.workspace = true
+# SQLite is in the public domain and is built in, so every system has the same version.
+rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

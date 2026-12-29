@@ -122,7 +122,7 @@ fn a_walk_through_a_mission() {
     host.go(1300, 1.4);
     host.command(Command::Finish);
     assert_eq!(host.said(), ["Hello.", "They are close.", "Never mind.", "Right.", "Home."]);
-    let r = host.session.recording("x");
+    let r = host.session.recording();
     assert!((r.activity.summary.meters - 1820.0).abs() < 30.0, "{:?}", r.activity.summary);
     let outcome = r.outcome.unwrap();
     assert!(outcome.finished && outcome.caught == 1);
@@ -159,11 +159,11 @@ fn a_run_that_was_killed_goes_on() {
     host.go(800, 2.8);
     host.command(Command::Finish);
     assert!(host.said().contains(&"Home.".to_string()));
-    let r = host.session.recording("x");
+    let r = host.session.recording();
     assert!((r.activity.summary.meters - 1300.0 * 2.8).abs() < 50.0);
     // The journal holds the whole run now.
     let (again, ..) = journal::replay(&std::fs::read(&path).unwrap()).unwrap();
-    assert_eq!(again.recording("x"), r);
+    assert_eq!(again.recording(), r);
     std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -196,7 +196,7 @@ fn an_indoor_workout_needs_nothing_but_time() {
     for s in 1..=600 {
         session.input(s * 1000, &SessionInput::Sensor(paceborne_core::Input::Tick));
     }
-    let r = session.recording("x");
+    let r = session.recording();
     assert_eq!(r.activity.summary.moving_s, 600.0);
     assert!(r.points.iter().all(|p: &Point| p.pos.is_none()));
 }
