@@ -18,6 +18,7 @@ paceborne-core = { path = "crates/core" }
 paceborne-formats = { path = "crates/formats" }
 paceborne-device = { path = "crates/device" }
 paceborne-health = { path = "crates/health" }
+paceborne-map = { path = "crates/map" }
 paceborne-session = { path = "crates/session" }
 paceborne-store = { path = "crates/store" }
 paceborne-story = { path = "crates/story" }
@@ -46,4 +47,7 @@ opt-level = 1
 debug = false
 
 [profile.dev.package.paceborne-audio]
+opt-level = 2
+
+[profile.dev.package.paceborne-map]
 opt-level = 2

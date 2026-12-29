@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "paceborne-map"
+description = "Maps from open data: tiles, cache, drawing, heights, overlays"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+paceborne-core.workspace = true
+chrono.workspace = true
+flate2.workspace = true
+# Terrain tiles come as PNG or as lossless WebP.
+image-webp = "0.2"
+png = "0.18"
+# The same SQLite as in the store.
+rusqlite = { version = "0.44", default-features = false, features = ["bundled", "cache", "fallible_uint"] }
+# Ring and not aws-lc, because it builds for Android without more tools.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
