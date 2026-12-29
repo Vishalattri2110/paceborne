@@ -420,8 +420,10 @@ impl Mission {
     /// The mission as text, ready to share.
     pub fn to_text(&self) -> String {
         let mut out = format!("mission {}\ntitle {}\nkind {}\n", self.id, self.title, self.kind.name());
-        if self.season > 0 {
-            let _ = writeln!(out, "season {}\nnumber {}", self.season, self.number);
+        for (key, value) in [("season", self.season), ("number", self.number)] {
+            if value > 0 {
+                let _ = writeln!(out, "{key} {value}");
+            }
         }
         let _ = writeln!(out, "minutes {}", self.minutes);
         if let Some(needs) = &self.needs {

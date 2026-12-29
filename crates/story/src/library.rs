@@ -182,6 +182,20 @@ mod tests {
     }
 
     #[test]
+    fn the_guide_is_true() {
+        let guide = include_str!("../../../docs/MISSIONS.md");
+        let example = guide.split("```mission\n").nth(1).and_then(|t| t.split("\n```").next()).unwrap();
+        let mission = parse(example).unwrap();
+        assert_eq!((mission.id.as_str(), mission.scenes.len(), mission.chases()), ("night-bread", 3, 1));
+        assert_eq!(problems(&mission, library()), Vec::<String>::new());
+        assert_eq!(parse(&mission.to_text()).unwrap(), mission);
+        let items = crate::base::ITEMS.map(|i| i.id);
+        for name in SFX.iter().chain(&MUSIC).chain(&STYLES).chain(&items).filter(|n| !n.is_empty()) {
+            assert!(guide.contains(&format!("`{name}`")), "the guide does not name {name}");
+        }
+    }
+
+    #[test]
     fn the_cast_is_complete() {
         for p in &library().cast {
             assert!(!p.voice.is_empty() && !p.role.is_empty() && !p.about.is_empty(), "{}", p.id);

@@ -251,7 +251,9 @@ impl Director {
     /// The run ends now. The last scene is still played when most of the mission was heard.
     pub fn finish(&mut self) -> Vec<Action> {
         let mut out = Vec::new();
-        let heard = self.scene + 1 >= self.mission.scenes.len() || self.progress() >= 0.75;
+        // A mission with one long scene is not heard while that scene is still going on.
+        let last_is_next = self.scene + 1 >= self.mission.scenes.len();
+        let heard = (last_is_next && !self.is_busy()) || self.progress() >= 0.75;
         if !self.outcome.finished && !self.ending && heard {
             self.queue.clear();
             self.doing = Doing::Nothing;
@@ -585,6 +587,18 @@ scene end
         assert!(matches!(&last[1], Action::Play { sounds, .. } if sounds.len() == 1), "{last:?}");
         let Action::Play { number, .. } = last[1] else { panic!() };
         assert_eq!(d.played(number), [Action::Finished]);
+    }
+
+    #[test]
+    fn leaving_a_long_scene_early_does_not_finish_the_mission() {
+        let text = "mission t\ntitle T\nscene start\n  IONA: Run.\n  effort steady 600\nscene end\n  IONA: Done.\n";
+        let mut d = Director::new(parse(text).unwrap(), setup(12.0));
+        play(&mut d, 100, |_, _| 2.0);
+        assert!(d.finish().is_empty() && !d.is_finished());
+        assert_eq!(d.outcome().next_scene, 0);
+        let mut d = Director::new(parse(text).unwrap(), setup(12.0));
+        play(&mut d, 640, |_, _| 2.0);
+        assert!(matches!(&d.finish()[1], Action::Play { .. }));
     }
 
     #[test]
