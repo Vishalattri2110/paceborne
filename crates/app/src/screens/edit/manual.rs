@@ -7,11 +7,13 @@ use chrono::{Local, NaiveDate, NaiveTime, Offset as _, TimeZone as _, Timelike a
 use dioxus::prelude::*;
 use paceborne_core::{splits::calories, sport::Rate, Activity, Sport, Summary};
 
-/// `45` are minutes, `1:05` hours and minutes, `1:02:30` with seconds.
+/// `45` are minutes, `1:05` hours and minutes, `42:10` minutes and seconds, `1:02:30` all three.
 fn seconds(text: &str) -> Option<f64> {
     let parts: Vec<u32> = text.trim().split(':').map(|p| p.trim().parse().ok()).collect::<Option<_>>()?;
     let s = match parts[..] {
         [m] => m.checked_mul(60)?,
+        // Nobody types 42 hours. Up to nine it is hours; the page says how it was read.
+        [m, s] if m > 9 && s < 60 => m.checked_mul(60)? + s,
         [h, m] if m < 60 => h.checked_mul(3600)? + m * 60,
         [h, m, s] if m < 60 && s < 60 => h.checked_mul(3600)? + m * 60 + s,
         _ => return None,
@@ -23,6 +25,12 @@ fn number(text: &str) -> Option<f64> {
     text.trim().replace(',', ".").parse().ok().filter(|v: &f64| v.is_finite() && *v >= 0.0)
 }
 
+/// An hour ago, as the first guess for the start: what is typed in later has ended by now.
+fn before(now: NaiveTime) -> String {
+    let (hour, minute) = if now.hour() == 0 { (0, 0) } else { (now.hour() - 1, now.minute()) };
+    format!("{hour:02}:{minute:02}")
+}
+
 /// An activity that was not recorded.
 #[component]
 pub fn Manual() -> Element {
@@ -30,7 +38,7 @@ pub fn Manual() -> Element {
     let units = app.profile.read().units;
     let mut sport = use_signal(|| app.profile.peek().last_sport);
     let mut day = use_signal(|| today().to_string());
-    let mut time = use_signal(|| Local::now().format("%H:%M").to_string());
+    let mut time = use_signal(|| before(Local::now().time()));
     let mut length = use_signal(String::new);
     let mut way = use_signal(String::new);
     let mut heart = use_signal(String::new);
@@ -128,6 +136,7 @@ pub fn Manual() -> Element {
             div { class: "pair",
                 label { class: "field", span { "Time" }
                     input { inputmode: "numeric", placeholder: "45 or 1:05:00", initial_value: "{length}", oninput: move |e| length.set(e.value()) }
+                    if let Some(s) = seconds(&length.read()) { small { "{paceborne_core::units::clock(s)}" } }
                 }
                 if has_way {
                     label { class: "field", span { "Distance, {units.long_name()}" }
@@ -166,7 +175,10 @@ mod tests {
     fn reads_a_time() {
         assert_eq!(seconds("45"), Some(2700.0));
         assert_eq!(seconds("1:05"), Some(3900.0));
+        assert_eq!((seconds("42:10"), seconds("9:30")), (Some(2530.0), Some(34_200.0)));
         assert_eq!(seconds("1:02:30"), Some(3750.0));
+        let at = |h, m| before(NaiveTime::from_hms_opt(h, m, 0).unwrap());
+        assert_eq!((at(13, 37), at(0, 20)), ("12:37".into(), "00:00".into()));
         assert_eq!((seconds("1:75"), seconds(""), seconds("0"), seconds("99999999999")), (None, None, None, None));
         assert_eq!((number("5,25"), number("-1"), number("nan")), (Some(5.25), None, None));
     }

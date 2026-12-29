@@ -11,11 +11,13 @@ pub mod explain;
 pub mod fitness;
 pub mod grade;
 pub mod insight;
+pub mod pacing;
 pub mod plan;
 pub mod race;
 pub mod sample;
 pub mod totals;
 pub mod vo2;
+pub mod weather;
 pub mod zones;
 
 pub use athlete::Athlete;

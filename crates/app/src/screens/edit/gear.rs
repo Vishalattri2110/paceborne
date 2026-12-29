@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 use crate::{
-    model::App,
+    model::{local, midnight, App},
     ui::{
         icons::Icon,
         parts::{Empty, Head, Row, Segments, Sheet, Switch},
@@ -14,6 +14,7 @@ fn icon(sort: Sort) -> Icon {
     match sort {
         Sort::Shoes => Icon::Run,
         Sort::Bike => Icon::Ride,
+        Sort::Part => Icon::Settings,
         Sort::Other => Icon::Gym,
     }
 }
@@ -23,30 +24,35 @@ fn sports(sort: Sort) -> Vec<Sport> {
     let fits = |s: &Sport| match sort {
         Sort::Shoes => s.is_run() || s.is_walk(),
         Sort::Bike => s.is_ride(),
+        Sort::Part => false,
         Sort::Other => true,
     };
     Sport::ALL.iter().copied().filter(fits).collect()
 }
 
 /// What the list says below the name.
-fn state(gear: &Gear, app: App) -> (String, bool) {
+fn state(gear: &Gear, all: &[Gear], app: App) -> (String, bool) {
     let units = app.profile.read().units;
-    let used = gear.worn(&app.activities.read());
-    match (gear.retired, used, gear.limit_m) {
+    let used = gear.worn(&app.activities.read(), all);
+    let (text, worn) = match (gear.retired, used, gear.limit_m) {
         (true, ..) => ("No longer in use".into(), false),
         (_, Some(u), Some(limit)) if u >= 1.0 => {
             (format!("Past the {} you set. Time for a new one?", units.distance_named(limit)), true)
         }
-        (_, Some(u), Some(limit)) => (format!("{:.0}% of {}", u * 100.0, units.distance_named(limit)), u >= 0.9),
+        (_, Some(u), Some(limit)) => {
+            (format!("{:.0}% of {}", (u * 100.0).floor(), units.distance_named(limit)), u >= 0.9)
+        }
         _ => ("No reminder set".into(), false),
-    }
+    };
+    let bike = gear.on.as_ref().filter(|_| gear.sort == Sort::Part).and_then(|id| all.iter().find(|g| g.id == *id));
+    (bike.map_or(text.clone(), |b| format!("On {} \u{b7} {text}", b.name)), worn)
 }
 
 /// Gear that has reached its limit, for the main screens.
 pub fn worn_out(app: App) -> Vec<Gear> {
     let all: Vec<Gear> = app.store().borrow().kept().unwrap_or_default();
     let activities = app.activities.read();
-    all.into_iter().filter(|g| !g.retired && g.worn(&activities).is_some_and(|w| w >= 1.0)).collect()
+    all.iter().filter(|g| !g.retired && g.worn(&activities, &all).is_some_and(|w| w >= 1.0)).cloned().collect()
 }
 
 #[component]
@@ -74,10 +80,10 @@ pub fn GearPage() -> Element {
                 Row {
                     key: "{g.id}",
                     icon: icon(g.sort),
-                    tone: if state(&g, app).1 { "lamp" } else { "" },
+                    tone: if state(&g, &list, app).1 { "lamp" } else { "" },
                     title: g.name.clone(),
-                    text: state(&g, app).0,
-                    value: units.distance_named(g.meters(&activities)),
+                    text: state(&g, &list, app).0,
+                    value: units.distance_named(g.meters(&activities, &list)),
                     onclick: move |()| open.set(Some(g.clone())),
                 }
             }
@@ -118,7 +124,12 @@ fn Form(gear: Gear, onclose: EventHandler<()>) -> Element {
     let mut before = use_signal(|| shown(gear.before_m));
     let mut limit = use_signal(|| shown(gear.limit_m.unwrap_or(0.0)));
     let known = app.store().borrow().kept::<Gear>().unwrap_or_default().iter().any(|k| k.id == gear.id);
-    let sorts = [Sort::Shoes, Sort::Bike, Sort::Other];
+    let sorts = [Sort::Shoes, Sort::Bike, Sort::Part, Sort::Other];
+    let bikes: Vec<Gear> = {
+        let all: Vec<Gear> = app.store().borrow().kept().unwrap_or_default();
+        all.into_iter().filter(|b| b.sort == Sort::Bike && b.id != gear.id).collect()
+    };
+    let first_bike = bikes.first().map(|b| b.id.clone());
     let long_name = app.profile.read().units.long_name();
     let id = gear.id.clone();
     let save = move |_| {
@@ -127,6 +138,9 @@ fn Form(gear: Gear, onclose: EventHandler<()>) -> Element {
         thing.name = thing.name.trim().into();
         if thing.name.is_empty() {
             return app.warn("Give it a name.");
+        }
+        if thing.sort == Sort::Part && thing.on.is_none() {
+            return app.warn("Add the bike first. The part then counts what the bike goes.");
         }
         thing.before_m = read(&before.peek()).unwrap_or(0.0) * long;
         thing.limit_m = read(&limit.peek()).filter(|l| *l > 0.0).map(|l| l * long);
@@ -150,9 +164,27 @@ fn Form(gear: Gear, onclose: EventHandler<()>) -> Element {
             label { class: "field", span { "Name" }
                 input { initial_value: "{g.read().name}", maxlength: "60", placeholder: "Blue road shoes", oninput: move |e| g.write().name = e.value() }
             }
-            Segments { label: "Kind", options: vec!["Shoes".into(), "Bike".into(), "Other".into()],
+            Segments { label: "Kind", options: vec!["Shoes".into(), "Bike".into(), "Part".into(), "Other".into()],
                 chosen: sorts.iter().position(|s| *s == g.read().sort).unwrap_or(0),
-                onchange: move |i: usize| { let mut g = g.write(); g.sort = sorts[i]; g.sports.clear(); } }
+                onchange: move |i: usize| { let mut g = g.write(); g.sort = sorts[i]; g.sports.clear();
+                    if g.sort == Sort::Part && g.on.is_none() {
+                        g.on = first_bike.clone();
+                        g.since_ms = paceborne_tracker::link::now_ms();
+                    } } }
+            if g.read().sort == Sort::Part {
+                div { class: "field", span { "On this bike" }
+                    div { class: "chips",
+                        for b in bikes {
+                            button { key: "{b.id}", class: "chip", style: "padding-left:1rem", "aria-pressed": "{g.read().on.as_ref() == Some(&b.id)}",
+                                onclick: { let id = b.id.clone(); move |_| g.write().on = Some(id.clone()) }, "{b.name}" }
+                        }
+                    }
+                }
+                label { class: "field", span { "Fitted on" }
+                    input { r#type: "date", initial_value: "{local(g.peek().since_ms, crate::system::offset_min()).format(\"%Y-%m-%d\")}",
+                        oninput: move |e| if let Ok(day) = e.value().parse() { g.write().since_ms = midnight(day) } }
+                }
+            }
             div { class: "pair",
                 label { class: "field", span { "Before, {long_name}" }
                     input { inputmode: "decimal", placeholder: "0", initial_value: "{before}", oninput: move |e| before.set(e.value()) }
@@ -161,7 +193,7 @@ fn Form(gear: Gear, onclose: EventHandler<()>) -> Element {
                     input { inputmode: "decimal", placeholder: "never", initial_value: "{limit}", oninput: move |e| limit.set(e.value()) }
                 }
             }
-            div { class: "field", span { "Use it by itself for" }
+            if g.read().sort != Sort::Part { div { class: "field", span { "Use it by itself for" }
                 div { class: "chips",
                     for s in sports(g.read().sort) {
                         button { key: "{s.key()}", class: "chip", style: "padding-left:1rem", "aria-pressed": "{g.read().sports.contains(&s)}",
@@ -171,7 +203,7 @@ fn Form(gear: Gear, onclose: EventHandler<()>) -> Element {
                             }, "{s.name()}" }
                     }
                 }
-            }
+            } }
             Switch { title: "No longer in use", on: g.read().retired, onchange: move |on| g.write().retired = on }
             button { class: "button full", onclick: save, "Save" }
             if known {

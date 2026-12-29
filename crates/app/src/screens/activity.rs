@@ -6,19 +6,20 @@ use crate::{
     ui::{
         charts::Line,
         icons::{Glyph, Icon},
-        parts::{Empty, Head, Sheet, Stat},
+        parts::{Empty, Head, Sheet, Stat, Switch},
     },
 };
 use dioxus::prelude::*;
 use paceborne_core::{
     splits::splits,
     sport::Rate,
-    units::{clock, count},
-    Activity, Point,
+    units::{clock, count, Units},
+    Activity, Lap, Point, Sport,
 };
-use paceborne_diary::gear::Gear;
+use paceborne_diary::gear::{Gear, Sort};
 use paceborne_files::give::{file_name, Format};
 use paceborne_story::{base::item_name, director::Outcome};
+use paceborne_train::insight::NO_RECORDS;
 
 /// A mean for each of about 120 parts of the time.
 fn thin(points: &[Point], value: impl Fn(&Point) -> Option<f64>) -> Vec<Option<f64>> {
@@ -92,6 +93,12 @@ pub fn ActivityPage(id: String) -> Element {
                     if a.source != "paceborne" && a.source != "sample" {
                         p { class: "fine", "From {system::origin_name(&a.origin)}" }
                     }
+                    if a.extra.contains_key("pace_by_hand") {
+                        p { class: "fine", "The distance comes from the speed that you set by hand." }
+                    }
+                    if let Some(m) = a.extra.get("pool_m").and_then(|m| m.as_f64()).filter(|m| *m > 0.0) {
+                        p { class: "fine", "{(s.meters / m).round()} lengths of {(m * 10.0).round() / 10.0} m, counted by hand." }
+                    }
                     if waits {
                         p { class: "fine", "The route of this activity has not arrived yet. Android hands it over only while Paceborne is open." }
                     }
@@ -99,6 +106,9 @@ pub fn ActivityPage(id: String) -> Element {
                 if let Some(outcome) = outcome { StoryResult { outcome } }
                 if a.sport.is_run() && local(a.start_ms, a.offset_min).date_naive() == today() { super::daily::gym::BesideRun { after: true } }
                 photos::Photos { activity: a.clone(), photos }
+                if let Some(first) = points.iter().find_map(|p| p.pos).filter(|_| a.sport.is_outdoor()) {
+                    super::weather::WeatherCard { activity: a.clone(), first }
+                }
                 super::training::extra::Extra { id: a.id.clone() }
                 if has_route && a.sport.is_outdoor() { super::segments::ActivitySegments { activity: a.clone() } }
                 if parts.len() > 1 {
@@ -118,6 +128,7 @@ pub fn ActivityPage(id: String) -> Element {
                 }
             }
             div {
+                if a.laps.iter().any(|l| l.by_hand || !l.label.is_empty()) { Laps { laps: a.laps.clone(), sport: a.sport, units } }
                 if has_rate && has(&pace) {
                     Chart { title: if a.sport.rate() == Rate::Speed { "Speed" } else { "Pace" }, values: pace, tone: "lamp", low: format!("{} {}", units.rate(a.sport, s.avg_speed), units.rate_name(a.sport)), seconds: s.elapsed_s }
                 }
@@ -159,7 +170,7 @@ fn StoryResult(outcome: Outcome) -> Element {
                 if outcome.escaped + outcome.caught > 0 {
                     Stat { name: "Chases", value: "{outcome.escaped} of {outcome.escaped + outcome.caught}", unit: "escaped" }
                 }
-                Stat { name: "Brought home", value: "{outcome.items.values().sum::<u32>()}", unit: "things" }
+                Stat { name: "Brought home", value: "{outcome.items.values().sum::<u32>()}", unit: if outcome.items.values().sum::<u32>() == 1 { "thing" } else { "things" } }
             }
             if !outcome.items.is_empty() {
                 div { class: "items",
@@ -183,11 +194,13 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
     let (saved, removed, shared) = (activity.clone(), activity.id.clone(), activity.clone());
     let mut gear = use_signal(|| activity.gear.clone());
     let words_on_it = use_signal(|| tags::of(&activity));
+    let mut no_records = use_signal(|| activity.extra.contains_key(NO_RECORDS));
     let hidden = use_hook(|| private::is_hidden(app, &activity.id));
     let leave_out = use_signal(|| true);
     let things: Vec<Gear> = app.store().borrow().kept().unwrap_or_default();
     let changed = !paceborne_core::edit::made_from(&activity).is_empty();
-    let (cut, undone, post) = (activity.id.clone(), activity.id.clone(), activity.id.clone());
+    let (drawn, cut, undone, post) =
+        (activity.id.clone(), activity.id.clone(), activity.id.clone(), activity.id.clone());
     let friends = use_context::<super::friends::Friends>();
     let words = ["Very easy", "Easy", "Moderate", "Hard", "All out"];
     rsx! {
@@ -210,16 +223,27 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
                 label { class: "field", span { "Gear" }
                     select { onchange: move |e| gear.set(Some(e.value()).filter(|v| !v.is_empty())),
                         option { value: "", selected: gear.read().is_none(), "None" }
-                        for g in things.iter().filter(|g| !g.retired || gear.read().as_deref().is_some_and(|n| g.is(n))) {
+                        for g in things.iter().filter(|g| g.sort != Sort::Part).filter(|g| !g.retired || gear.read().as_deref().is_some_and(|n| g.is(n))) {
                             option { key: "{g.id}", value: "{g.id}", selected: gear.read().as_deref().is_some_and(|n| g.is(n)), "{g.name}" }
                         }
                     }
                 }
             }
             tags::TagInput { tags: words_on_it }
+            Switch {
+                title: "Leave out of the records",
+                text: "For a wrong distance or a ride in a car. The totals keep it.",
+                on: *no_records.read(),
+                onchange: move |on| no_records.set(on),
+            }
             button { class: "button full", onclick: move |_| {
                 let mut new = Activity { name: name.read().trim().into(), note: note.read().trim().into(), felt: *felt.read(), gear: gear.read().clone(), ..saved.clone() };
                 tags::set(&mut new, &words_on_it.read());
+                if *no_records.read() {
+                    new.extra.insert(NO_RECORDS.into(), true.into());
+                } else {
+                    new.extra.remove(NO_RECORDS);
+                }
                 app.save_activity(new);
                 onclose.call(());
             }, "Save" }
@@ -228,7 +252,8 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
                 if friends.is_in() {
                     button { class: "button second", onclick: move |_| { onclose.call(()); app.open(Screen::Friends(super::friends::Page::Share(post.clone()))); }, Glyph { icon: Icon::People, size: 20 } "Share with friends" }
                 }
-                button { class: "button second", onclick: move |_| { onclose.call(()); app.open(Screen::Change(cut.clone())); }, Glyph { icon: Icon::Edit, size: 20 } "Crop, divide or join" }
+                button { class: "button second", onclick: move |_| { onclose.call(()); app.open(Screen::Picture(drawn.clone())); }, Glyph { icon: Icon::Share, size: 20 } "Make a picture" }
+                button { class: "button second", onclick: move |_| { onclose.call(()); app.open(Screen::Change(cut.clone())); }, Glyph { icon: Icon::Edit, size: 20 } "Crop, divide, join or correct" }
                 if changed {
                     button { class: "button second", onclick: move |_| { onclose.call(()); app.undo(&undone); }, "Bring back the original" }
                 }
@@ -266,4 +291,39 @@ fn share(app: App, activity: &Activity, format: Format, private: bool) {
     }
     let what = if system::IS_PHONE { "share" } else { "save" };
     system::ask(serde_json::json!({ "do": what, "name": name, "type": format.media() }));
+}
+
+/// Laps taken by hand and the steps of a workout.
+#[component]
+fn Laps(laps: Vec<Lap>, sport: Sport, units: Units) -> Element {
+    let rated = sport.rate() != Rate::None;
+    let hearts = laps.iter().any(|l| l.avg_heart.is_some());
+    rsx! {
+        section { class: "card",
+            h2 { "Laps" }
+            div { style: "overflow-x:auto",
+                table { class: "plain",
+                    thead { tr {
+                        th { scope: "col", "Lap" }
+                        th { scope: "col", "Time" }
+                        if rated { th { scope: "col", "{units.long_name()}" } th { scope: "col", "{units.rate_name(sport)}" } }
+                        if hearts { th { scope: "col", "bpm" } }
+                    } }
+                    tbody {
+                        for (i, l) in laps.iter().enumerate() {
+                            tr { key: "{i}",
+                                th { scope: "row", if l.label.is_empty() { "{i + 1}" } else { "{l.label}" } }
+                                td { "{clock(l.moving_s)}" }
+                                if rated {
+                                    td { "{units.distance(l.meters)}" }
+                                    td { "{units.rate(sport, (l.moving_s > 1.0 && l.meters > 5.0).then(|| l.meters / l.moving_s))}" }
+                                }
+                                if hearts { td { {l.avg_heart.map_or_else(|| "\u{2013}".to_string(), |h| format!("{h:.0}"))} } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

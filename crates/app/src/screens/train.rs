@@ -19,7 +19,8 @@ pub fn ActivityRow(activity: Activity) -> Element {
     let when = local(activity.start_ms, activity.offset_min);
     let mut text = format!("{}, {}", day_name(when.date_naive()), when.format("%H:%M"));
     if activity.sport.rate() != Rate::None && s.avg_speed.is_some() {
-        text += &format!(" \u{b7} {} {}", units.rate(activity.sport, s.avg_speed), units.rate_name(activity.sport));
+        text +=
+            &format!(" \u{b7} {}\u{a0}{}", units.rate(activity.sport, s.avg_speed), units.rate_name(activity.sport));
     }
     let story = activity.extra.contains_key("mission");
     let id = activity.id.clone();

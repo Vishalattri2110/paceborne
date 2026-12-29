@@ -63,6 +63,11 @@ pub fn WeekCard() -> Element {
     let app = use_context::<App>();
     let training = use_context::<Training>();
     let mut measure = use_signal(|| 0usize);
+    if !training.is_ready() {
+        return rsx! {
+            section { class: "card waiting", p { class: "muted", "Adding up your activities\u{2026}" } }
+        };
+    }
     let units = app.profile.read().units;
     let entries = training.entries();
     let monday = week_of(today());
@@ -79,7 +84,7 @@ pub fn WeekCard() -> Element {
             let value = [t.meters, t.moving_s, t.effort][*measure.read()];
             Bar {
                 value,
-                label: if back % 3 == 2 || back == 0 { from.format("%-d %b").to_string() } else { String::new() },
+                label: if back % 3 == 0 { from.format("%-d %b").to_string() } else { String::new() },
                 text: text(value),
                 strong: back == 0,
             }
@@ -117,6 +122,9 @@ fn Tile(icon: Icon, name: String, value: String, #[props(default)] unit: String,
 #[component]
 pub fn Tiles() -> Element {
     let training = use_context::<Training>();
+    if !training.is_ready() {
+        return rsx! {};
+    }
     let now = today();
     let all = training.all.read();
     let loads = insight::loads(&all);

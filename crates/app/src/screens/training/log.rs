@@ -10,7 +10,7 @@ use crate::{
         parts::{Empty, Head, Segments, Sheet, Stat},
     },
 };
-use chrono::{Days, NaiveDate, Weekday};
+use chrono::{Datelike, Days, NaiveDate, Weekday};
 use dioxus::prelude::*;
 use paceborne_core::{units::duration, Sport, Units};
 use paceborne_train::totals::{by_period, log, sum, week_streak, Entry, Period, Totals};
@@ -26,6 +26,29 @@ fn line(t: &Totals, units: Units) -> String {
 /// The size of a dot grows with the time, so that its area fits.
 fn size(seconds: f64) -> f64 {
     (0.75 + (seconds / 3600.0).max(0.0).sqrt() * 1.05).min(2.5)
+}
+
+/// Grams of carbon dioxide for a kilometre in an average car: UK government conversion factors, 2024.
+const CAR_GRAMS: f64 = 167.0;
+
+#[component]
+fn Commutes(year: i32) -> Element {
+    let app = use_context::<App>();
+    let units = app.profile.read().units;
+    let activities = app.activities.read();
+    let own = |s: Sport| s.is_run() || s.is_walk() || s.is_ride();
+    let list = activities.iter().filter(|a| a.commute && own(a.sport) && crate::model::date_of(a).year() == year);
+    let (n, meters) = list.fold((0, 0.0), |(n, m), a| (n + 1, m + a.summary.meters));
+    if n == 0 {
+        return rsx! {};
+    }
+    let times = if n == 1 { "Once".to_string() } else { format!("{n} times") };
+    rsx! {
+        section { class: "card",
+            p { class: "muted", "Ways to work this year" }
+            p { "{times}, {units.distance_named(meters)}. In an average car that would have been about {meters / 1e6 * CAR_GRAMS:.0} kg of carbon dioxide, an estimate." }
+        }
+    }
 }
 
 #[component]
@@ -77,6 +100,7 @@ pub fn Log() -> Element {
             }
             if streak.open && streak.now > 0 { p { class: "fine", "This week still needs one activity to count." } }
         }
+        Commutes { year: today().year() }
         if sports.len() > 1 {
             div { class: "chips", role: "group", "aria-label": "Sport",
                 button { class: "chip", style: "padding-left:1rem", "aria-pressed": "{only.read().is_none()}", onclick: move |_| only.set(None), "All" }

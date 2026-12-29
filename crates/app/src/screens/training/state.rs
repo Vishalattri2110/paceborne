@@ -39,6 +39,23 @@ pub struct Course {
     /// What the plan changed last, and on which day.
     pub changes: Vec<Change>,
     pub changed: Option<NaiveDate>,
+    /// The day on which the person last said how they are, and the plan before that.
+    pub before: Option<(NaiveDate, Plan)>,
+}
+
+impl Course {
+    /// Sore, ill or well. Saying something else on the same day takes back what the first answer did to the plan.
+    pub fn feels(&mut self, now: NaiveDate, change: impl FnOnce(&mut Status)) {
+        match (&self.before, &self.plan) {
+            (Some((day, plan)), Some(_)) if *day == now => {
+                self.plan = Some(plan.clone());
+                self.changes.clear();
+                self.changed = None;
+            }
+            (_, plan) => self.before = plan.clone().map(|p| (now, p)),
+        }
+        change(&mut self.status);
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -208,6 +225,11 @@ impl Training {
         self.all.read().iter().map(|i| i.entry.clone()).collect()
     }
 
+    /// False until every activity has been looked at: sums and averages would be too small.
+    pub fn is_ready(&self) -> bool {
+        self.all.read().len() >= self.app.activities.read().len()
+    }
+
     /// Fits the plan to what was done and to how the person is.
     pub fn refit(mut self) {
         let mut course = self.course.peek().clone();
@@ -248,7 +270,19 @@ impl Training {
     /// Changes the plan or the day and fits the plan again.
     pub fn change(mut self, change: impl FnOnce(&mut Course)) {
         let mut course = self.course.peek().clone();
+        let was = course.plan.clone();
         change(&mut course);
+        if course.plan != was {
+            course.before = None;
+        }
+        self.keep(course);
+        self.refit();
+    }
+
+    /// Notes how the person is today and fits the plan again.
+    pub fn feels(mut self, change: impl FnOnce(&mut Status)) {
+        let mut course = self.course.peek().clone();
+        course.feels(today(), change);
         self.keep(course);
         self.refit();
     }
@@ -257,6 +291,36 @@ impl Training {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use paceborne_train::plan::{Aim, Level, Targets};
+
+    #[test]
+    fn a_wrong_touch_is_taken_back() {
+        let now: NaiveDate = "2026-12-29".parse().unwrap();
+        let setup = paceborne_train::plan::Setup {
+            aim: Aim::Ten,
+            start: "2026-12-28".parse().unwrap(),
+            race_day: None,
+            days_per_week: 4,
+            long_day: chrono::Weekday::Sun,
+            free_days: Vec::new(),
+            level: Level::default(),
+            targets: Targets::default(),
+        };
+        let plan = paceborne_train::plan::build(&setup);
+        let mut course = Course { plan: Some(plan.clone()), ..Course::default() };
+        course.status.today = now;
+        course.feels(now, |s| s.ill = true);
+        course.changes = adapt(course.plan.as_mut().unwrap(), &[], &course.status);
+        assert!(!course.changes.is_empty() && course.plan.as_ref() != Some(&plan));
+        course.feels(now, |s| s.ill = false);
+        assert_eq!((course.plan.as_ref(), course.changes.len(), course.status.ill), (Some(&plan), 0, false));
+        // The day after, the lighter days stay: coming back is slow.
+        course.feels(now, |s| s.ill = true);
+        adapt(course.plan.as_mut().unwrap(), &[], &course.status);
+        let lighter = course.plan.clone();
+        course.feels(now.succ_opt().unwrap(), |s| s.ill = false);
+        assert_eq!(course.plan, lighter);
+    }
 
     #[test]
     fn small_steps_of_an_estimate_do_not_count() {

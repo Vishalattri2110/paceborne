@@ -48,8 +48,9 @@ pub struct Insight {
 pub fn stamp(a: &Activity, who: &Athlete) -> String {
     let round = |v: Option<f64>, step: f64| v.map_or(-1, |v| (v / step).round() as i64);
     let own = who.own_heart.map_or(0, |l| l.iter().fold(0, |sum, v| sum * 251 + *v as i64));
+    let left_out = if is_left_out(a) { ".no-records" } else { "" };
     format!(
-        "{VERSION}.{own}.{:?}.{}.{:.0}.{:.0}.{}.{}.{}.{}.{}.{}.{}",
+        "{VERSION}.{own}.{:?}.{}.{:.0}.{:.0}.{}.{}.{}.{}.{}.{}.{}{left_out}",
         a.sport,
         crate::day_of(a),
         a.summary.meters,
@@ -62,6 +63,15 @@ pub fn stamp(a: &Activity, who: &Athlete) -> String {
         round(who.threshold_speed, 0.1),
         round(who.threshold_power, 5.0),
     )
+}
+
+/// The key in `Activity::extra` of an activity that sets no records.
+pub const NO_RECORDS: &str = "no_records";
+
+/// The person left it out, or its speed was typed in and not measured.
+pub fn is_left_out(a: &Activity) -> bool {
+    let has = |key: &str| a.extra.get(key).and_then(|v| v.as_bool()) == Some(true);
+    has(NO_RECORDS) || has("pace_by_hand")
 }
 
 impl Insight {
@@ -84,6 +94,10 @@ impl Insight {
             };
             marks.extend(kind.map(|kind| Mark { kind, value: a.summary.meters, activity: a.id.clone(), day }));
         }
+        let left_out = is_left_out(a);
+        if left_out {
+            marks.clear();
+        }
         Insight {
             id: a.id.clone(),
             stamp: stamp(a, who),
@@ -91,11 +105,11 @@ impl Insight {
             race: a.race,
             effort,
             intensity,
-            vo2: vo2::estimate(who, a.sport, points),
+            vo2: vo2::estimate(who, a.sport, points).filter(|_| !left_out),
             heart_zones: Zones::heart(who, a.sport).map(|z| z.time(points)).unwrap_or_default(),
             marks,
             shape: courses::shape(points),
-            power: best::power_curve(points, best::POWER_TIMES),
+            power: if left_out { Vec::new() } else { best::power_curve(points, best::POWER_TIMES) },
             flat_speed: grade::adjust(a.sport, points)
                 .and_then(|g| g.dist.last().copied())
                 .filter(|_| a.summary.moving_s > 0.0)
@@ -161,6 +175,19 @@ pub fn matched<'a>(all: &'a [Insight], id: &str) -> Vec<&'a Insight> {
 mod tests {
     use super::*;
     use crate::sample;
+
+    #[test]
+    fn what_is_left_out_sets_no_records() {
+        let mut a = Activity { sport: paceborne_core::sport::Sport::Run, ..Activity::default() };
+        a.summary.meters = 10_000.0;
+        a.summary.moving_s = 3000.0;
+        let who = Athlete::default();
+        let before = Insight::new(&a, &[], &who);
+        a.extra.insert(NO_RECORDS.into(), true.into());
+        let after = Insight::new(&a, &[], &who);
+        assert_eq!((before.marks.len(), after.marks.len()), (1, 0));
+        assert!(before.stamp != after.stamp && before.entry == after.entry);
+    }
 
     #[test]
     fn a_history_in_few_numbers() {

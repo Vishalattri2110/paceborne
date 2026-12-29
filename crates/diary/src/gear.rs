@@ -11,6 +11,8 @@ pub enum Sort {
     #[default]
     Shoes,
     Bike,
+    /// A chain, tyres, brake pads: it goes where its bike goes.
+    Part,
     Other,
 }
 
@@ -27,6 +29,10 @@ pub struct Gear {
     /// New recordings of these sports use it.
     pub sports: Vec<Sport>,
     pub retired: bool,
+    /// The bike that a part belongs to, by its id.
+    pub on: Option<String>,
+    /// When the part was fitted, in milliseconds. Earlier rides do not count.
+    pub since_ms: i64,
 }
 
 impl Keep for Gear {
@@ -42,14 +48,23 @@ impl Gear {
         self.id == named || self.name == named
     }
 
-    pub fn meters(&self, activities: &[Activity]) -> f64 {
-        let used = activities.iter().filter(|a| a.gear.as_deref().is_some_and(|g| self.is(g)));
+    /// `all` is the other gear, for a part that goes where its bike goes.
+    pub fn meters(&self, activities: &[Activity], all: &[Gear]) -> f64 {
+        let whole = match &self.on {
+            Some(id) if self.sort == Sort::Part => match all.iter().find(|g| g.id == *id) {
+                Some(bike) => bike,
+                None => return self.before_m,
+            },
+            _ => self,
+        };
+        let from = if self.sort == Sort::Part { self.since_ms } else { i64::MIN };
+        let used = activities.iter().filter(|a| a.start_ms >= from && a.gear.as_deref().is_some_and(|g| whole.is(g)));
         self.before_m + used.map(|a| a.summary.meters).sum::<f64>()
     }
 
     /// The part of its life that is used up.
-    pub fn worn(&self, activities: &[Activity]) -> Option<f64> {
-        self.limit_m.filter(|l| *l > 0.0).map(|l| self.meters(activities) / l)
+    pub fn worn(&self, activities: &[Activity], all: &[Gear]) -> Option<f64> {
+        self.limit_m.filter(|l| *l > 0.0).map(|l| self.meters(activities, all) / l)
     }
 }
 
@@ -90,9 +105,32 @@ mod tests {
             sports: vec![Sport::Run],
             ..Gear::default()
         };
-        assert_eq!((blue.meters(&list), blue.worn(&list)), (25_000.0, Some(0.5)));
+        assert_eq!((blue.meters(&list, &[]), blue.worn(&list, &[])), (25_000.0, Some(0.5)));
         assert_eq!(unknown(std::slice::from_ref(&blue), &list), ["Red"]);
         assert_eq!(usual(std::slice::from_ref(&blue), Sport::Run), Some(&blue));
         assert_eq!(usual(&[Gear { retired: true, ..blue }], Sport::Run), None);
+    }
+
+    #[test]
+    fn a_part_goes_where_its_bike_goes() {
+        let ride = |start_ms, gear: &str| Activity {
+            start_ms,
+            gear: Some(gear.into()),
+            summary: Summary { meters: 40_000.0, ..Summary::default() },
+            ..Activity::default()
+        };
+        let list = [ride(1, "b"), ride(10, "b"), ride(20, "Old Red"), ride(30, "other")];
+        let bike = Gear { id: "b".into(), name: "Old Red".into(), sort: Sort::Bike, ..Gear::default() };
+        let chain = Gear {
+            id: "c".into(),
+            sort: Sort::Part,
+            on: Some("b".into()),
+            since_ms: 5,
+            limit_m: Some(160_000.0),
+            ..Gear::default()
+        };
+        let all = [bike, chain.clone()];
+        assert_eq!((chain.meters(&list, &all), chain.worn(&list, &all)), (80_000.0, Some(0.5)));
+        assert_eq!(chain.meters(&list, &[]), 0.0, "without its bike it goes nowhere");
     }
 }

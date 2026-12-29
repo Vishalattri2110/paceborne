@@ -64,6 +64,23 @@ fn first_monday(today: NaiveDate) -> NaiveDate {
     }
 }
 
+/// Puts a plan in its third week in place, for the tour.
+pub fn begin_earlier(training: Training, aim: Aim) {
+    let now = today();
+    let start = week_of(now) - Days::new(14);
+    let plan = build(&Setup {
+        aim,
+        start,
+        race_day: Some(start + Days::new(u64::from(aim.weeks().1) * 7 - 1)),
+        days_per_week: 4,
+        long_day: Weekday::Sun,
+        free_days: Vec::new(),
+        level: Level::from_log(&training.entries(), aim.sport(), start),
+        targets: Targets { index: insight::running_index(&training.all.peek(), now), athlete: *training.who.peek() },
+    });
+    training.change(move |c| c.plan = Some(plan));
+}
+
 #[component]
 pub fn New(aim: Aim) -> Element {
     let app = use_context::<App>();
@@ -240,14 +257,16 @@ fn Running() -> Element {
         if fresh {
             section { class: "card",
                 h2 { "What changed" }
-                for (i, c) in course.changes.iter().enumerate() { p { key: "{i}", "{c.text}" } }
+                for (i, c) in course.changes.iter().enumerate().filter(|(i, c)| course.changes[..*i].iter().all(|o| o.text != c.text)) {
+                    p { key: "{i}", "{c.text}" }
+                }
                 Why { topic: "plan-changes", text: "How the plan changes" }
             }
         }
         for w in plan.weeks.iter().filter(|w| w.number == show) {
             div { key: "{w.number}", class: "section-head",
                 h2 { "Week {w.number}: {w.phase.name()}" }
-                span { class: "muted", "{duration(w.minutes * 60.0)}" }
+                span { class: "muted", "{duration(plan.sessions.iter().filter(|s| s.week == show && s.state != State::Dropped).map(|s| s.minutes * 60.0).sum())}" }
             }
         }
         div { class: "rows",
@@ -273,10 +292,10 @@ fn How() -> Element {
         section { class: "card",
             h2 { "How are your legs today?" }
             Segments { label: "Soreness", options: vec!["Fine".into(), "A little sore".into(), "Sore".into(), "Very sore".into()], chosen: usize::from(status.soreness.min(3)),
-                onchange: move |i| training.change(move |c| c.status.soreness = i as u8) }
+                onchange: move |i| training.feels(move |s| s.soreness = i as u8) }
         }
         div { class: "rows",
-            Switch { title: "I am ill", text: "The plan waits until you switch this off", on: status.ill, onchange: move |on| training.change(move |c| c.status.ill = on) }
+            Switch { title: "I am ill", text: "The plan waits until you switch this off", on: status.ill, onchange: move |on| training.feels(move |s| s.ill = on) }
         }
     }
 }

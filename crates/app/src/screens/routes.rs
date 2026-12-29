@@ -282,6 +282,7 @@ pub fn RoutePage(id: String) -> Element {
             if let Some(up) = route.up {
                 p { class: "muted", "Estimated effort: " b { "{Toil::of(route.course.meters(), up).name()}" } }
             }
+            super::pacing::PacingRow { course: route.course.clone() }
             div { class: "actions",
                 button { class: "button lamp", onclick: follow, Glyph { icon: Icon::Go, size: 20 } "Follow" }
                 if !route.course.cues.is_empty() {

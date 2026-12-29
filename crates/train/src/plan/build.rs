@@ -437,7 +437,14 @@ fn usual_week(week: &mut Week, weeks: &[PlanWeek], days: &TrainingDays, past: &m
         let n = w.number as usize + i;
         if i < count && work >= 5.0 {
             let kind = turn(aim, w.phase, n);
-            week.put(day, kind, sessions::hard(aim, kind, work, t), "Hard work stays under a fifth of the week.");
+            // Warm-up and rests count too: in a small week the hard session gives way and not the long one.
+            let room = (w.minutes * 0.30).clamp(32.0, long.max(32.0));
+            let (mut work, mut hard) = (work, sessions::hard(aim, kind, work, t));
+            while !ride && work > 6.0 && sessions::minutes_of(&hard.0, |_| true) > room {
+                work *= 0.85;
+                hard = sessions::hard(aim, kind, work, t);
+            }
+            week.put(day, kind, hard, "Hard work stays under a fifth of the week.");
         } else {
             easy.push(day);
         }
@@ -611,6 +618,26 @@ pub(crate) mod tests {
                 let hard: f64 = mine.iter().map(|x| x.hard_minutes()).sum();
                 if mine.len() >= 3 && s.aim != Aim::FirstFive {
                     assert!(hard <= all * 0.26, "{what} week {}: {hard} of {all}", w.number);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_long_one_is_the_longest() {
+        for s in all().into_iter().filter(|s| matches!(s.aim, Aim::Ten | Aim::Half | Aim::Marathon)) {
+            if s.level.weekly < 90.0 || (s.level.weekly < 200.0 && s.days_per_week > 4) {
+                continue;
+            }
+            let p = build(&s);
+            for w in p.weeks.iter().filter(|w| matches!(w.phase, Phase::Base | Phase::Build | Phase::Peak)) {
+                let of = |long: bool| {
+                    let mine = p.sessions.iter().filter(|x| x.week == w.number && x.kind.is_long() == long);
+                    mine.map(|x| x.minutes).fold(0.0, f64::max)
+                };
+                if of(true) > 0.0 {
+                    let what = format!("{:?} {} {:?} week {}", s.aim, s.days_per_week, s.level, w.number);
+                    assert!(of(true) + 1.0 >= of(false), "{what}: {} and {}", of(true), of(false));
                 }
             }
         }

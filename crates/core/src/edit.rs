@@ -2,7 +2,7 @@
 //! Cutting, dividing and joining recordings. The parts are new activities, so the originals stay
 //! as they are and every change can be taken back.
 
-use crate::track::{summarize, Activity, Lap, Point};
+use crate::track::{climb, summarize, Activity, Lap, Point};
 
 /// The ids of the activities that this one was made from, under `Activity::extra`.
 const MADE_FROM: &str = "made_from";
@@ -63,6 +63,41 @@ pub fn split(activity: &Activity, points: &[Point], at: u32) -> Option<(Part, Pa
     second.0.extra.remove("mission");
     second.0.extra.remove("workout");
     Some((first, second))
+}
+
+/// The same activity with another distance, other heights, or both. `heights` has one for each point.
+pub fn correct(activity: &Activity, points: &[Point], meters: Option<f64>, heights: Option<&[Option<f32>]>) -> Part {
+    let whole = &activity.summary;
+    let scale = meters.filter(|m| *m > 0.0 && whole.meters > 0.0).map_or(1.0, |m| m / whole.meters);
+    let points: Vec<Point> = points
+        .iter()
+        .enumerate()
+        .map(|(i, p)| Point {
+            dist: p.dist * scale,
+            speed: p.speed.map(|v| v * scale as f32),
+            alt: heights.map_or(p.alt, |h| h.get(i).copied().flatten()),
+            ..*p
+        })
+        .collect();
+    let mut out = activity.clone();
+    out.id = format!("{}-corrected", activity.id);
+    let sum = &mut out.summary;
+    sum.meters *= scale;
+    sum.avg_speed = sum.avg_speed.map(|v| v * scale);
+    sum.max_speed = sum.max_speed.map(|v| v * scale);
+    // Energy on foot goes with the distance.
+    if activity.sport.is_run() || activity.sport.is_walk() {
+        sum.kcal = sum.kcal.map(|k| k * scale);
+    }
+    if heights.is_some() {
+        let climb = climb(points.iter().filter_map(|p| p.alt.map(f64::from)), 3.0);
+        (sum.ascent, sum.descent) = (climb.map(|c| c.0), climb.map(|c| c.1));
+    }
+    for lap in &mut out.laps {
+        lap.meters *= scale;
+    }
+    out.extra.insert(MADE_FROM.into(), vec![activity.id.clone()].into());
+    (out, points)
 }
 
 /// One activity from several. The time between them counts as a pause. `None` if two of them
@@ -134,6 +169,23 @@ mod tests {
             Lap { from: 300_000, to: 600_000, meters: 900.0, ..Lap::default() },
         ];
         (Activity { id: id.into(), sport: Sport::Run, start_ms, summary, laps, ..Activity::default() }, points)
+    }
+
+    #[test]
+    fn a_wrong_distance_is_put_right() {
+        let (a, points) = run("a", 5_000);
+        let (new, list) = correct(&a, &points, Some(2000.0), None);
+        assert_eq!(
+            (new.id.as_str(), new.summary.meters, made_from(&new)),
+            ("a-corrected", 2000.0, vec!["a".to_string()])
+        );
+        assert!((list.last().unwrap().dist - 2000.0).abs() < 1e-6 && (new.laps[1].meters - 1000.0).abs() < 1e-6);
+        assert_eq!((new.summary.moving_s, new.summary.steps), (a.summary.moving_s, a.summary.steps));
+        // Heights alone leave the distance.
+        let hill: Vec<Option<f32>> = (0..points.len()).map(|i| Some(i as f32 / 10.0)).collect();
+        let (new, list) = correct(&a, &points, None, Some(&hill));
+        assert_eq!((new.summary.meters, list[10].alt), (1800.0, Some(1.0)));
+        assert!((new.summary.ascent.unwrap() - 60.0).abs() < 3.1, "{:?}", new.summary.ascent);
     }
 
     #[test]

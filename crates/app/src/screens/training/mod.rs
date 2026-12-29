@@ -18,7 +18,10 @@ mod zones;
 
 use dioxus::prelude::*;
 use paceborne_train::plan::Aim;
-pub use state::{provide, Training};
+pub use {
+    plan::begin_earlier,
+    state::{provide, Training},
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Page {

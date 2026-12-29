@@ -10,13 +10,35 @@ use crate::{
 };
 use dioxus::prelude::*;
 use paceborne_core::{
-    edit::{crop, join, split, Part},
+    edit::{correct, crop, join, split, Part},
     geo::Pos,
     units::clock,
-    Activity,
+    Activity, Point,
 };
+use paceborne_map::{Maps, Missing};
 
-/// Cut off the ends, divide into two, or join with others. The original goes to the bin.
+/// The height of the map at every point that has a position.
+fn from_map(maps: &Maps, points: &[Point]) -> Result<Vec<Option<f32>>, String> {
+    let line: Vec<Pos> = points.iter().filter_map(|p| p.pos).collect();
+    let profile = maps.profile(&line).map_err(|e| match e {
+        Missing::Off => "Loading maps from the network is switched off. See Settings, Maps.".to_string(),
+        Missing::NoNetwork => {
+            "There is no connection, and the heights of this place are not on this device.".to_string()
+        }
+        _ => "The heights of this place could not be loaded.".to_string(),
+    })?;
+    let mut last: Option<Pos> = None;
+    let mut dist = 0.0;
+    let height = |p: &Point| {
+        let pos = p.pos?;
+        dist += last.map_or(0.0, |l| l.distance(pos));
+        last = Some(pos);
+        profile.at(dist).map(|h| h as f32)
+    };
+    Ok(points.iter().map(height).collect())
+}
+
+/// Cut off the ends, divide into two, join with others, or put distance and heights right. The original goes to the bin.
 #[component]
 pub fn Change(id: String) -> Element {
     let app = use_context::<App>();
@@ -28,6 +50,11 @@ pub fn Change(id: String) -> Element {
     let mut to = use_signal(|| length);
     let mut at = use_signal(|| length / 2);
     let mut others = use_signal(Vec::<String>::new);
+    let mut meters = use_signal(|| None::<f64>);
+    let mut heights = use_signal(|| None::<Vec<Option<f32>>>);
+    let mut busy = use_signal(|| false);
+    let atlas = use_context::<crate::atlas::Atlas>();
+    let units = app.profile.read().units;
     let Some(a) = app.activity(&id) else {
         return rsx! {
             Head { title: "Change" }
@@ -55,6 +82,10 @@ pub fn Change(id: String) -> Element {
                 .into_iter()
                 .collect(),
             1 => split(&a, &points, *at.read() * 1000).map(|(x, y)| vec![x, y]).unwrap_or_default(),
+            3 => (meters.read().is_some() || heights.read().is_some())
+                .then(|| correct(&a, &points, *meters.read(), heights.read().as_deref()))
+                .into_iter()
+                .collect(),
             _ => {
                 let store = app.store();
                 let store = store.borrow();
@@ -83,7 +114,7 @@ pub fn Change(id: String) -> Element {
         Head { title: "Change", sub: a.title() }
         Segments {
             label: "What to do",
-            options: vec!["Crop".into(), "Divide".into(), "Join".into()],
+            options: vec!["Crop".into(), "Divide".into(), "Join".into(), "Correct".into()],
             chosen: *mode.read(),
             onchange: move |i: usize| mode.set(i),
         }
@@ -97,6 +128,32 @@ pub fn Change(id: String) -> Element {
             1 => rsx! {
                 section { class: "card",
                     Slide { name: "Divide at", value: *at.read(), max: length, onchange: move |v: u32| at.set(v) }
+                }
+            },
+            3 => rsx! {
+                section { class: "card",
+                    label { class: "field",
+                        span { "Distance in {units.long_name()}" }
+                        input { r#type: "text", inputmode: "decimal", initial_value: units.distance(a.summary.meters), disabled: a.summary.meters < 10.0,
+                            oninput: move |e| meters.set(e.value().trim().replace(',', ".").parse::<f64>().ok().filter(|v| *v > 0.0 && *v < 2000.0).map(|v| v * units.long())) }
+                    }
+                    p { class: "fine", "For a treadmill, or when GPS was wrong. Pace, laps and energy change with it." }
+                    if whole.len() > 1 {
+                        button { class: "button second", disabled: busy() || heights.read().is_some(), onclick: move |_| {
+                            let maps = atlas.shelf().maps();
+                            let points = points.peek().clone();
+                            busy.set(true);
+                            spawn(async move {
+                                let found = tokio::task::spawn_blocking(move || from_map(&maps, &points)).await;
+                                busy.set(false);
+                                match found {
+                                    Ok(Ok(list)) => heights.set(Some(list)),
+                                    Ok(Err(why)) => app.warn(why),
+                                    Err(_) => app.warn("The heights could not be read."),
+                                }
+                            });
+                        }, if busy() { "Loading heights\u{2026}" } else if heights.read().is_some() { "Heights of the map taken" } else { "Take the heights from the map" } }
+                    }
                 }
             },
             _ => rsx! {
@@ -157,6 +214,7 @@ fn Totals(activity: Activity) -> Element {
             if s.elapsed_s - s.moving_s > 30.0 { Stat { name: "Elapsed", value: clock(s.elapsed_s) } }
             if s.meters > 10.0 { Stat { name: "Average", value: units.rate(activity.sport, s.avg_speed), unit: units.rate_name(activity.sport) } }
             if let Some(h) = s.avg_heart { Stat { name: "Heart rate", value: "{h.round()}", unit: "bpm" } }
+            if let Some(up) = s.ascent { Stat { name: "Climbed", value: units.height(up) } }
         }
     }
 }
