@@ -24,7 +24,8 @@ pub fn iso(text: &str) -> Option<Stamp> {
         let named = !text.ends_with(['Z', 'z']);
         return Some(Stamp { ms: t.timestamp_millis(), offset_min: named.then_some(offset) });
     }
-    if let Ok(t) = DateTime::parse_from_str(text, "%Y-%m-%d %H:%M:%S %z") {
+    let zoned = ["%Y-%m-%d %H:%M:%S %z", "%Y-%m-%d %H:%M:%S%.f%z", "%Y-%m-%dT%H:%M:%S%.f%z"];
+    if let Some(t) = zoned.iter().find_map(|f| DateTime::parse_from_str(text, f).ok()) {
         return Some(Stamp { ms: t.timestamp_millis(), offset_min: Some(t.offset().local_minus_utc() / 60) });
     }
     local(text).map(|ms| Stamp { ms, offset_min: None })
@@ -77,6 +78,20 @@ pub fn clock(text: &str) -> Option<f64> {
     })
 }
 
+/// `+05:30`, `-0100`, in minutes.
+pub fn offset(text: &str) -> Option<i32> {
+    let text = text.trim();
+    let (sign, digits) = match text.as_bytes().first()? {
+        b'+' => (1, &text[1..]),
+        b'-' => (-1, &text[1..]),
+        b'Z' => return Some(0),
+        _ => return None,
+    };
+    let digits: String = digits.chars().filter(char::is_ascii_digit).collect();
+    let (h, m) = (digits.get(..2)?.parse::<i32>().ok()?, digits.get(2..4).map_or(Some(0), |m| m.parse().ok())?);
+    (h <= 15 && m < 60).then_some(sign * (h * 60 + m))
+}
+
 /// `2026-05-01T08:00:00.000Z`
 pub fn write(ms: i64) -> String {
     match Utc.timestamp_millis_opt(ms).single() {
@@ -104,6 +119,7 @@ mod tests {
         assert_eq!(iso("2026-05-01T08:00:00"), utc);
         assert_eq!(iso("2026-05-01T10:00:00+02:00"), Some(Stamp { ms, offset_min: Some(120) }));
         assert_eq!(iso("2026-05-01 10:00:00 +0200"), Some(Stamp { ms, offset_min: Some(120) }));
+        assert_eq!(iso("2026-05-01 10:00:00.000+0200"), Some(Stamp { ms, offset_min: Some(120) }));
         assert_eq!(iso("2026-05-01T08:00:00.250Z").unwrap().ms, ms + 250);
         for text in ["05/01/26 08:00:00", "May 1, 2026, 8:00:00 AM", "2026-05-01 08:00", "1 May 2026, 08:00:00"] {
             assert_eq!(local(text), Some(ms), "{text}");
@@ -116,6 +132,10 @@ mod tests {
     #[test]
     fn reads_clocks() {
         assert_eq!((clock("1:05:07"), clock("5:07"), clock("30.5")), (Some(3907.0), Some(307.0), Some(30.5)));
+        assert_eq!(
+            (offset("+05:30"), offset("-0100"), offset("Z"), offset("x")),
+            (Some(330), Some(-60), Some(0), None)
+        );
         assert_eq!((clock("a"), clock("-1"), clock("1:2:3:4")), (None, None, None));
     }
 }
