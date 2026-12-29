@@ -48,6 +48,7 @@ def main():
     p.add_argument("--work")
     p.add_argument("--name")
     p.add_argument("--missions", default="")
+    p.add_argument("--begins", default="", help="how the numbers of the missions begin, when that is shorter to say in the list")
     p.add_argument("--references", action="store_true", help="pack the recordings the voices are made from, without loss")
     p.add_argument("--unpack", nargs=2, metavar=("PACK", "DIR"))
     p.add_argument("--release")
@@ -79,7 +80,7 @@ def main():
     print(f"{out.name}: {len(blobs)} clips, {len(data)} bytes, sha256 {digest}")
     if a.assets:
         with open(a.assets, "a") as f:
-            f.write(f'\n[[asset]]\nname = "{out.name}"\nwhat = "{a.what}"\nrelease = "{a.release}"\nsha256 = "{digest}"\nsize = {len(data)}\n' + "inside = true\n" * a.inside)
+            f.write(f'\n[[asset]]\nname = "{out.name}"\nwhat = "{a.what}"\nrelease = "{a.release}"\nsha256 = "{digest}"\nsize = {len(data)}\n' + f"missions = {json.dumps(a.begins.split(',') if a.begins else missions)}\n" + "inside = true\n" * a.inside)
 
 
 if __name__ == "__main__":

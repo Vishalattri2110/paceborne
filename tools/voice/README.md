@@ -5,7 +5,7 @@ These tools speak the missions in `story/` and the coach's cues in `story/cues.t
 ## How a voice is made
 
 1. `voices.toml` describes each person in words: sex, age, accent, manner.
-2. `design.py` lets Qwen3-TTS VoiceDesign make 24 recordings from the description and keeps one. It must say the right words, and it is chosen by accent, pitch and distance to the other voices. The same is done for each style, such as `whisper`: the winner is close to the plain recording and shows the style clearly. The designer speaks mostly American English, whatever accent it is asked for. A person with a `kokoro` voice in `voices.toml` therefore gets the plain recording from Kokoro-82M, which speaks clear British English. No recording of a real person is used.
+2. `design.py` lets Qwen3-TTS VoiceDesign make 24 recordings from the description and keeps one. It must say the right words, and it is chosen by accent, pitch and distance to the other voices. The same is done for each style, such as `whisper`: the winner is close to the plain recording and shows the style clearly. The designer speaks mostly American English, whatever accent it is asked for. A person with a `kokoro` voice in `voices.toml` therefore gets the plain recording from Kokoro-82M, which speaks clear British English. It has only eight British voices. A name such as `bf_lily+ff_siwis` mixes one of them with another voice in equal parts: the result still sounds English, but like somebody else. No recording of a real person is used.
 3. `speak.py` lets Qwen3-TTS Base speak every line after these recordings. The one of the style says how, the plain one says who. Lines without a style that are mostly exclamations use the recording `urgent`.
 4. `cues.py` makes the coach with Kokoro-82M. A cue that something follows is spoken with an open end, one that closes a sentence with a falling end, so that joined cues sound like one sentence. Those that were not understood that way have their own entry under `[voices.coach.say]` in `voices.toml`.
 
@@ -45,7 +45,7 @@ A pack holds many clips in one file.
 
 A clip is an Ogg file with Opus, mono, about 24 kbit/s, with a band of 8 kHz, which the app decodes quickly. Its name is the clip id, which the story crate makes from the mission, the speaker, the style and the words. When the words change the name changes, so an old clip is never played for a new text. Cues are named `cue-` and the id in `story/cues.txt`.
 
-`assets.toml` at the root of the repository lists the published packs with release, size and SHA-256. A published pack is never replaced: changed or new clips go into a new pack in a new release.
+`assets.toml` at the root of the repository lists the published packs with release, size, SHA-256 and the missions they are for. The app shows them on its page Voices and fetches one only when somebody asks. A published pack is never replaced: changed or new clips go into a new pack in a new release.
 
 ## Joining cues
 

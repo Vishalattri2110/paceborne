@@ -208,7 +208,8 @@ class Kokoro:
         self.folder, self.pipeline = folder, KPipeline(lang_code="b", repo_id=name, model=model)
 
     def say(self, text, voice, speed):
-        pack = torch.load(f"{self.folder}/voices/{voice}.pt", weights_only=True)
+        """Two voices joined with `+` are mixed in equal parts. A British one keeps its accent in the mixture."""
+        pack = torch.stack([torch.load(f"{self.folder}/voices/{v}.pt", weights_only=True) for v in voice.split("+")]).mean(0)
         return next(self.pipeline(text, voice=pack, speed=speed)).audio.cpu().numpy().astype(np.float64)
 
     def word(self, text, voice, speed, start=-0.03, like=None):

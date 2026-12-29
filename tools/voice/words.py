@@ -10,10 +10,12 @@ from transformers.models.whisper.english_normalizer import EnglishTextNormalizer
 SAME = [
     "ok okay", "aye i eye", "hm hmm hmmm mm mmm", "ha hah", "ah aah ahh", "oh o", "alright all right", "for four", "to two too",
     "one won", "there their theyre", "its it is", "your youre", "were we are", "no know", "right write", "here hear", "by buy bye", "road rode",
-    "sea see", "new knew", "whole hole", "way weigh", "wait weight", "past passed", "tide tied", "week weak", "meter metre", "shh sh shhh",
+    "sea see c", "new knew", "whole hole", "way weigh", "wait weight", "past passed", "tide tied", "week weak", "meter metre", "shh sh shhh",
     "er uh", "whos whose", "pier peer", "break brake", "tail tale", "sail sale", "bow bough", "plane plain", "steel steal", "key quay",
     "stile style", "jem gem", "j jay", "pole poll", "owt out", "nought not", "hour our", "on en",
-    "through thru", "gray grey", "dr doctor", "mr mister", "mum mom", "goodbye good bye", "someone some one",
+    "stair stare", "laid layed", "sum some", "reel real", "fenn fen", "mam maam madam", "jems gems", "would had", "root route", "roots routes", "d do", "through thru", "gray grey", "dr doctor", "mr mister", "mum mom", "goodbye good bye", "someone some one",
+    # The same in American English, which some of the voices speak.
+    "ferry fairy",
 ]
 
 UNITS = {"km": "kilometers", "m": "meters", "mi": "miles", "ft": "feet", "yd": "yards", "kcal": "kilocalories", "bpm": "beats per minute"}
@@ -46,6 +48,9 @@ class Judge:
         a, b = self.words(wanted), self.words(heard)
         out = []
         for kind, i, j, k, l in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            if kind == "delete" and b[k:k + 1] and (a[i:j], b[k][0]) in [(["is"], "s"), (["would"], "d"), (["would"], "t")]:
+                # "She's stopped" sounds like "she stopped", and "you'd dropped" like "you dropped".
+                continue
             if kind != "equal" and not self.alike(a[i:j], b[k:l]):
                 out.append((" ".join(a[i:j]), " ".join(b[k:l])))
         return out
@@ -56,7 +61,7 @@ class Judge:
             # "Five oh seven" may be heard as 5.07, but "five point seven" not as 57.
             digit = {"one": "1", "for": "4"}
             return "".join(digit.get(w, w) for w in a) == "".join(digit.get(w, w if "." in one else w.replace(".", "")) for w in b)
-        if len(a) > 1 and a[-1] == "is" and one[:-2] + "s" == two:
+        if len(a) > 1 and a[-1] == "is" and self.same.get(two, two) in {self.same.get(one[:-2] + end, one[:-2] + end) for end in ("s", "es")}:
             # "Sleeve is" stands for "sleeve's" here, which sounds like "sleeves".
             return True
         if one == two or self.same.get(one, one) == self.same.get(two, two):

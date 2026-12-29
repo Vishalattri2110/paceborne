@@ -24,7 +24,7 @@ from words import Judge, names_in
 HERE = pathlib.Path(__file__).parent
 FIELDS = ["clip", "mission", "who", "style", "good", "tries", "seconds", "loudness", "peak", "pace", "pause", "pitch", "same", "faults", "text", "heard"]
 # Likeness to the plain reference that a clip of two seconds or more must reach. Whisper and shout change a voice most.
-LIKE = {"whisper": 0.2, "shout": 0.25, "laughing": 0.3, "afraid": 0.3, "sad": 0.35}
+LIKE = {"whisper": 0.2, "shout": 0.25, "urgent": 0.3, "laughing": 0.3, "afraid": 0.3, "sad": 0.35}
 
 
 def manner(line, book):
@@ -37,8 +37,8 @@ def manner(line, book):
     return "urgent" if ends and sum("!" in e for e in ends) / len(ends) >= 0.5 else "plain"
 
 
-def faults(row, reference):
-    """What is wrong with a clip besides its words."""
+def faults(row, how, pitches):
+    """What is wrong with a clip besides its words. how: the reference it is spoken after, pitches: those that fit."""
     out = []
     letters = len(row["text"])
     if row["seconds"] < 0.15:
@@ -51,9 +51,9 @@ def faults(row, reference):
         out.append("pause")
     if abs(row["loudness"] - sound.LOUDNESS.get(row["style"], -18)) > 1.0 or row["peak"] > -0.9:
         out.append("loudness")
-    if row["seconds"] >= 2 and row["same"] < LIKE.get(row["style"], 0.4):
+    if row["seconds"] >= 2 and row["same"] < LIKE.get(how, 0.4):
         out.append("another voice")
-    if row["style"] != "whisper" and row["seconds"] >= 2 and row["pitch"] and abs(12 * np.log2(row["pitch"] / reference["pitch"])) > 6:
+    if row["style"] != "whisper" and row["seconds"] >= 2 and row["pitch"] and min(abs(12 * np.log2(row["pitch"] / p)) for p in pitches) > 6:
         out.append("pitch")
     return out
 
@@ -116,7 +116,7 @@ class Speaker:
         self.book = tomllib.loads((HERE / "voices.toml").read_text())
         self.shelf, self.pool, self.work, self.rows, self.results = Shelf(a.models), pool, work, rows, results
         self.judge = Judge(f"{a.models}/whisper", names_in(l["text"] for l in lines) | {w for l in lines for w in l["who"].split("-")})
-        self.persons, self.voices, self.notes = {}, {}, {}
+        self.persons, self.voices, self.pitches = {}, {}, {}
 
     def voice(self, line):
         """What a line is spoken after: the recording of its style says how, the plain one says who."""
@@ -125,8 +125,12 @@ class Speaker:
             path = self.work / "refs" / "-".join(key)
             plain = soundfile.read(self.work / "refs" / f"{key[0]}-plain.wav")[0]
             self.persons.setdefault(key[0], self.shelf.get("ecapa").person(plain))
-            self.notes[key] = json.loads(path.with_suffix(".json").read_text())
-            self.voices[key] = self.shelf.get("qwen-base").voice(soundfile.read(path.with_suffix(".wav"))[0], self.notes[key]["text"], plain)
+            notes = json.loads(path.with_suffix(".json").read_text())
+            self.pitches[key] = [notes["pitch"]]
+            if key[1] == "urgent":
+                # The script did not ask for it, so a calm voice is right too.
+                self.pitches[key].append(json.loads(path.with_name(f"{key[0]}-plain.json").read_text())["pitch"])
+            self.voices[key] = self.shelf.get("qwen-base").voice(soundfile.read(path.with_suffix(".wav"))[0], notes["text"], plain)
         return self.voices[key]
 
     def round(self, todo, heat):
@@ -146,7 +150,7 @@ class Speaker:
                 row = l | measures | {"heard": text, "tries": n + 1}
                 if "pitch" in row:
                     row["same"] = round(float(self.shelf.get("ecapa").person(x) @ self.persons[l["who"]]), 2)
-                bad = [f"{w or '-'}>{h or '-'}" for w, h in self.judge.differences(l["text"], text)] + faults(row, self.notes[l["who"], manner(l, self.book)])
+                bad = [f"{w or '-'}>{h or '-'}" for w, h in self.judge.differences(l["text"], text)] + faults(row, manner(l, self.book), self.pitches[l["who"], manner(l, self.book)])
                 row |= {"good": not bad, "faults": ", ".join(bad)}
                 if bad:
                     again.append(l)

@@ -10,6 +10,9 @@ text = "I walked the whole coast road before the sun came up. Nobody else was ou
 [spelling]
 "Southwesterly" = "South-westerly"
 "He'd just happen" = "He would just happen"
+"And there'll be walking" = "And there will be walking"
+"I notice that it says" = "I notice, that it says"
+"the bairn's list" = "the bayrn's list"
 
 [styles.whisper]
 how = "She or he whispers: very quiet, only breath and no voice, close to the microphone, tense."
@@ -69,6 +72,8 @@ pitch = [150, 190]
 
 [voices.femi]
 voice = "A British man, 27, born and raised in London, a native speaker of British English. Strong British accent and rhythm, not American. Bright musical tenor voice with a wide range, theatrical, joyful and expressive, enjoying every long word."
+kokoro = "bm_george+am_michael"
+speed = 1.05
 accent = ["england", "scotland", "wales", "ireland"]
 pitch = [125, 180]
 
@@ -142,18 +147,22 @@ pitch = [115, 180]
 
 [voices.thwaite]
 voice = "A woman, 44, born and raised in Yorkshire in England, a native speaker of British English. Strong British accent and rhythm, not American. Brisk, funny, busy mother talking a little too close to a cheap answering machine, matter-of-fact and quick."
+kokoro = "bf_alice+if_sara"
+speed = 1.1
 accent = ["england", "scotland", "wales", "ireland"]
 pitch = [185, 235]
 
 [voices.aldridge]
 voice = "An English woman, 61, born and raised in England, a native speaker of British English. Strong British accent and rhythm, not American. Prim, light, narrow, dry, exact voice, every word filed in its place, a strict private secretary."
+kokoro = "bf_lily+ff_siwis"
+speed = 0.98
 accent = ["england", "scotland", "wales", "ireland"]
 pitch = [190, 240]
 
 [voices.moira]
 voice = "A woman, 52, born and raised in Lancashire in England, a native speaker of British English. Strong British accent and rhythm, not American. Strong, clear middle voice with an edge, sardonic and wide awake, a small gap before the rude part."
-accent = ["england", "scotland", "wales", "ireland"]
-pitch = [165, 205]
+kokoro = "bf_isabella+bm_lewis"
+speed = 1.0
 
 [voices.cathal]
 voice = "A young British man, 22, born and raised in England, a native speaker of British English. Strong British accent and rhythm, not American. Low, quiet, slow and thoughtful voice, close to the microphone, dry humour deep down."
@@ -164,13 +173,13 @@ pitch = [90, 130]
 
 [voices.grace]
 voice = "A British woman, 28, born and raised in London, a native speaker of British English. Strong British accent and rhythm, not American. Deep, warm contralto voice, thoughtful and unhurried, a pause before the important word."
-accent = ["england", "scotland", "wales", "ireland"]
-pitch = [140, 180]
+kokoro = "bf_alice+af_nicole"
+speed = 0.98
 
 [voices.rao]
 voice = "A British man, 36, born and raised in London, a native speaker of British English. Strong British accent and rhythm, not American. Light, quick, cheerful tenor voice, brisk and friendly, a busy manager with good news."
-accent = ["england", "scotland", "wales", "ireland"]
-pitch = [125, 175]
+kokoro = "bm_fable+pm_santa"
+speed = 1.08
 
 [voices.kit]
 voice = "A young British woman, 19, born and raised in the north of England, a native speaker of British English. Strong British accent and rhythm, not American. Light, forward, bright voice that goes up and down, quick and breathless, eager questions piling up on each other."
@@ -186,13 +195,13 @@ pitch = [90, 130]
 
 [voices.constance]
 voice = "An old British woman, 74, born and raised in England, a native speaker of British English. Strong British accent and rhythm, not American. Deep, dry, mature voice, slow and formal, every word weighed, like a headmistress reading aloud in chapel."
-accent = ["england", "scotland", "wales", "ireland"]
-pitch = [140, 185]
+kokoro = "bf_lily+bm_lewis"
+speed = 0.92
 
 [voices.nairn]
 voice = "A British man, 45, born and raised in the north of England, a native speaker of British English. Strong British accent and rhythm, not American. Light, breathy, gentle voice, almost a whisper, halting and shy, with a sad lilt."
-accent = ["england", "scotland", "wales", "ireland"]
-pitch = [105, 150]
+kokoro = "bm_daniel+im_nicola"
+speed = 0.95
 
 [voices.coach]
 kokoro = "bf_emma"
