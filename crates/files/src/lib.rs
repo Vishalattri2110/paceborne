@@ -2,8 +2,10 @@
 //! Files of other programs come in, everything goes out, and a backup keeps it safe.
 
 pub mod backup;
+pub mod code;
 pub mod give;
 pub mod take;
+pub mod watch;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
