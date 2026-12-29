@@ -15,9 +15,9 @@ This page lists what Paceborne does or will do, part by part, and how far each p
 
 | State | Features |
 |---|---|
-| done | 80 |
-| partial | 28 |
-| planned | 402 |
+| done | 103 |
+| partial | 37 |
+| planned | 370 |
 | needs a sensor | 4 |
 | needs other people | 10 |
 | not possible | 26 |
@@ -48,7 +48,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Spoken cues for time, distance, pace and splits | Choice of what is said and how often | planned |  |
 | Half-way notice | Cue at half of the time or distance goal | planned |  |
 | Spoken start, pause and stop | Part of the audio cues | planned |  |
-| Live map while recording | Map page of the live screen | planned |  |
+| Live map while recording | Map page of the live screen | done |  |
 | Choose and order the values on the live screen | Editable live pages with large digits | planned |  |
 | Live elevation and climb while recording | Barometer where present, else map height data | planned |  |
 | Keep the screen on | Setting | planned |  |
@@ -132,7 +132,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Heart-rate zones by age, measured maximum or own limits | Several public methods, or own values | planned |  |
 | Separate heart-rate zones for runs and rides | Zones per sport | planned |  |
 | Time in each zone | Bars per activity, week and month | planned |  |
-| Route coloured by pace, heart rate or height | Colour choice on the map | planned |  |
+| Route coloured by pace, heart rate or height | Colour choice on the map | done |  |
 | Lap and workout analysis | Bars per lap with target against actual | planned |  |
 | Race view with split bars and projected finish | Own view when tagged as a race | planned |  |
 | Cadence and stride length | From phone, sensor or import | planned |  |
@@ -171,7 +171,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Top results of an activity | Three best facts of the outing | planned |  |
 | Muscle map of a strength workout | Drawn figure shaded by sets | planned |  |
 | Lifted volume, sets and best lifts | Strength history per exercise | planned |  |
-| Recorded activity played back on the map | Animated line with chart | planned |  |
+| Recorded activity played back on the map | Animated line with chart | done |  |
 
 ## Training plans
 
@@ -200,39 +200,39 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Street, outdoor, dark, satellite and winter maps | Own street, outdoor and dark style from open data | planned |  |
+| Street, outdoor, dark, satellite and winter maps | Own street, outdoor and dark style from open data | partial | One light and one dark style so far; no outdoor, satellite or winter map |
 | Satellite images | Only where an open source allows it | planned | Free sources have less detail |
-| Full-screen map | On all map views | planned |  |
+| Full-screen map | On all map views | done |  |
 | Slope, aspect and avalanche slope layers | Drawn from open height data | planned | No avalanche forecast, says so |
-| Points such as water, toilets, cafes and bike shops | From OpenStreetMap | planned |  |
-| Create a route on the map | Tap points, joined along paths on the device | planned |  |
-| Draw a route by hand | Free line, with or without snapping | planned |  |
-| Route choice by surface, climb and directness | Preferences for the router | planned |  |
-| Suggested round trips by distance and climb | Made on the device from paths | planned | Not based on other people's data |
+| Points such as water, toilets, cafes and bike shops | From OpenStreetMap | partial | Water and a cafe were seen on the map; toilets and bike shops not yet |
+| Create a route on the map | Tap points, joined along paths on the device | done |  |
+| Draw a route by hand | Free line, with or without snapping | partial | Straight lines between places; no free line under the finger |
+| Route choice by surface, climb and directness | Preferences for the router | done |  |
+| Suggested round trips by distance and climb | Made on the device from paths | done | Not based on other people's data |
 | Suggested routes by popularity | Own past routes first, server heatmap when used | needs other people | Popularity needs many users |
-| Surface of a route | From OpenStreetMap tags | planned | Unknown parts are shown as unknown |
-| Difficulty of a route | From distance, climb and path grade | planned |  |
-| Usual time for a route | From your own pace on such ground | planned |  |
+| Surface of a route | From OpenStreetMap tags | done | Unknown parts are shown as unknown |
+| Difficulty of a route | From distance, climb and path grade | partial | From distance and climb; the grade of the paths does not count yet |
+| Usual time for a route | From your own pace on such ground | done |  |
 | Best time of day and season of a trail | None without many users | needs other people |  |
 | Trail network pages | Trails near you from open data | planned |  |
-| Way points with name and note | On route, spoken when reached | planned |  |
-| Copy, edit, name and star routes | Route library | planned |  |
-| Turn cues by voice | Spoken and vibrating turn cues | planned |  |
-| Off-route warning | Warning and way back | planned |  |
-| Follow a route while recording | Line, distance left, climb left | planned |  |
-| Maps and routes offline | Region packs and routes saved on the phone | planned |  |
+| Way points with name and note | On route, spoken when reached | partial | Shown with a vibration when reached; the name is not spoken yet |
+| Copy, edit, name and star routes | Route library | done |  |
+| Turn cues by voice | Spoken and vibrating turn cues | partial | The sign on the screen works; the spoken cues were not heard yet |
+| Off-route warning | Warning and way back | done |  |
+| Follow a route while recording | Line, distance left, climb left | done |  |
+| Maps and routes offline | Region packs and routes saved on the phone | partial | Any area and the map along a route; no ready packs of regions |
 | Driving directions to the start | Opens the navigation app of the phone | planned |  |
-| Personal heatmap with colour and filter | Drawn on the device | planned |  |
+| Personal heatmap with colour and filter | Drawn on the device | done |  |
 | Photos on the personal heatmap | Photo points on the map | planned |  |
 | Heatmap of all users | Shared heatmap of one server with a minimum number of people | needs other people |  |
 | Heatmap of the last seven days and at night | Same server data with time filter | needs other people |  |
 | 3D terrain map | Terrain view drawn from open height data | planned |  |
-| Flight over a route or activity | 3D-style flight with controls | planned |  |
-| Route from a file or from an activity | GPX, TCX and FIT in | planned |  |
+| Flight over a route or activity | 3D-style flight with controls | done |  |
+| Route from a file or from an activity | GPX, TCX and FIT in | done |  |
 | Save the route of somebody's activity | From a file or our server | planned |  |
-| Send routes to a bike computer or watch | GPX, TCX and FIT course files | planned | Direct sending needs contracts with makers |
+| Send routes to a bike computer or watch | GPX, TCX and FIT course files | partial | GPX, TCX and FIT files; direct sending needs contracts with makers |
 | Print or embed a route | Picture and printable page | planned |  |
-| Name of the start place | Looked up from the offline map | planned |  |
+| Name of the start place | Looked up from the offline map | done |  |
 | Maps on the tracker | None | not possible | Closed function of the watch |
 | Run to a chosen place as a mission | Mission lasts as long as the way there | planned |  |
 | Out-and-back and turn-round hint | Cue to turn for a wanted distance | planned |  |
@@ -241,21 +241,21 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Own segments cut from an activity | Cut on the map, private or shared | planned |  |
+| Own segments cut from an activity | Cut on the map, private or shared | done |  |
 | Find segments near a place | Own, imported and server segments on the map | planned |  |
 | Filter segments by length, climb and surface | Filters in the list | planned |  |
-| Star a segment | Starred ones come first when live | planned |  |
-| All own times on a segment with best three | History and trend on the device | planned |  |
+| Star a segment | Starred ones come first when live | done |  |
+| All own times on a segment with best three | History and trend on the device | done |  |
 | Leaderboard with first ten | On our server, or by exchange of files | planned | Others are needed for it to be interesting |
 | Full leaderboard with filters by date, sex, age, weight, club and followed people | Same filters on the server | planned |  |
 | Best of all time on a segment | Course record of one server | planned |  |
 | Most visits in 90 days | Regular of the segment | planned |  |
-| Live segment with time ahead or behind | Against own best, last time or a chosen person | planned |  |
+| Live segment with time ahead or behind | Against own best, last time or a chosen person | partial | Against the own best time only |
 | Chime or voice at start, half and end of a segment | Part of the audio cues | planned |  |
-| Two efforts compared on map and chart | Own efforts or shared ones | planned |  |
-| Segment goal | Target time | planned |  |
+| Two efforts compared on map and chart | Own efforts or shared ones | done |  |
+| Segment goal | Target time | done |  |
 | Why a segment did not match | Shows the part that is off | planned |  |
-| Mark a segment as dangerous | No times and no live mode there | planned |  |
+| Mark a segment as dangerous | No times and no live mode there | done |  |
 | Report a false activity | Report and review by the server owner | planned |  |
 | Automatic check for car or e-bike data | Speed and sport check before ranking | planned |  |
 | Reviewed segments on well-known roads | None | needs other people | Needs local experts and many users |
@@ -291,7 +291,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Live location for chosen contacts | Link that ends with the activity | planned | Needs a server and mobile data |
 | Live location from a watch | From our own watch app | planned | After the watch app |
 | Privacy per activity: all, followers, only me | Only me is the default | planned |  |
-| Hidden start and end and private places | Cut before anything is sent | planned |  |
+| Hidden start and end and private places | Cut before anything is sent | done |  |
 | Hide single values such as heart rate or start time | Per activity and as default | planned |  |
 | Mute an activity or a person | Both | planned |  |
 | Block and report | Both, with review by the server owner | planned |  |
