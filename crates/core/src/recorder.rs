@@ -165,6 +165,9 @@ pub struct Recorder {
     climb: Climb,
     still: u32,
     going: u32,
+    /// Seconds without the app that nothing is known about yet, and when to stop waiting for a position.
+    gap: f64,
+    gap_ends: i64,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -237,6 +240,8 @@ impl Recorder {
             climb: Climb::default(),
             still: 0,
             going: 0,
+            gap: 0.0,
+            gap_ends: 0,
         }
     }
 
@@ -276,6 +281,13 @@ impl Recorder {
         }
         // A clock that is set back must not make time run backwards.
         self.now = self.now.max(ms);
+        let silent = self.now - self.last_tick;
+        if self.is_on() && silent > 30_000 {
+            // The next position tells whether this was a rest.
+            self.gap = silent as f64 / 1000.0;
+            self.gap_ends = self.now + 30_000;
+            self.last_tick = self.now;
+        }
         match input {
             Input::Tick => self.tick(&mut out),
             Input::Fix(fix) => self.on_fix(fix, &mut out),
@@ -396,6 +408,19 @@ impl Recorder {
             return;
         };
         let mut way = anchor.distance(pos);
+        if self.gap > 0.0 {
+            // The system stopped the app for a while. Somebody who is now where they could have got to
+            // kept moving; the straight line is the least they covered.
+            let gap = std::mem::take(&mut self.gap);
+            let speed = way / gap;
+            if speed > 0.5 && speed < f64::from(self.settings.sport.top_speed()) * 0.7 {
+                self.dist += way;
+                self.moving_s += gap;
+            }
+            (self.anchor, self.bridged, self.rolled) = (Some(pos), 0.0, 0.0);
+            self.sample();
+            return;
+        }
         if way >= f64::from(fix.accuracy * 0.6).clamp(5.0, 12.0) {
             // Positions that waver to the sides make a way longer, and the measured speed does not.
             if fix.speed.is_some() && self.bridged == 0.0 && (0.7..1.4).contains(&(self.rolled / way)) {
@@ -479,6 +504,10 @@ impl Recorder {
         if matches!(self.phase, Phase::Ready | Phase::Finished) {
             return;
         }
+        if self.gap > 0.0 {
+            self.gap = if self.now < self.gap_ends { self.gap + ms as f64 / 1000.0 } else { 0.0 };
+            return;
+        }
         let speed = self.speed_now();
         self.smooth = match (self.smooth, speed) {
             (Some(old), Some(new)) => Some(old + (new - old) * (ms as f64 / 5000.0).clamp(0.05, 1.0)),
@@ -486,9 +515,8 @@ impl Recorder {
         };
         self.rest_or_go(speed, out);
         if self.is_on() {
-            // A long silence means that the system stopped the app. Time in motion cannot be proven then.
             let seconds = ms as f64 / 1000.0;
-            self.moving_s += if seconds > 30.0 { 0.0 } else { seconds };
+            self.moving_s += seconds;
             if let Some(v) = self.sensor_now().filter(|_| !self.settings.sport.is_outdoor()) {
                 self.dist += v * seconds.min(5.0);
             }
@@ -760,6 +788,27 @@ mod tests {
         assert_eq!(again.summary(), run.r.summary());
         assert_eq!(again.live(), run.r.live());
         assert_eq!(again.points(), run.r.points());
+    }
+
+    #[test]
+    fn a_silence_that_was_run_through_counts_with_its_time() {
+        let mut run = Run::new(Settings::default());
+        run.give(Input::Do(Command::Start));
+        run.go(100, 3.0, true, true);
+        let before = run.r.live();
+        run.ms += 200_000;
+        run.pos = run.pos.moved(0.0, 600.0);
+        run.go(100, 3.0, true, true);
+        let s = run.r.summary();
+        assert!((s.meters - before.meters - 900.0).abs() < 15.0, "{}", s.meters);
+        assert!((s.moving_s - 400.0).abs() < 4.0, "{}", s.moving_s);
+        assert!(s.max_speed.unwrap() < 4.0, "{:?}", s.max_speed);
+        // Somebody who was driven home meanwhile did not run there.
+        run.ms += 200_000;
+        run.pos = run.pos.moved(0.0, 6000.0);
+        run.go(50, 3.0, true, true);
+        assert!(run.r.summary().meters < s.meters + 170.0);
+        assert!(run.r.summary().moving_s < 460.0);
     }
 
     #[test]
