@@ -3,15 +3,19 @@
 //! other products. A damaged file gives an error and never a panic.
 
 pub mod course;
+pub mod fit;
 pub mod gpx;
 pub mod names;
 pub mod raw;
+pub mod reading;
 pub mod tcx;
 pub mod time;
 pub mod twin;
 mod xml;
+pub mod zip;
 
 pub use course::{Course, Cue, Place, Turn};
+pub use reading::{Reading, Sleep};
 
 use paceborne_core::track::{Activity, Point};
 use serde::{Deserialize, Serialize};
@@ -52,18 +56,22 @@ pub struct Recording {
 pub struct Found {
     pub recordings: Vec<Recording>,
     pub courses: Vec<Course>,
+    pub readings: Vec<Reading>,
+    pub sleeps: Vec<Sleep>,
     /// What could not be read, in plain words. The rest is still good.
     pub problems: Vec<String>,
 }
 
 impl Found {
     pub fn is_empty(&self) -> bool {
-        self.recordings.is_empty() && self.courses.is_empty()
+        self.recordings.is_empty() && self.courses.is_empty() && self.readings.is_empty() && self.sleeps.is_empty()
     }
 
     pub fn add(&mut self, other: Found) {
         self.recordings.extend(other.recordings);
         self.courses.extend(other.courses);
+        self.readings.extend(other.readings);
+        self.sleeps.extend(other.sleeps);
         self.problems.extend(other.problems);
     }
 

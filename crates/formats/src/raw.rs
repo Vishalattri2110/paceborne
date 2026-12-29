@@ -119,6 +119,10 @@ impl Build {
             }
             same
         });
+        // After two days of silence only a broken clock goes on.
+        if let Some(i) = self.raws.windows(2).position(|w| w[1].ms - w[0].ms > 172_800_000) {
+            self.raws.truncate(i + 1);
+        }
         for r in &mut self.raws {
             r.pos = r.pos.filter(|p| p.is_valid());
             r.alt = in_range(r.alt, -500.0, 9000.0);
@@ -178,7 +182,9 @@ impl Build {
         }
         if said.moving_s > 0.0 && said.moving_s.is_finite() {
             // A time that is as long as the whole outing only says that stops were not looked for.
-            if points.len() < 2 || said.moving_s < s.elapsed_s * 0.99 {
+            // When samples are missing at the end, the file knows more than its points.
+            let covered = points.last().is_some_and(|p| f64::from(p.t) / 1000.0 > s.elapsed_s * 0.9);
+            if !covered || said.moving_s < s.elapsed_s * 0.99 {
                 s.moving_s = said.moving_s;
             }
             s.elapsed_s = s.elapsed_s.max(s.moving_s);
