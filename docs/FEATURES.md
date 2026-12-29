@@ -15,9 +15,9 @@ This page lists what Paceborne does or will do, part by part, and how far each p
 
 | State | Features |
 |---|---|
-| done | 103 |
-| partial | 39 |
-| planned | 368 |
+| done | 132 |
+| partial | 43 |
+| planned | 335 |
 | needs a sensor | 4 |
 | needs other people | 10 |
 | not possible | 26 |
@@ -321,7 +321,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Hours with movement | At least 250 steps in an hour, adjustable | done |  |
 | Reminder to move | Before the hour ends, with quiet hours | partial | The switch and the plan work, the notice itself is not yet tried on a phone |
 | Time spent sitting | From hours without movement | partial | As hours without movement, not as a total |
-| Goals for steps, distance, floors, energy and minutes | Any number of goals | partial | No goal for energy used |
+| Goals for steps, distance, floors, energy and minutes | Any number of goals | done |  |
 | Goals that adapt to you | Suggested from the last weeks | done |  |
 | Today page with own choice and order of tiles | Editable tiles | done | The choice is on the health page |
 | Charts by day, week, month, quarter and year | Same chart for all values | done | Hours of a day only for movement |
@@ -335,28 +335,28 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Stopwatch and countdown | In the tools | done |  |
 | Notes on days and symptoms | Free notes and tags | done |  |
 | Signs of an unusual trend | Several values outside the own range | done | No diagnosis, the page says so |
-| Comparison with other people of the same age | Published reference tables | planned | Only where a public table exists |
+| Comparison with other people of the same age | Published reference tables | partial | Resting pulse only |
 | Daily walking story by steps | Slow story that moves with daily steps | planned |  |
 
 ## Sleep
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Sleep time and sleep periods | From health store, files or entry | partial | From other apps and trackers, no entry by hand yet |
+| Sleep time and sleep periods | From health store, files or entry | done |  |
 | Automatic sleep detection by a tracker | Read from Health Connect | planned |  |
 | Sleep estimate with the phone alone | From movement and phone use, labelled estimate | planned |  |
 | Sleep stages | Shown when a tracker provides them | done | The phone alone cannot tell stages |
 | Stages compared with age group | Published ranges | planned |  |
-| Stages compared with the own 30 days | Own average | planned |  |
+| Stages compared with the own 30 days | Own average | done |  |
 | Sleep score | Own open formula with parts shown | done |  |
 | Time to fall asleep | When the source has it | done |  |
 | Interruptions and restlessness | When the source has it | done |  |
 | Sleep efficiency | Share of time in bed asleep | done |  |
-| Heart rate during sleep | Chart below the stages | planned |  |
-| Naps | Own entries beside the night | planned |  |
-| Add, edit and delete sleep | Full edit | planned |  |
+| Heart rate during sleep | Chart below the stages | done |  |
+| Naps | Own entries beside the night | done |  |
+| Add, edit and delete sleep | Full edit | done |  |
 | Sleep goal | Hours per night | done |  |
-| Bedtime and wake time targets | With a star for days kept | partial | Bedtime and wake time are worked out, no star for days kept |
+| Bedtime and wake time targets | With a star for days kept | done |  |
 | Regularity of sleep | Spread of times over weeks | done |  |
 | Bedtime reminder | Before the target time | partial | The switch and the plan work, the notice itself is not yet tried on a phone |
 | Alarm in light sleep | Phone alarm within a window | planned | Uses phone movement, no access to the tracker alarm |
@@ -367,7 +367,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Oxygen through the night | Minute values as a chart, without a verdict | planned | Only over an online connection or a worn oximeter |
 | Rating of breathing in the night | None | not possible | Closed model, and a rating could be read as a medical finding |
 | Sleep advice | Clear rules with reasons | done |  |
-| Sleep sounds and stories | Generated sounds and calm stories | partial | Spoken session for the evening and silence, no sounds yet |
+| Sleep sounds and stories | Generated sounds and calm stories | partial | Sounds and a spoken session for the evening; not yet listened to on a phone |
 | Sleep from a bedside display | Import only | needs a sensor | Radar in that display |
 | Sleep against training, food and mood | Pairs of values with plain wording | done |  |
 
@@ -375,14 +375,14 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Heart rate all day | Chart from Health Connect or Apple Health | partial | The mean of each day, no chart through one day yet |
+| Heart rate all day | Chart from Health Connect or Apple Health | done |  |
 | Resting heart rate and trend | With own range | done |  |
 | Heart-rate variability at night | Trend with own range | done |  |
 | Breathing rate at night | Trend with own range | done |  |
 | Blood oxygen | From an oximeter, an online connection or entry | partial | By hand or from other apps, no oximeter yet |
 | Skin temperature change at night | Difference from own normal | done |  |
 | Body temperature log | Entry, thermometer or import | partial | By hand; no thermometer yet |
-| Notice when a value leaves the own range | Off by default | planned |  |
+| Notice when a value leaves the own range | Off by default | partial | Switch and plan; the notice itself is not yet tried on a phone |
 | High and low heart-rate notice | From data that arrives, with own limits | planned | Not live and not an alarm |
 | Notice of irregular rhythm | Shows notices the maker made | planned | Only over an online connection, we do not analyse rhythm |
 | Heart trace with a 30-second reading | Shows readings made on the tracker | planned | Only over an online connection, taking one needs the sensors of the tracker |
@@ -404,13 +404,13 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Body response from skin sweat | None from the tracker | needs a sensor | The reading stays on the tracker |
 | Heart-rate check for calm | Before and after a session | planned |  |
 | Mood log | Moods with note and tags | done |  |
-| Timeline of mood and body values | One day line | planned |  |
+| Timeline of mood and body values | One day line | done |  |
 | Guided breathing | Several rhythms with moving figure and vibration | partial | Vibration is not yet tried on a phone |
 | Breathing paced by own pulse | With a live heart-rate source | planned |  |
 | Meditation sessions | Own spoken sessions | partial | The words are on the screen, the voice is not yet tried on a phone |
 | Videos for calm | Sound sessions with drawn scene | partial | Spoken words and a moving figure, no drawn scene |
 | Mindful minutes and days with goal | Counts sessions and imports | partial | Counts sessions made here, no import |
-| Rate a session afterwards | Short mood question | planned |  |
+| Rate a session afterwards | Short mood question | done |  |
 | Stress advice | Rules with reasons | done |  |
 | Journal with prompts | Private text on the device | done |  |
 
@@ -425,16 +425,16 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Food from a photo | Optional through a model you connect | planned | Off by default, sends the photo to that address |
 | Food by voice or text | Text rules on the device | done | Typed; speaking uses the keyboard of the phone |
 | Energy target and what is left | From goal and energy used | done |  |
-| Protein, carbohydrate, fat and fibre targets | Ranges after public advice | planned |  |
+| Protein, carbohydrate, fat and fibre targets | Ranges after public advice | done |  |
 | More nutrients such as salt and sugar | When the food entry has them | done |  |
-| Recipes | Own recipes, simple open ones | planned |  |
+| Recipes | Own recipes, simple open ones | done |  |
 | Food plan by intensity | Weight goal with safe limits | planned |  |
 | Meal ideas | Suggestions by targets and diet | done |  |
 | Water log with goal and quick sizes | Quick buttons and widget | partial | No widget yet |
 | Water reminder | Optional | partial | The switch and the plan work, the notice itself is not yet tried on a phone |
 | Weight with trend line | Smoothed trend | done |  |
 | Body fat, lean mass and body mass index | With the limits of each number | done |  |
-| Weight goal and pace | With safe limits | planned |  |
+| Weight goal and pace | With safe limits | done |  |
 | Several people on one scale | Ask who it was | planned |  |
 | Body measures and photos | Private on the device | partial | Measures, no photos |
 | Food imported from other apps | Through Health Connect and Apple Health | planned |  |
@@ -447,14 +447,14 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 |---|---|---|---|
 | Period log | Calendar with flow | done |  |
 | Prediction of the next period | From own cycles, with range | done |  |
-| Fertile days and ovulation estimate | Can be switched off, not for birth control | planned |  |
+| Fertile days and ovulation estimate | Can be switched off, not for birth control | done |  |
 | Symptoms, mood and body signs | Own list | done |  |
-| Ovulation tests, mucus and bleeding between periods | Log and import | planned |  |
-| Birth-control method noted | Changes predictions | planned |  |
-| Reminder before a period | Hidden wording on the lock screen | planned |  |
+| Ovulation tests, mucus and bleeding between periods | Log and import | partial | By hand, no import |
+| Birth-control method noted | Changes predictions | done |  |
+| Reminder before a period | Hidden wording on the lock screen | partial | Switch and plan; the notice itself is not yet tried on a phone |
 | Cycle length and trends | Charts | done |  |
 | Cycle against sleep, pulse and temperature | Pairs of values | planned |  |
-| Pregnancy mode | Stops predictions, week view | planned |  |
+| Pregnancy mode | Stops predictions, week view | done |  |
 | Extra lock for this section | Own lock and separate export choice | planned |  |
 
 ## Medicines and records
@@ -462,14 +462,14 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
 | Medicine list with times and reminders | List, reminder, taken or skipped | partial | List, taken and skipped work; the notice itself is not yet tried on a phone |
-| Medicines shown from clinic records | Joined with your own list | planned |  |
+| Medicines shown from clinic records | Joined with your own list | done |  |
 | Glucose log with meal time and own range | Entry, meter or import | partial | By hand or from other apps, no meter yet |
 | Share of glucose values in range | Simple count | done |  |
-| Records from a clinic | Import of standard health record files | planned |  |
+| Records from a clinic | Import of standard health record files | done |  |
 | Records straight from clinic systems | None | not possible | Needs contracts with each provider |
 | Records through Health Connect | Read with its own permission | planned | Only when a clinic app writes them |
-| Lab values from a paper or PDF | Entry by hand, text reading on the device later | planned | You check each value |
-| Explanation of a lab value | Range of the lab and a neutral text | planned | No judgement |
+| Lab values from a paper or PDF | Entry by hand, text reading on the device later | partial | Entry by hand, no text reading yet |
+| Explanation of a lab value | Range of the lab and a neutral text | done |  |
 | Vaccines, allergies, conditions and visits | Simple lists | done |  |
 | Emergency card | Page that opens without unlocking the app | partial | Opens inside the app only, not from the lock screen |
 | Questions to prepare for a doctor | List from your own notes and trends | done |  |
@@ -486,7 +486,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Badges for finished challenges | Trophy page | planned |  |
 | Trophies and finds from missions | In base and codex | planned |  |
 | Weekly streak of activities | With a rest week that does not break it | done |  |
-| Daily streaks for goals | With days off | planned |  |
+| Daily streaks for goals | With days off | done |  |
 | Goals per week, month and year | For all sports and values | done |  |
 | Power and segment goals | Target with date | planned |  |
 | Suggested goals | From the last weeks | done |  |
@@ -496,9 +496,9 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Group challenges for a day or weekend | With people of your server | planned |  |
 | Push-up, sit-up and squat programme for 30 days | Three levels | done |  |
 | Month in review | Made on the device | done |  |
-| Year in review | Made on the device, can be shared | planned |  |
+| Year in review | Made on the device, can be shared | partial | On the device, no picture to share yet |
 | Levels and experience points | One level across all parts | done |  |
-| Milestones such as the 100th run | Counted for all sports | planned |  |
+| Milestones such as the 100th run | Counted for all sports | done |  |
 | Reminders to train | At the times you usually train | partial | The switch and the plan work, the notice itself is not yet tried on a phone |
 | Trophy for total life distance | Part of badges | done |  |
 | Comparison with people of similar level | None without a server | needs other people |  |
@@ -510,15 +510,15 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 |---|---|---|---|
 | Library by type | Strength, mobility, yoga, intervals, core, warm-up and stretching | done |  |
 | Videos with trainers | Figure drawn by code with voice | partial | The figure works, the voice is not yet tried on a phone |
-| Yoga | Flows with voice | planned |  |
-| Mobility and recovery | Short routines | planned |  |
-| Runner warm-up, cool-down and injury prevention | Routines linked to runs | planned |  |
-| Pilates, dance and boxing style | Some routines without partner or equipment | planned |  |
+| Yoga | Flows with voice | done |  |
+| Mobility and recovery | Short routines | done |  |
+| Runner warm-up, cool-down and injury prevention | Routines linked to runs | done |  |
+| Pilates, dance and boxing style | Some routines without partner or equipment | done |  |
 | Strength with sets, repeats and load | Log while training | done |  |
 | Build a strength workout from a move list | Search by muscle and equipment | done |  |
 | Rest timer | Between sets, spoken | partial | The timer works, the voice is not yet tried on a phone |
 | Last loads shown and next load suggested | Simple progression rule | done |  |
-| Swap a move | Same muscle, other equipment | planned |  |
+| Swap a move | Same muscle, other equipment | done |  |
 | Heart rate during a workout | On screen when connected | planned |  |
 | Filter by time, level and equipment | Filters | done |  |
 | Programmes over several weeks | Four to twelve weeks | done |  |
@@ -535,18 +535,18 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | First talk about goals, limits and equipment | Short guided questions | done |  |
 | Coach that explains your data | Rules on the device with the numbers used | done |  |
 | Free chat | Through any model address you enter | done | Off by default, shows what would be sent |
-| Morning, after-workout and evening notes | Short notes, each can be switched off | planned |  |
-| Questions about trends and links | Fixed questions work offline | planned |  |
+| Morning, after-workout and evening notes | Short notes, each can be switched off | partial | Notes on the coach page; no switch for each |
+| Questions about trends and links | Fixed questions work offline | done |  |
 | Answers with charts | Charts from the app itself | planned |  |
 | Next step suggested | Session, rest or sleep advice | done |  |
 | Remember preferences | List you can read and delete | done |  |
-| Tone and length of answers | Setting | planned |  |
+| Tone and length of answers | Setting | done |  |
 | Log by talking or typing | Simple sentences understood on the device | done |  |
 | Log from pictures and PDF files | Only with a connected model | planned | Off by default |
 | Advice that knows weather and place | Weather lookup when allowed | planned |  |
 | Questions about health records | Lists and trends only | planned | No medical advice |
 | Help with the app | Help pages with search | done |  |
-| Conversation history with delete | On the device | planned |  |
+| Conversation history with delete | On the device | done |  |
 | Data open to other assistants | Local interface that is off by default | planned | You choose the values |
 | Coach with a human trainer | None | not possible | A paid service by people |
 
@@ -653,7 +653,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | See and withdraw permissions | One page with reasons | planned |  |
 | Choice about use of data for research and maps | Nothing is collected | planned |  |
 | App lock | Fingerprint, face or code | planned |  |
-| Hidden notifications | Neutral text option | planned |  |
+| Hidden notifications | Neutral text option | partial | Neutral wording is there; not yet tried on a phone |
 | Hidden places around home | Zones applied to every share and export | planned |  |
 | Start time and other details hidden | Per share | planned |  |
 | Delete all | One button with backup offer | planned |  |
