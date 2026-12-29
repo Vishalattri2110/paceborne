@@ -51,6 +51,7 @@ Missions never tell the listener how far or how long in numbers. Somebody may be
 - **3 March**: s01m01.
 - **Late August**: s01m28.
 - **19 November**: the end of season 1, the second anniversary.
+- **December to early November of the next year**: season 2. The long read is on a Tuesday, about a week before the third anniversary.
 
 Before that night the coast had about 9,000 people. About 3,500 left by sea. About 3,000 drift. About 700 live in the lights. Nobody likes to do the rest of the sum.
 
@@ -110,9 +111,9 @@ Each has about 40 missions.
 
 **Season 1, Somebody Answers** (March to November). The courier brings oil to Harrow, and Quern answers. The Line is mended light by light, southwards. Wire is taken from a storm horn, and a tide stands still in the rain. Jem Thwaite goes ahead alone and slips. Iona tells the truth about the forty minutes. At Quern (m28) the courier finds the machine, the voice and the boy who came back. Vane grants a truce until the anniversary: one more person brought back, or he sends them all into the sea. A tape of Jem's mother calls him to an empty house. Miss Aldridge asks whether that is everything. Jem comes back to correct a wrong number, and cannot count past two. On 19 November the Board's ship steers by Harrow in a gale, the wire is down, and the drifted come up the hill to the light again. This time nobody switches it off. They open the door, and there is one on every step.
 
-**Season 2, Voices by Hand** (December to November). The tape is wearing out. To call somebody back you need a voice they knew, so couriers now carry recordings: choirs, answering machines, a man counting sheep to his daughter. Each success costs somebody else a hope. Moira comes back annoyed. Grace comes back and Tobi does not. Cathal comes back and is not glad: he had switched off his radio himself. Hester's people split over hope, and in the end it is her own voice that forty of them know. The Board has a new man, Anand Rao, with blankets, beds and a better plan for winter, and takes Quern without a blow. Dilys will not record the order again, so Lowrie cuts a new one out of her old words, and eleven hundred people walk into warm sheds because she said something she never said. In November the old reel breaks. Dilys reads the order live, all night, to keep the north moving while everybody brings people indoors. At dawn her voice is gone, and the north stands still.
+**Season 2, Voices by Hand** (December to November). The tape is wearing out. To call somebody back you need a voice they knew, so couriers now carry recordings: choirs, answering machines, a man counting sheep to his daughter. Each success costs somebody else a hope. Moira comes back annoyed. Grace comes back and Tobi does not. Cathal comes back and is not glad: he had switched off his radio himself. Hester's people split over hope, and in the end it is her own voice that forty of them know. The Board has a new man, Anand Rao, with blankets, beds and a better plan for winter, and takes Quern without a blow. Dilys will not record the order again, so Lowrie cuts a new one out of her old words, and eleven hundred people walk into warm sheds because she said something she never said. Tull reads out a list that she should not have, and leaves the Board in a sidecar. Somebody far out at sea answers Roz with a click, and is switched off. In November the old reel breaks. Dilys reads the order live, all night, to keep the north moving while everybody brings people indoors. At dawn her voice is gone, and the north stands still.
 
-**Season 3, The Standing Winter** (the winter after). A thousand people stand still in the snow. The lights must take them in or watch. Barns, soup, quarrels, who sleeps where. Doctor Pillai goes under for eleven days and is called back by the person she trusts least. Tull leaves the Board. In midwinter Far Skerry lights up.
+**Season 3, The Standing Winter** (the winter after). A thousand people stand still in the snow. The lights must take them in or watch. Barns, soup, quarrels, who sleeps where. Three hundred and ninety-two of them, at the start, each with a pin on the map and somebody who goes out to say good morning. Doctor Pillai goes under for eleven days and is called back by the person she trusts least. In midwinter Far Skerry lights up.
 
 **Season 4, The Boats** (spring to autumn). Those who left by sea are alive, on an island port three days out. They have heard Harrow every night for years and voted, each winter, not to answer. Roz gets her reply, and it is no. A courier's work at sea and on somebody else's roads. What happened to the crew of the *Margaret Fell*, and what Bee's father did with his place in the lifeboat.
 
@@ -331,3 +332,13 @@ The list is kept in the order of the missions. Add yours when you add one.
 | `piano-peace` | side07 | Dilys and Idris are speaking again |
 | `bell-delivered` | side08 | Tull has her bell back (not used yet) |
 | `bell-tull-rescue` | side08 | Tull talked them into letting go (not used yet) |
+| `gerald-clean` | side11 | brought Gerald and five kittens out (not used yet) |
+| `gerald-penrose` | side11 | Mister Penrose had his finger washed (not used yet) |
+| `clive-out` | side12 | Clive came out (not used yet) |
+| `clive-keys` | side12 | Clive led them away with his keys (not used yet) |
+| `nuala-caught` | side13 | caught Nuala before the dentist (not used yet) |
+| `nuala-won` | side13 | Nuala outran the courier (not used yet) |
+| `lamb-towel` | side14 | the towel was there in time (not used yet) |
+| `lamb-watched` | side14 | they watched the lamb being born (not used yet) |
+| `bus-rolling` | side15 | pushed the bus off (not used yet) |
+| `bus-leaned` | side15 | they leaned on the bus until it went (not used yet) |

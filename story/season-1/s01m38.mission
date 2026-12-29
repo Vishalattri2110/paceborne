@@ -59,7 +59,7 @@ scene 55%
   pause 1.5
   IONA: I can't leave Wray in the dark.
   pause 1
-  BEE: The courier's quick. The courier can do three. Can't you? We'll go in, and you come after. You've got to be a lot quicker than the walking we've been doing!
+  BEE: The courier can do it. The courier can do three. Can't you? We'll go in, and you come after. You've got to be a lot quicker than the walking we've been doing!
   TAM (radio): And then straight home, along the top! Don't stop to admire them!
   chase three-lamps 65
   win

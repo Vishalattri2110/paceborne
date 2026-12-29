@@ -85,6 +85,20 @@ scene end
 
 You can indent lines as you like. It only helps the eye.
 
+## A session for at home
+
+A mission can also be a strength session on the kitchen floor. Use `kind side`, one long `scene start` and a `scene end`, no chases, and `effort` for the clock:
+
+```
+NUALA: The logs are on the ground. Feet as wide as your shoulders. Sit back, as if there was a stool behind you, and stand up.
+effort steady 40
+TAM: Next is the door. Hands on the wall.
+effort easy 15
+effort steady 40
+```
+
+Say each movement so that somebody can do it without a picture. Give an easier way with it. The second time round a few words are enough. Say once that a sharp pain means stop. Look at `story/side/side09.mission` for a whole one.
+
 ## Chases
 
 ```

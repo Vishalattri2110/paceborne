@@ -550,3 +550,179 @@ Lips moving: 0.
 Bed 640 has put her pillow on the floor. *Somebody had put it back three times. I have written on the card: LEAVE IT THERE. She wants it there. It is the only thing that anyone in this room has asked for.*
 
 *V. P.*
+
+## second-page: Second Page
+*Typed at Harrow, single spacing. J. Aldridge*
+
+ORDER NO. 9, continued.
+
+(a) By whom will they be told? (b) What if there are not enough boats? (c) Who goes last, and who tells them so? (d) If they are sent home, who sees that they arrive? (e) When does this order stop?
+
+*This page took me nine minutes. I had it in my head on the nineteenth of November, at a quarter past eight, standing on that carpet. I am sending a copy to everybody.*
+
+## twenty-one-fifty-two: Station Log, One Line
+**21:52** No reply.
+
+*21:52* He eats it. *(N. B.)*
+
+*21:52, a year and nine months later* "It's the best bit." *(C. B.)*
+
+*Under this somebody has drawn a small wedge of cheese, and somebody else has drawn a box round it, and written: LEAVE THE REST OF THE PAGE. THERE IS MORE.*
+
+## eleven-dinners: Bill of Fare
+*For one*
+
+Pie. The other pie. Stew (barley). Stew (no barley). Fish. Egg, boiled. Egg, not boiled. Bread and butter pudding. The thing with the cabbage. Toast. Toast, cut into soldiers, "in case".
+
+*Eaten by: goat.*
+
+## three-clicks: Card for New Couriers, Second Printing
+One click: yes.
+
+Two clicks: no.
+
+**Three clicks: I am tired.** This is not an emergency. You do not need a reason. You do not need to be sorry. Harrow will say, "Right you are," and that is all that Harrow will say.
+
+*If you are the one at the desk, you may use it, too.*
+
+## tennessee: The Tennessee, Post Mortem
+WHAT WORKED: Foil. Wardrobe (surprisingly).
+
+WHAT DIDN'T: Door. Steering. Stopping. Fire (minor).
+
+WHAT TO CHANGE: Put a chair in it for Tam.
+
+*R. T.*
+
+## thousand-nights: Any Station
+No reply. No reply. No reply. No reply. No reply. No reply. No reply. No reply. No reply. No reply. No reply. No reply. No reply. No reply.
+
+**Reply.**
+
+*12 answers. 11 yes. 1 no. Then nothing.*
+
+*Somebody has written in the margin, very small: "PLEASE. IT DOESN'T MATTER WHAT THE ANSWER IS. B. N."*
+
+## clause-nineteen: Clause Nineteen
+"In the event that the Message should cease, the parties shall meet, and shall decide together what is to be said next, and by whom; and until they have so decided, **nobody shall say anything to anyone in their sleep.**"
+
+*Mr Rao asked if this could be put more formally. Miss Aldridge said that it could not.*
+
+## forty-one-cards: Cards
+Tall man. No onions.
+
+Lady with the plaits. Hums if you leave her the window.
+
+Him with the bad foot. Give him the inside of the ring, it is shorter.
+
+Two sisters. (I think.) Never one bowl without the other.
+
+Small man by the door. He was next to me. *He showed me how to sleep standing up. Please be nice to him.*
+
+## category-c: A Loose Page
+SHED 4. WINTER. ALLOCATION.
+
+A: sleeps through. 960. B: sleeps through if near the wall. 140.
+
+C: wakes often. Staff, 3 or more. 90. *Not to be admitted.*
+
+*In the margin, a sum, done four times, each time with the same result. The fourth time the pencil has gone through the paper.*
+
+*On the back, in another hand:* Taken from the file by me. I. Tull. I know what the penalty is. I wrote it.
+
+## eleventh-man: A Note on Loads
+*G. Adeleke, back of an envelope*
+
+If a beam carries ten, and there are eleven, you may (a) refuse the eleventh, (b) get a bigger beam, (c) put a post under it.
+
+Nobody ever thinks of (c). It is only somebody standing there.
+
+## holes: Notes on Choir Practice
+Do not fill it in. (Tam.)
+
+If you know the part, and the person who sang it is out there, **shut up in that place, exactly.**
+
+It is not a silence. It is a silence with somebody's name on it.
+
+*M. Kell. "I can't hear it. I can see where it isn't."*
+
+## sixty: Cold Ness Day Book
+**12:00** 6 degrees. Wind N 6. Pressure trace flat. 60 persons in the field.
+
+**18:00** 4 below. 62 persons in the station. Cups: 7. Taking turns.
+
+**00:00** 6 below. Did the midnight reading out loud. It took a while. A lady asked me what "backing" meant, when it is the wind.
+
+*She* asked *me. I said that it was when it changed its mind to the left.*
+
+*O. Crane*
+
+## how-many: How Many
+*From the returns. J. Aldridge*
+
+"One, if she's clean." "Two." "None. *(Crossed out)* One." "Six, and tell them there's a piano." "I've a shed." "I've half a shed." "What do they eat?" "My husband says no, so put two." "One. Is he tall?" "I thought nobody'd ever ask."
+
+## rule-seven-again: The Space Under Number Six
+7. Say good morning. You never know.
+
+*Painted by H. Ashe, by candlelight, not very straight.*
+
+## four-piles: Four Piles
+*A shelf at the top of the stairs, number 14, Quarry Row*
+
+Dean: two shirts, one jumper, socks (5 pairs, 1 borrowed).
+
+Craig: two shirts, a good pair of trousers, a note in the pocket from a girl called Ann.
+
+Lee: three football shirts.
+
+Jem: everything else. On top, a plaster, a safety pin, and 40p. *"For when you fall off. M."*
+
+## queen-post: The South Corner
+Load on the south corner in a full gale: about a ton and a half.
+
+Knot: bowline, two round turns. Tied by T. Adeleke, asleep.
+
+Checked by G. Adeleke, awake. *It will stand up.*
+
+## yellow-line: Things to Say
+*In a drawer, with a rubber band round them. D. P.*
+
+"This is Dilys. You can stop now." No.
+
+"Please go home." No!
+
+"You are free to do as you like." *(They'd only stand there. So would I.)*
+
+"I'm sorry." *(Who for?)*
+
+"Wrap up warm." *(Idris. Actually not bad.)*
+
+## on-air: The Red Light
+QUERN RADIO. STUDIO 1. RULES FOR LIVE BROADCAST.
+
+1. When the red light is on, you are being heard.
+
+2. Nobody else can turn it off for you.
+
+3. Do not leave the chair while the light is on.
+
+*Rule 3 has been underlined, tonight, by L. Hale, who has also brought a cushion.*
+
+## the-long-read: The Programme for Tuesday
+**20:10 to 07:04.** D. Parry. *Live.*
+
+Producer: L. Hale. Tea: I. Parry. Left hand: A. Rao. Commentary, when she had to cough: F. Okoro (4 min. in all, on the subject of a hat).
+
+Throat sweets: 31. Sandwich: egg, half.
+
+*No recording was made. There was a tape on the machine. In the morning L. Hale took it off the spool, and put it back in its box, and gave her the box.*
+
+## we-know-where-you-are: The Map of the Standing
+*Kitchen wall, Harrow. Pins by B. Nairn.*
+
+One pin for each. Three hundred and ninety-two pins, and we ran out at two hundred and fifty, so the rest are buttons.
+
+There is a pencil on a string. If you have been out to somebody, put a line. If you know what they are called, put that. If you only said good morning, that counts.
+
+*By noon on the first day there was not a pin without a line.*
