@@ -1,0 +1,550 @@
+// SPDX-License-Identifier: Apache-2.0
+use crate::cues::{self, Clips, CueSettings, Every};
+use paceborne_core::{
+    recorder::{Command, Event, Input, Live, Phase, Recorder, Settings},
+    splits::{calories, Body},
+    track::{Activity, Point},
+    units::Units,
+    workout::{Guide, Position, Say, Workout},
+};
+use paceborne_story::{
+    chase::{ChaseEnd, ChaseSettings},
+    director::{Action, Director, Outcome, Plan as Length, Setup, Sound, Tick},
+    format::Mission,
+};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MissionPlan {
+    /// The whole mission, so that a journal can be played even after an update changed the text.
+    pub mission: Mission,
+    pub length: Length,
+    #[serde(default)]
+    pub chase: ChaseSettings,
+    #[serde(default)]
+    pub flags: BTreeSet<String>,
+    #[serde(default)]
+    pub from_scene: usize,
+    #[serde(default)]
+    pub seed: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Plan {
+    pub settings: Settings,
+    pub units: Units,
+    pub cues: CueSettings,
+    pub body: Body,
+    pub offset_min: i32,
+    pub mission: Option<MissionPlan>,
+    pub workout: Option<Workout>,
+    /// Metres or seconds the runner wants to reach.
+    pub goal: Option<Length>,
+    pub gear: Option<String>,
+}
+
+impl Default for Plan {
+    fn default() -> Self {
+        Plan {
+            settings: Settings::default(),
+            units: Units::Metric,
+            cues: CueSettings::default(),
+            body: Body { weight_kg: 70.0, age: None, male: 0.5 },
+            offset_min: 0,
+            mission: None,
+            workout: None,
+            goal: None,
+            gear: None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SessionInput {
+    #[serde(rename = "s")]
+    Sensor(Input),
+    /// The sounds with this number have ended.
+    Played(u32),
+    /// The runner chose the first or the second way.
+    Choose(usize),
+    /// Leave out the rest of the step of a workout.
+    Skip,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Buzz {
+    Short,
+    Long,
+    /// A chase begins.
+    Alarm,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Effect {
+    /// Report `Played` with the number when it has ended.
+    Story {
+        number: u32,
+        sounds: Vec<Sound>,
+    },
+    /// Clips of the coach, by their names in `story/cues.txt`.
+    Cue(Clips),
+    /// The sound of pursuers: 0 far away, 1 right behind. Nothing ends it.
+    Near(Option<f32>),
+    Buzz(Buzz),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ChaseState {
+    pub closeness: f32,
+    pub gap: f32,
+    pub left: f32,
+    pub seconds: u32,
+    /// The speed that is enough, m/s.
+    pub target: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ChoiceState {
+    pub id: String,
+    pub options: [String; 2],
+    pub until_s: f64,
+}
+
+/// Something small to show for a while.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Notice {
+    Found(String, u32),
+    Lost(String),
+    Escaped,
+    Caught,
+    Unseen,
+    Codex(String),
+    Lap(usize, f64, f64),
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MissionState {
+    pub id: String,
+    pub title: String,
+    pub progress: f64,
+    pub scene: usize,
+    pub scenes: usize,
+    pub speaking: bool,
+    pub finished: bool,
+    pub chase: Option<ChaseState>,
+    pub choice: Option<ChoiceState>,
+    pub items: u32,
+    /// What is being said, for reading along: (who, text).
+    pub lines: Vec<(String, String)>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct State {
+    pub live: Live,
+    pub units: Units,
+    pub kcal: f64,
+    pub mission: Option<MissionState>,
+    pub workout: Option<Position>,
+    pub workout_done: bool,
+    /// The newest notices with the second of motion they came at.
+    pub notices: Vec<(f64, Notice)>,
+    /// 0 to 1.
+    pub goal: Option<f64>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Recording {
+    pub activity: Activity,
+    pub points: Vec<Point>,
+    pub outcome: Option<Outcome>,
+    pub learned_stride: Option<f32>,
+}
+
+pub struct Session {
+    plan: Plan,
+    recorder: Recorder,
+    director: Option<Director>,
+    guide: Option<Guide>,
+    state: MissionState,
+    notices: Vec<(f64, Notice)>,
+    /// Clips that wait until the story is silent, and since when.
+    waiting: Option<(f64, Clips)>,
+    next_cue: f64,
+    last_cue: (f64, f64),
+    had_heart: bool,
+    goal_said: (bool, bool),
+}
+
+impl Session {
+    pub fn new(plan: Plan) -> Session {
+        let director = plan.mission.as_ref().map(|m| {
+            let setup = Setup {
+                plan: m.length,
+                chase: m.chase,
+                flags: m.flags.clone(),
+                from_scene: m.from_scene,
+                seed: m.seed,
+            };
+            Director::new(m.mission.clone(), setup)
+        });
+        let state = plan.mission.as_ref().map_or_else(MissionState::default, |m| MissionState {
+            id: m.mission.id.clone(),
+            title: m.mission.title.clone(),
+            scenes: m.mission.scenes.len(),
+            scene: m.from_scene,
+            ..MissionState::default()
+        });
+        Session {
+            recorder: Recorder::new(plan.settings.clone()),
+            director,
+            guide: plan.workout.as_ref().map(Guide::new),
+            state,
+            notices: Vec::new(),
+            waiting: None,
+            next_cue: match plan.cues.every {
+                Every::Never => f64::INFINITY,
+                Every::Long(n) => n.max(0.1),
+                Every::Minutes(n) => n.max(0.5),
+            },
+            last_cue: (0.0, 0.0),
+            had_heart: false,
+            goal_said: (false, false),
+            plan,
+        }
+    }
+
+    pub fn plan(&self) -> &Plan {
+        &self.plan
+    }
+
+    pub fn recorder(&self) -> &Recorder {
+        &self.recorder
+    }
+
+    pub fn phase(&self) -> Phase {
+        self.recorder.phase()
+    }
+
+    pub fn is_speaking(&self) -> bool {
+        self.state.speaking
+    }
+
+    pub fn state(&self) -> State {
+        let live = self.recorder.live();
+        let kcal = self.kcal(&live);
+        let goal = self.plan.goal.map(|g| match g {
+            Length::Meters(m) => live.meters / m.max(1.0),
+            Length::Seconds(s) => live.moving_s / s.max(1.0),
+        });
+        State {
+            units: self.plan.units,
+            kcal,
+            mission: self.director.is_some().then(|| self.state.clone()),
+            workout: self.guide.as_ref().and_then(Guide::position),
+            workout_done: self.guide.as_ref().is_some_and(Guide::is_done),
+            notices: self.notices.iter().rev().take(4).cloned().collect(),
+            goal,
+            live,
+        }
+    }
+
+    fn kcal(&self, live: &Live) -> f64 {
+        calories(live.sport, live.moving_s, live.avg_speed, None, self.plan.body)
+    }
+
+    pub fn input(&mut self, ms: i64, input: &SessionInput) -> Vec<Effect> {
+        let mut out = Vec::new();
+        match input {
+            SessionInput::Sensor(input) => self.sensor(ms, input, &mut out),
+            SessionInput::Played(number) => {
+                if self.director.is_some() {
+                    self.state.speaking = false;
+                    self.state.lines.clear();
+                }
+                let actions = self.director.as_mut().map_or_else(Vec::new, |d| d.played(*number));
+                self.act(actions, &mut out);
+            }
+            SessionInput::Choose(option) => {
+                let actions = self.director.as_mut().map_or_else(Vec::new, |d| d.choose(*option));
+                self.act(actions, &mut out);
+            }
+            SessionInput::Skip => {
+                let said = self.guide.as_mut().and_then(Guide::skip);
+                self.guide_said(said.into_iter().collect());
+            }
+        }
+        self.speak(&mut out);
+        out
+    }
+
+    fn sensor(&mut self, ms: i64, input: &Input, out: &mut Vec<Effect>) {
+        let events = self.recorder.input(ms, input);
+        for event in events {
+            self.on_event(&event, out);
+        }
+        match input {
+            Input::Do(Command::Finish) if self.phase() == Phase::Finished => {
+                let actions = self.director.as_mut().map_or_else(Vec::new, Director::finish);
+                self.act(actions, out);
+            }
+            Input::Do(Command::Lap) => {
+                let said = self.guide.as_mut().and_then(Guide::skip);
+                self.guide_said(said.into_iter().collect());
+            }
+            Input::Tick if self.phase() == Phase::Running => self.tick(out),
+            _ => {}
+        }
+    }
+
+    fn on_event(&mut self, event: &Event, out: &mut Vec<Effect>) {
+        let on = self.plan.cues.events;
+        let started = !matches!(self.phase(), Phase::Ready | Phase::Finished);
+        match event {
+            Event::Phase(phase) => {
+                let clip = match phase {
+                    // Coming back from a rest and the first start both lead here.
+                    Phase::Running if self.recorder.live().moving_s < 0.5 => "started",
+                    Phase::Running => "resumed",
+                    Phase::Resting | Phase::Paused => "paused",
+                    Phase::Finished => "finished",
+                    Phase::Ready => return,
+                };
+                out.push(Effect::Buzz(Buzz::Short));
+                if on {
+                    self.wait(cues::one(clip));
+                }
+                if clip == "started" {
+                    let said = self.guide.as_ref().and_then(Guide::start);
+                    self.guide_said(said.into_iter().collect());
+                }
+                if *phase == Phase::Finished {
+                    out.push(Effect::Near(None));
+                }
+            }
+            Event::Lap(n, lap) => {
+                if lap.by_hand {
+                    out.push(Effect::Buzz(Buzz::Short));
+                }
+                self.notice(Notice::Lap(*n, lap.meters, lap.moving_s));
+            }
+            Event::SignalFound if on && started => self.wait(cues::one("signal-found")),
+            Event::SignalLost if on && started => self.wait(cues::one("signal-lost")),
+            _ => {}
+        }
+    }
+
+    fn notice(&mut self, notice: Notice) {
+        self.notices.push((self.recorder.live().moving_s, notice));
+    }
+
+    fn wait(&mut self, clips: Clips) {
+        let now = self.recorder.live().elapsed_s;
+        match &mut self.waiting {
+            Some((_, all)) => all.extend(clips),
+            None => self.waiting = Some((now, clips)),
+        }
+    }
+
+    fn tick(&mut self, out: &mut Vec<Effect>) {
+        let live = self.recorder.live();
+        if live.heart.is_some() != self.had_heart {
+            self.had_heart = live.heart.is_some();
+            if self.plan.cues.events {
+                self.wait(cues::one(if self.had_heart { "heart-found" } else { "heart-lost" }));
+            }
+        }
+        let tick = Tick {
+            seconds: live.moving_s,
+            meters: live.meters,
+            speed: live.speed.map(|s| s as f32),
+            heart: live.heart.map(f32::from),
+        };
+        let actions = self.director.as_mut().map_or_else(Vec::new, |d| d.tick(tick));
+        if let Some(d) = &self.director {
+            self.state.progress = d.progress().min(1.0);
+        }
+        self.act(actions, out);
+        if let Some(guide) = &mut self.guide {
+            let said = guide.tick(live.moving_s, live.meters, live.speed, live.heart, live.power);
+            if said.iter().any(|s| matches!(s, Say::Step(_) | Say::Done)) {
+                out.push(Effect::Buzz(Buzz::Long));
+            }
+            self.guide_said(said);
+        }
+        self.goal(&live);
+        self.regular(&live);
+    }
+
+    fn goal(&mut self, live: &Live) {
+        let done = match self.plan.goal {
+            Some(Length::Meters(m)) => live.meters / m.max(1.0),
+            Some(Length::Seconds(s)) => live.moving_s / s.max(1.0),
+            None => return,
+        };
+        if done >= 1.0 && !self.goal_said.1 {
+            self.goal_said = (true, true);
+            self.wait(cues::one("goal-reached"));
+        } else if done >= 0.5 && !self.goal_said.0 {
+            self.goal_said.0 = true;
+            self.wait(cues::one("halfway"));
+        }
+    }
+
+    /// The numbers that are read out after every kilometre or a few minutes.
+    fn regular(&mut self, live: &Live) {
+        let (now, every) = match self.plan.cues.every {
+            Every::Never => return,
+            Every::Long(n) => (live.meters / self.plan.units.long(), n.max(0.1)),
+            Every::Minutes(n) => (live.moving_s / 60.0, n.max(0.5)),
+        };
+        if now < self.next_cue {
+            return;
+        }
+        while self.next_cue <= now {
+            self.next_cue += every;
+        }
+        let (seconds, meters) = (live.moving_s - self.last_cue.0, live.meters - self.last_cue.1);
+        self.last_cue = (live.moving_s, live.meters);
+        let split = (seconds > 0.0 && meters > 0.0).then(|| meters / seconds);
+        let clips = cues::progress(live, split, self.plan.units, &self.plan.cues);
+        self.wait(clips);
+    }
+
+    fn guide_said(&mut self, said: Vec<Say>) {
+        for say in said {
+            match say {
+                Say::Step(placed) => self.wait(cues::step(&placed)),
+                Say::Soon(_) => self.wait(cues::one("ten-seconds")),
+                Say::TooSlow => self.wait(cues::one("speed-up")),
+                Say::TooFast => self.wait(cues::one("slow-down")),
+                Say::Done => self.wait(cues::one("goal-reached")),
+            }
+        }
+    }
+
+    /// Lets the coach speak when the story is silent. Old news is dropped.
+    fn speak(&mut self, out: &mut Vec<Effect>) {
+        let Some((since, _)) = &self.waiting else { return };
+        if self.recorder.live().elapsed_s - since > 60.0 {
+            self.waiting = None;
+        } else if !self.state.speaking && self.state.choice.is_none() {
+            if let Some((_, clips)) = self.waiting.take().filter(|(_, c)| !c.is_empty()) {
+                out.push(Effect::Cue(clips));
+            }
+        }
+    }
+
+    fn act(&mut self, actions: Vec<Action>, out: &mut Vec<Effect>) {
+        for action in actions {
+            match action {
+                Action::Play { number, sounds } => {
+                    self.state.speaking = true;
+                    self.state.lines = sounds
+                        .iter()
+                        .filter_map(|s| match s {
+                            Sound::Voice { who, text, .. } => Some((who.clone(), text.clone())),
+                            _ => None,
+                        })
+                        .collect();
+                    out.push(Effect::Story { number, sounds });
+                }
+                Action::ChaseStarted { seconds, target, .. } => {
+                    self.state.chase =
+                        Some(ChaseState { closeness: 0.0, gap: 0.0, left: seconds as f32, seconds, target });
+                    out.push(Effect::Buzz(Buzz::Alarm));
+                    out.push(Effect::Near(Some(0.0)));
+                }
+                Action::ChaseMoved { closeness, gap, left } => {
+                    if let Some(chase) = &mut self.state.chase {
+                        (chase.closeness, chase.gap, chase.left) = (closeness, gap, left);
+                    }
+                    out.push(Effect::Near(Some(closeness)));
+                }
+                Action::ChaseEnded { end, .. } => {
+                    self.state.chase = None;
+                    self.notice(match end {
+                        ChaseEnd::Escaped => Notice::Escaped,
+                        ChaseEnd::Caught => Notice::Caught,
+                        ChaseEnd::Unseen => Notice::Unseen,
+                    });
+                    out.push(Effect::Near(None));
+                    out.push(Effect::Buzz(if end == ChaseEnd::Caught { Buzz::Long } else { Buzz::Short }));
+                }
+                Action::ChoiceOpened { id, options, seconds } => {
+                    let until_s = self.recorder.live().moving_s + f64::from(seconds);
+                    self.state.choice = Some(ChoiceState { id, options, until_s });
+                    out.push(Effect::Buzz(Buzz::Long));
+                }
+                Action::ChoiceClosed { .. } => self.state.choice = None,
+                Action::EffortStarted { effort, .. } => {
+                    self.wait(cues::one(match effort {
+                        paceborne_story::format::Effort::Easy => "easy-now",
+                        paceborne_story::format::Effort::Steady => "run-now",
+                        paceborne_story::format::Effort::Hard => "hard-now",
+                    }));
+                    out.push(Effect::Buzz(Buzz::Long));
+                }
+                Action::EffortEnded => {}
+                Action::Found { item, count } => {
+                    self.state.items += count;
+                    self.notice(Notice::Found(item, count));
+                }
+                Action::Lost { item } => {
+                    self.state.items = self.state.items.saturating_sub(1);
+                    self.notice(Notice::Lost(item));
+                }
+                Action::Codex(page) => self.notice(Notice::Codex(page)),
+                Action::SceneStarted(n) => self.state.scene = n + 1,
+                Action::Finished => self.state.finished = true,
+            }
+        }
+    }
+
+    /// The recording so far. `id` names it for ever.
+    pub fn recording(&self, id: &str) -> Recording {
+        let mut summary = self.recorder.summary();
+        summary.kcal = Some(calories(
+            self.plan.settings.sport,
+            summary.moving_s,
+            summary.avg_speed,
+            summary.avg_heart,
+            self.plan.body,
+        ));
+        let outcome = self.director.as_ref().map(|d| d.outcome().clone());
+        let mut activity = Activity {
+            id: id.into(),
+            sport: self.plan.settings.sport,
+            start_ms: self.recorder.start_ms(),
+            offset_min: self.plan.offset_min,
+            source: "paceborne".into(),
+            gear: self.plan.gear.clone(),
+            laps: self.recorder.laps().to_vec(),
+            summary,
+            ..Activity::default()
+        };
+        if let Some(outcome) = &outcome {
+            activity.name = self.state.title.clone();
+            activity.extra.insert("mission".into(), serde_json::to_value(outcome).unwrap_or_default());
+        }
+        if let Some(workout) = &self.plan.workout {
+            if activity.name.is_empty() {
+                activity.name = workout.name.clone();
+            }
+            activity.extra.insert("workout".into(), serde_json::to_value(workout).unwrap_or_default());
+        }
+        Recording {
+            activity,
+            points: self.recorder.points().to_vec(),
+            outcome,
+            learned_stride: self.recorder.learned_stride(),
+        }
+    }
+}

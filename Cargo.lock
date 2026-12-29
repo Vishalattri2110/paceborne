@@ -167,6 +167,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "paceborne-session"
+version = "0.1.0"
+dependencies = [
+ "paceborne-core",
+ "paceborne-story",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "paceborne-story"
 version = "0.1.0"
 dependencies = [

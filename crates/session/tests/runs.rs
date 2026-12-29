@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Whole runs, second by second, on a made-up route.
+
+use paceborne_core::{filter::Fix, geo::Pos, recorder::Command, workout, Point, Sport};
+use paceborne_session::*;
+use paceborne_story::director::{Plan as Length, Sound};
+
+const MISSION: &str = r#"mission test
+title The Test Run
+want rope
+scene start
+  IONA: Hello.
+scene 30%
+  IONA: They are close.
+  chase walkers 45
+  win
+    IONA: Well done.
+  lose
+    IONA: Never mind.
+  end
+scene 60%
+  choice way 20 "Left" "Right"
+  a
+    IONA: Left.
+  b
+    IONA: Right.
+  end
+scene end
+  IONA: Home.
+"#;
+
+struct Host {
+    session: Session,
+    ms: i64,
+    pos: Pos,
+    journal: Option<Journal>,
+    /// Ends of the sounds that are playing.
+    playing: Vec<(i64, u32)>,
+    effects: Vec<Effect>,
+}
+
+impl Host {
+    fn new(plan: Plan) -> Host {
+        Host {
+            session: Session::new(plan),
+            ms: 1_750_000_000_000,
+            pos: Pos::new(46.0, 7.0),
+            journal: None,
+            playing: vec![],
+            effects: vec![],
+        }
+    }
+
+    fn give(&mut self, input: SessionInput) {
+        if let Some(journal) = &mut self.journal {
+            journal.add(self.ms, &input).unwrap();
+        }
+        let effects = self.session.input(self.ms, &input);
+        for e in &effects {
+            if let Effect::Story { number, .. } = e {
+                self.playing.push((self.ms + 8000, *number));
+            }
+        }
+        self.effects.extend(effects);
+    }
+
+    fn command(&mut self, command: Command) {
+        self.give(SessionInput::Sensor(paceborne_core::Input::Do(command)));
+    }
+
+    fn go(&mut self, seconds: u32, speed: f64) {
+        for i in 0..seconds {
+            self.ms += 1000;
+            self.pos = self.pos.moved(200.0, speed);
+            let fix = Fix { pos: self.pos, alt: Some(400.0), accuracy: 6.0, speed: Some(speed as f32) };
+            self.give(SessionInput::Sensor(paceborne_core::Input::Fix(fix)));
+            if speed > 0.5 {
+                self.give(SessionInput::Sensor(paceborne_core::Input::Steps(2 + i % 2)));
+            }
+            self.give(SessionInput::Sensor(paceborne_core::Input::Tick));
+            let (now, ended): (Vec<_>, Vec<_>) = self.playing.drain(..).partition(|p| p.0 > self.ms);
+            self.playing = now;
+            for (_, number) in ended {
+                self.give(SessionInput::Played(number));
+            }
+        }
+    }
+
+    fn said(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for e in &self.effects {
+            if let Effect::Story { sounds, .. } = e {
+                out.extend(sounds.iter().filter_map(|s| match s {
+                    Sound::Voice { text, .. } => Some(text.clone()),
+                    _ => None,
+                }));
+            }
+        }
+        out
+    }
+}
+
+fn story_plan() -> Plan {
+    Plan {
+        mission: Some(MissionPlan {
+            mission: paceborne_story::parse(MISSION).unwrap(),
+            length: Length::Seconds(1200.0),
+            chase: Default::default(),
+            flags: Default::default(),
+            from_scene: 0,
+            seed: 3,
+        }),
+        ..Plan::default()
+    }
+}
+
+#[test]
+fn a_walk_through_a_mission() {
+    let mut host = Host::new(story_plan());
+    host.go(5, 0.0);
+    host.command(Command::Start);
+    host.go(1300, 1.4);
+    host.command(Command::Finish);
+    assert_eq!(host.said(), ["Hello.", "They are close.", "Never mind.", "Right.", "Home."]);
+    let r = host.session.recording("x");
+    assert!((r.activity.summary.meters - 1820.0).abs() < 30.0, "{:?}", r.activity.summary);
+    let outcome = r.outcome.unwrap();
+    assert!(outcome.finished && outcome.caught == 1);
+    assert_eq!(r.activity.title(), "The Test Run");
+    // The coach speaks once for the kilometre, and never while the story does.
+    let cues = host.effects.iter().filter_map(|e| match e {
+        Effect::Cue(c) if c.contains(&"distance".to_string()) => Some(c),
+        _ => None,
+    });
+    assert_eq!(cues.count(), 1);
+}
+
+#[test]
+fn a_run_that_was_killed_goes_on() {
+    let dir = std::env::temp_dir().join(format!("paceborne-journal-{}", std::process::id()));
+    let path = dir.join("run.journal");
+    let plan = story_plan();
+    let mut host = Host::new(plan.clone());
+    host.journal = Some(Journal::create(&path, &plan).unwrap());
+    host.command(Command::Start);
+    host.go(500, 2.8);
+    let before = host.session.state();
+    let (ms, pos, playing) = (host.ms, host.pos, host.playing.clone());
+    drop(host);
+    // The last line was written only in part.
+    {
+        use std::io::Write as _;
+        std::fs::OpenOptions::new().append(true).open(&path).unwrap().write_all(b"[17500004,{\"s\":{\"fi").unwrap();
+    }
+    let (session, last, journal) = Journal::restore(&path).unwrap().unwrap();
+    assert_eq!(last, ms);
+    assert_eq!(session.state(), before);
+    let mut host = Host { session, ms, pos, journal: Some(journal), playing, effects: vec![] };
+    host.go(800, 2.8);
+    host.command(Command::Finish);
+    assert!(host.said().contains(&"Home.".to_string()));
+    let r = host.session.recording("x");
+    assert!((r.activity.summary.meters - 1300.0 * 2.8).abs() < 50.0);
+    // The journal holds the whole run now.
+    let (again, ..) = journal::replay(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(again.recording("x"), r);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn intervals_are_announced() {
+    let workout = workout::Workout::intervals(
+        "3 x 1 min",
+        120.0,
+        3,
+        workout::Length::Seconds(60.0),
+        workout::Length::Seconds(60.0),
+        60.0,
+    );
+    let mut host = Host::new(Plan { workout: Some(workout), ..Plan::default() });
+    host.command(Command::Start);
+    host.go(560, 3.0);
+    let count = |clip: &str| {
+        host.effects.iter().filter(|e| matches!(e, Effect::Cue(c) if c.contains(&clip.to_string()))).count()
+    };
+    assert_eq!((count("hard-now"), count("easy-now"), count("last-one"), count("cool-down")), (3, 3, 1, 1));
+    assert!(host.session.state().workout_done);
+}
+
+#[test]
+fn an_indoor_workout_needs_nothing_but_time() {
+    let mut plan = Plan::default();
+    plan.settings.sport = Sport::Strength;
+    let mut session = Session::new(plan);
+    session.input(0, &SessionInput::Sensor(paceborne_core::Input::Do(Command::Start)));
+    for s in 1..=600 {
+        session.input(s * 1000, &SessionInput::Sensor(paceborne_core::Input::Tick));
+    }
+    let r = session.recording("x");
+    assert_eq!(r.activity.summary.moving_s, 600.0);
+    assert!(r.points.iter().all(|p: &Point| p.pos.is_none()));
+}

@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: Apache-2.0
+//! What the coach's voice says during a run, as a list of short recorded clips. The clips are
+//! listed in `story/cues.txt`.
+
+use paceborne_core::{
+    sport::{Rate, Sport},
+    units::Units,
+    workout::{Placed, StepKind},
+    Live,
+};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Every {
+    Never,
+    /// Kilometres or miles.
+    Long(f64),
+    Minutes(f64),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CueSettings {
+    pub every: Every,
+    pub time: bool,
+    pub distance: bool,
+    pub pace: bool,
+    pub split: bool,
+    pub heart: bool,
+    /// Start, pause, satellites and sensors.
+    pub events: bool,
+}
+
+impl Default for CueSettings {
+    fn default() -> Self {
+        CueSettings {
+            every: Every::Long(1.0),
+            time: true,
+            distance: true,
+            pace: true,
+            split: false,
+            heart: false,
+            events: true,
+        }
+    }
+}
+
+pub type Clips = Vec<String>;
+
+fn say(out: &mut Clips, ids: &[&str]) {
+    out.extend(ids.iter().map(|s| s.to_string()));
+}
+
+/// 0 to 999.
+fn number(out: &mut Clips, n: u32) {
+    let n = n.min(999);
+    if n >= 100 {
+        say(out, &[&format!("n-{}", n / 100), "hundred"]);
+        if n.is_multiple_of(100) {
+            return;
+        }
+    }
+    say(out, &[&format!("n-{}", n % 100)]);
+}
+
+/// One digit after the point, none when it is zero. True when the value was exactly one.
+fn decimal(out: &mut Clips, value: f64) -> bool {
+    let tenths = (value * 10.0 + 1e-6).floor() as u32;
+    number(out, tenths / 10);
+    if !tenths.is_multiple_of(10) {
+        say(out, &["point", &format!("n-{}", tenths % 10)]);
+    }
+    tenths == 10
+}
+
+fn time(out: &mut Clips, seconds: f64) {
+    let s = seconds.round() as u32;
+    let mut part = |n: u32, one: &str, many: &str| {
+        if n > 0 {
+            number(out, n);
+            say(out, &[if n == 1 { one } else { many }]);
+        }
+    };
+    part(s / 3600, "hour", "hours");
+    part(s / 60 % 60, "minute", "minutes");
+    if s < 3600 {
+        part(s % 60, "second", "seconds");
+    }
+}
+
+fn distance(out: &mut Clips, units: Units, meters: f64) {
+    let one = decimal(out, meters / units.long());
+    say(
+        out,
+        &[match (units, one) {
+            (Units::Metric, true) => "kilometre",
+            (Units::Metric, false) => "kilometres",
+            (Units::Imperial, true) => "mile",
+            (Units::Imperial, false) => "miles",
+        }],
+    );
+}
+
+fn rate(out: &mut Clips, units: Units, sport: Sport, speed: f64) {
+    if sport.rate() == Rate::Speed {
+        decimal(out, speed * 3600.0 / units.long());
+        say(out, &[if units == Units::Metric { "kilometres-per-hour" } else { "miles-per-hour" }]);
+    } else {
+        time(out, units.long() / speed);
+        say(out, &[if units == Units::Metric { "per-kilometre" } else { "per-mile" }]);
+    }
+}
+
+/// The summary that is read out on the way.
+pub fn progress(live: &Live, split: Option<f64>, units: Units, settings: &CueSettings) -> Clips {
+    let mut out = Clips::new();
+    if settings.distance && live.meters > 1.0 {
+        say(&mut out, &["distance"]);
+        distance(&mut out, units, live.meters);
+    }
+    if settings.time {
+        say(&mut out, &["time"]);
+        time(&mut out, live.moving_s);
+    }
+    let sport = live.sport;
+    let known = |v: Option<f64>| v.filter(|s| *s > units.long() / 3000.0);
+    if let Some(speed) = known(live.avg_speed).filter(|_| settings.pace) {
+        say(&mut out, &[if sport.rate() == Rate::Speed { "average-speed" } else { "average-pace" }]);
+        rate(&mut out, units, sport, speed);
+    }
+    if let Some(speed) = known(split).filter(|_| settings.split) {
+        say(&mut out, &["split"]);
+        rate(&mut out, units, sport, speed);
+    }
+    if let Some(heart) = live.heart.filter(|_| settings.heart) {
+        say(&mut out, &["heart-rate"]);
+        number(&mut out, u32::from(heart));
+    }
+    out
+}
+
+pub fn step(placed: &Placed) -> Clips {
+    let mut out = Clips::new();
+    if placed.rounds > 1 && placed.round == placed.rounds && placed.step.kind == StepKind::Work {
+        say(&mut out, &["last-one"]);
+    }
+    say(
+        &mut out,
+        &[match placed.step.kind {
+            StepKind::WarmUp => "warm-up",
+            StepKind::Work => "hard-now",
+            StepKind::Recover => "easy-now",
+            StepKind::Walk => "walk-now",
+            StepKind::CoolDown => "cool-down",
+        }],
+    );
+    out
+}
+
+pub fn one(id: &str) -> Clips {
+    vec![id.to_string()]
+}
+
+/// Every clip that can be asked for.
+pub fn all() -> Vec<String> {
+    let mut out: Clips = (0..100).map(|n| format!("n-{n}")).collect();
+    say(
+        &mut out,
+        &[
+            "hundred",
+            "point",
+            "kilometre",
+            "kilometres",
+            "mile",
+            "miles",
+            "minute",
+            "minutes",
+            "second",
+            "seconds",
+            "hour",
+            "hours",
+            "distance",
+            "time",
+            "average-pace",
+            "average-speed",
+            "split",
+            "per-kilometre",
+            "per-mile",
+            "kilometres-per-hour",
+            "miles-per-hour",
+            "heart-rate",
+            "last-one",
+            "warm-up",
+            "hard-now",
+            "easy-now",
+            "walk-now",
+            "run-now",
+            "cool-down",
+            "started",
+            "paused",
+            "resumed",
+            "finished",
+            "signal-lost",
+            "signal-found",
+            "heart-lost",
+            "heart-found",
+            "speed-up",
+            "slow-down",
+            "ten-seconds",
+            "halfway",
+            "goal-reached",
+            "lap",
+        ],
+    );
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn words(clips: Clips) -> String {
+        clips.join(" ")
+    }
+
+    #[test]
+    fn reads_numbers_as_people_do() {
+        let live = Live { meters: 5004.0, moving_s: 1507.0, avg_speed: Some(5004.0 / 1507.0), ..Live::default() };
+        let text = words(progress(&live, None, Units::Metric, &CueSettings::default()));
+        assert_eq!(
+            text,
+            "distance n-5 kilometres time n-25 minutes n-7 seconds average-pace n-5 minutes n-1 second per-kilometre"
+        );
+        let live = Live { heart: Some(152), sport: Sport::Ride, avg_speed: Some(7.5), ..live };
+        let settings = CueSettings { heart: true, time: false, ..CueSettings::default() };
+        let text = words(progress(&live, None, Units::Metric, &settings));
+        assert_eq!(text, "distance n-5 kilometres average-speed n-27 kilometres-per-hour heart-rate n-1 hundred n-52");
+        let live = Live { meters: Units::Imperial.long(), moving_s: 3720.0, ..Live::default() };
+        let text = words(progress(&live, None, Units::Imperial, &CueSettings::default()));
+        assert_eq!(text, "distance n-1 mile time n-1 hour n-2 minutes");
+        let live = Live { meters: 1500.0, ..Live::default() };
+        assert!(
+            words(progress(&live, None, Units::Metric, &CueSettings::default())).contains("n-1 point n-5 kilometres")
+        );
+    }
+
+    #[test]
+    fn asks_only_for_listed_clips() {
+        let all = all();
+        for meters in [900.0, 1000.0, 12_345.0, 112_000.0] {
+            for sport in [Sport::Run, Sport::Ride] {
+                for units in [Units::Metric, Units::Imperial] {
+                    let live = Live {
+                        sport,
+                        meters,
+                        moving_s: meters / 2.9,
+                        avg_speed: Some(2.9),
+                        heart: Some(200),
+                        ..Live::default()
+                    };
+                    let settings = CueSettings { split: true, heart: true, ..CueSettings::default() };
+                    for clip in progress(&live, Some(3.1), units, &settings) {
+                        assert!(all.contains(&clip), "{clip}");
+                    }
+                }
+            }
+        }
+    }
+}
