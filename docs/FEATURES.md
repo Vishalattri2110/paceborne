@@ -15,9 +15,9 @@ This page lists what Paceborne does or will do, part by part, and how far each p
 
 | State | Features |
 |---|---|
-| done | 0 |
-| partial | 0 |
-| planned | 510 |
+| done | 80 |
+| partial | 28 |
+| planned | 402 |
 | needs a sensor | 4 |
 | needs other people | 10 |
 | not possible | 26 |
@@ -309,32 +309,32 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Steps per day and hour | Phone steps joined with imported ones | planned |  |
-| Distance per day | From steps, stride and GPS | planned |  |
+| Steps per day and hour | Phone steps joined with imported ones | partial | Shown from other apps and trackers; the step counter of the phone itself is not read yet |
+| Distance per day | From steps, stride and GPS | done |  |
 | Own stride length | Entry or learned from GPS | planned |  |
-| Floors climbed | Barometer of the phone or import | planned | Not every phone or tracker measures it |
-| Energy used per day | Resting and active parts, labelled estimate | planned |  |
-| Active minutes | From intensity by public levels | planned |  |
-| Zone minutes with double count when vigorous | Own weekly intensity minutes after public advice | planned | Usually not shared by the app of a tracker, worked out from heart rate |
-| Points for intensity from walking speed or heart rate | Same intensity minutes | planned |  |
-| Weekly goal after public health advice | 150 minutes as start value | planned |  |
-| Hours with movement | At least 250 steps in an hour, adjustable | planned |  |
-| Reminder to move | Before the hour ends, with quiet hours | planned |  |
-| Time spent sitting | From hours without movement | planned |  |
-| Goals for steps, distance, floors, energy and minutes | Any number of goals | planned |  |
-| Goals that adapt to you | Suggested from the last weeks | planned |  |
-| Today page with own choice and order of tiles | Editable tiles | planned |  |
-| Charts by day, week, month, quarter and year | Same chart for all values | planned |  |
-| Personal range for every value | From your own last weeks | planned |  |
-| Morning summary | Sleep, readiness, plan and weather | planned |  |
+| Floors climbed | Barometer of the phone or import | partial | From a tracker or another app, not from the barometer of the phone |
+| Energy used per day | Resting and active parts, labelled estimate | done |  |
+| Active minutes | From intensity by public levels | done |  |
+| Zone minutes with double count when vigorous | Own weekly intensity minutes after public advice | done | Usually not shared by the app of a tracker, worked out from heart rate |
+| Points for intensity from walking speed or heart rate | Same intensity minutes | done |  |
+| Weekly goal after public health advice | 150 minutes as start value | done |  |
+| Hours with movement | At least 250 steps in an hour, adjustable | done |  |
+| Reminder to move | Before the hour ends, with quiet hours | partial | The switch and the plan work, the notice itself is not yet tried on a phone |
+| Time spent sitting | From hours without movement | partial | As hours without movement, not as a total |
+| Goals for steps, distance, floors, energy and minutes | Any number of goals | partial | No goal for energy used |
+| Goals that adapt to you | Suggested from the last weeks | done |  |
+| Today page with own choice and order of tiles | Editable tiles | done | The choice is on the health page |
+| Charts by day, week, month, quarter and year | Same chart for all values | done | Hours of a day only for movement |
+| Personal range for every value | From your own last weeks | done |  |
+| Morning summary | Sleep, readiness, plan and weather | partial | Sleep and readiness with the advice of the day, without the weather |
 | Evening summary | Day against goals | planned |  |
-| Weekly report to print | Report page, can be printed | planned |  |
-| Exercise days per week | Count and goal | planned |  |
-| Quick log for all values | One add button | planned |  |
-| Hand-wash timer | Timer in the tools | planned |  |
-| Stopwatch and countdown | In the tools | planned |  |
-| Notes on days and symptoms | Free notes and tags | planned |  |
-| Signs of an unusual trend | Several values outside the own range | planned | No diagnosis, the page says so |
+| Weekly report to print | Report page, can be printed | done |  |
+| Exercise days per week | Count and goal | done |  |
+| Quick log for all values | One add button | done |  |
+| Hand-wash timer | Timer in the tools | done |  |
+| Stopwatch and countdown | In the tools | done |  |
+| Notes on days and symptoms | Free notes and tags | done |  |
+| Signs of an unusual trend | Several values outside the own range | done | No diagnosis, the page says so |
 | Comparison with other people of the same age | Published reference tables | planned | Only where a public table exists |
 | Daily walking story by steps | Slow story that moves with daily steps | planned |  |
 
@@ -342,117 +342,117 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Sleep time and sleep periods | From health store, files or entry | planned |  |
+| Sleep time and sleep periods | From health store, files or entry | partial | From other apps and trackers, no entry by hand yet |
 | Automatic sleep detection by a tracker | Read from Health Connect | planned |  |
 | Sleep estimate with the phone alone | From movement and phone use, labelled estimate | planned |  |
-| Sleep stages | Shown when a tracker provides them | planned | The phone alone cannot tell stages |
+| Sleep stages | Shown when a tracker provides them | done | The phone alone cannot tell stages |
 | Stages compared with age group | Published ranges | planned |  |
 | Stages compared with the own 30 days | Own average | planned |  |
-| Sleep score | Own open formula with parts shown | planned |  |
-| Time to fall asleep | When the source has it | planned |  |
-| Interruptions and restlessness | When the source has it | planned |  |
-| Sleep efficiency | Share of time in bed asleep | planned |  |
+| Sleep score | Own open formula with parts shown | done |  |
+| Time to fall asleep | When the source has it | done |  |
+| Interruptions and restlessness | When the source has it | done |  |
+| Sleep efficiency | Share of time in bed asleep | done |  |
 | Heart rate during sleep | Chart below the stages | planned |  |
 | Naps | Own entries beside the night | planned |  |
 | Add, edit and delete sleep | Full edit | planned |  |
-| Sleep goal | Hours per night | planned |  |
-| Bedtime and wake time targets | With a star for days kept | planned |  |
-| Regularity of sleep | Spread of times over weeks | planned |  |
-| Bedtime reminder | Before the target time | planned |  |
+| Sleep goal | Hours per night | done |  |
+| Bedtime and wake time targets | With a star for days kept | partial | Bedtime and wake time are worked out, no star for days kept |
+| Regularity of sleep | Spread of times over weeks | done |  |
+| Bedtime reminder | Before the target time | partial | The switch and the plan work, the notice itself is not yet tried on a phone |
 | Alarm in light sleep | Phone alarm within a window | planned | Uses phone movement, no access to the tracker alarm |
 | Alarms on the tracker | None | not possible | Closed function of the tracker |
 | Snoring and noise | Sound level and snore times on the device | planned | Sound is never stored unless you ask |
 | Room light and noise during sleep | From phone sensors when beside the bed | planned |  |
-| Monthly sleep type | Own monthly sleep pattern in plain words | planned |  |
+| Monthly sleep type | Own monthly sleep pattern in plain words | done |  |
 | Oxygen through the night | Minute values as a chart, without a verdict | planned | Only over an online connection or a worn oximeter |
 | Rating of breathing in the night | None | not possible | Closed model, and a rating could be read as a medical finding |
-| Sleep advice | Clear rules with reasons | planned |  |
-| Sleep sounds and stories | Generated sounds and calm stories | planned |  |
+| Sleep advice | Clear rules with reasons | done |  |
+| Sleep sounds and stories | Generated sounds and calm stories | partial | Spoken session for the evening and silence, no sounds yet |
 | Sleep from a bedside display | Import only | needs a sensor | Radar in that display |
-| Sleep against training, food and mood | Pairs of values with plain wording | planned |  |
+| Sleep against training, food and mood | Pairs of values with plain wording | done |  |
 
 ## Heart and vitals
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Heart rate all day | Chart from Health Connect or Apple Health | planned |  |
-| Resting heart rate and trend | With own range | planned |  |
-| Heart-rate variability at night | Trend with own range | planned |  |
-| Breathing rate at night | Trend with own range | planned |  |
-| Blood oxygen | From an oximeter, an online connection or entry | planned | Usually not in what the app of a tracker gives to Health Connect |
-| Skin temperature change at night | Difference from own normal | planned |  |
-| Body temperature log | Entry, thermometer or import | planned |  |
+| Heart rate all day | Chart from Health Connect or Apple Health | partial | The mean of each day, no chart through one day yet |
+| Resting heart rate and trend | With own range | done |  |
+| Heart-rate variability at night | Trend with own range | done |  |
+| Breathing rate at night | Trend with own range | done |  |
+| Blood oxygen | From an oximeter, an online connection or entry | partial | By hand or from other apps, no oximeter yet |
+| Skin temperature change at night | Difference from own normal | done |  |
+| Body temperature log | Entry, thermometer or import | partial | By hand; no thermometer yet |
 | Notice when a value leaves the own range | Off by default | planned |  |
 | High and low heart-rate notice | From data that arrives, with own limits | planned | Not live and not an alarm |
 | Notice of irregular rhythm | Shows notices the maker made | planned | Only over an online connection, we do not analyse rhythm |
 | Heart trace with a 30-second reading | Shows readings made on the tracker | planned | Only over an online connection, taking one needs the sensors of the tracker |
 | Own analysis for irregular rhythm | None | not possible | A medical function that needs approval |
 | Blood-pressure trend from the wrist | None | not possible | Needs raw pulse waves and a closed model |
-| Blood-pressure log | Entry, cuff or import with public ranges | planned |  |
+| Blood-pressure log | Entry, cuff or import with public ranges | done |  |
 | Insulin trend from the wrist | None | not possible | Closed model without a public method |
 | Loss of pulse alarm | None | not possible | Needs an approved watch function |
 | Low oxygen alarm | None | not possible | Needs an approved watch function |
-| Readiness score | Own open formula from sleep, variability and resting pulse | planned | First value after seven nights |
+| Readiness score | Own open formula from sleep, variability and resting pulse | done | First value after seven nights |
 | Resting pulse by camera with trend | Measured on the device | planned |  |
-| Report of the heart values for a doctor visit | Printable report | planned |  |
+| Report of the heart values for a doctor visit | Printable report | done |  |
 
 ## Stress and mindfulness
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Daily stress or resilience level | Own open level from pulse, sleep and load | planned |  |
+| Daily stress or resilience level | Own open level from pulse, sleep and load | done |  |
 | Body response from skin sweat | None from the tracker | needs a sensor | The reading stays on the tracker |
 | Heart-rate check for calm | Before and after a session | planned |  |
-| Mood log | Moods with note and tags | planned |  |
+| Mood log | Moods with note and tags | done |  |
 | Timeline of mood and body values | One day line | planned |  |
-| Guided breathing | Several rhythms with moving figure and vibration | planned |  |
+| Guided breathing | Several rhythms with moving figure and vibration | partial | Vibration is not yet tried on a phone |
 | Breathing paced by own pulse | With a live heart-rate source | planned |  |
-| Meditation sessions | Own spoken sessions | planned |  |
-| Videos for calm | Sound sessions with drawn scene | planned | No films |
-| Mindful minutes and days with goal | Counts sessions and imports | planned |  |
+| Meditation sessions | Own spoken sessions | partial | The words are on the screen, the voice is not yet tried on a phone |
+| Videos for calm | Sound sessions with drawn scene | partial | Spoken words and a moving figure, no drawn scene |
+| Mindful minutes and days with goal | Counts sessions and imports | partial | Counts sessions made here, no import |
 | Rate a session afterwards | Short mood question | planned |  |
-| Stress advice | Rules with reasons | planned |  |
-| Journal with prompts | Private text on the device | planned |  |
+| Stress advice | Rules with reasons | done |  |
+| Journal with prompts | Private text on the device | done |  |
 
 ## Food and body
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Food diary by meal | Search, recent and frequent foods | planned |  |
-| Food database | Open food data, kept offline in part | planned | Quality differs by country |
-| Barcode scan | Camera scan with open food data | planned |  |
-| Own foods, meals and recipes | Own library with portions | planned |  |
+| Food diary by meal | Search, recent and frequent foods | done |  |
+| Food database | Open food data, kept offline in part | partial | 301 common foods on the device; more through the barcode when the lookup is switched on |
+| Barcode scan | Camera scan with open food data | partial | Digits typed by hand work, the camera is not yet tried on a phone |
+| Own foods, meals and recipes | Own library with portions | done |  |
 | Food from a photo | Optional through a model you connect | planned | Off by default, sends the photo to that address |
-| Food by voice or text | Text rules on the device | planned |  |
-| Energy target and what is left | From goal and energy used | planned |  |
+| Food by voice or text | Text rules on the device | done | Typed; speaking uses the keyboard of the phone |
+| Energy target and what is left | From goal and energy used | done |  |
 | Protein, carbohydrate, fat and fibre targets | Ranges after public advice | planned |  |
-| More nutrients such as salt and sugar | When the food entry has them | planned |  |
+| More nutrients such as salt and sugar | When the food entry has them | done |  |
 | Recipes | Own recipes, simple open ones | planned |  |
 | Food plan by intensity | Weight goal with safe limits | planned |  |
-| Meal ideas | Suggestions by targets and diet | planned |  |
-| Water log with goal and quick sizes | Quick buttons and widget | planned |  |
-| Water reminder | Optional | planned |  |
-| Weight with trend line | Smoothed trend | planned |  |
-| Body fat, lean mass and body mass index | With the limits of each number | planned |  |
+| Meal ideas | Suggestions by targets and diet | done |  |
+| Water log with goal and quick sizes | Quick buttons and widget | partial | No widget yet |
+| Water reminder | Optional | partial | The switch and the plan work, the notice itself is not yet tried on a phone |
+| Weight with trend line | Smoothed trend | done |  |
+| Body fat, lean mass and body mass index | With the limits of each number | done |  |
 | Weight goal and pace | With safe limits | planned |  |
 | Several people on one scale | Ask who it was | planned |  |
-| Body measures and photos | Private on the device | planned |  |
+| Body measures and photos | Private on the device | partial | Measures, no photos |
 | Food imported from other apps | Through Health Connect and Apple Health | planned |  |
-| Fasting timer | Simple timer with a safety text | planned |  |
-| Food against sleep and training | Pairs of values with plain wording | planned |  |
+| Fasting timer | Simple timer with a safety text | done |  |
+| Food against sleep and training | Pairs of values with plain wording | done |  |
 
 ## Cycle
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Period log | Calendar with flow | planned |  |
-| Prediction of the next period | From own cycles, with range | planned |  |
+| Period log | Calendar with flow | done |  |
+| Prediction of the next period | From own cycles, with range | done |  |
 | Fertile days and ovulation estimate | Can be switched off, not for birth control | planned |  |
-| Symptoms, mood and body signs | Own list | planned |  |
+| Symptoms, mood and body signs | Own list | done |  |
 | Ovulation tests, mucus and bleeding between periods | Log and import | planned |  |
 | Birth-control method noted | Changes predictions | planned |  |
 | Reminder before a period | Hidden wording on the lock screen | planned |  |
-| Cycle length and trends | Charts | planned |  |
+| Cycle length and trends | Charts | done |  |
 | Cycle against sleep, pulse and temperature | Pairs of values | planned |  |
 | Pregnancy mode | Stops predictions, week view | planned |  |
 | Extra lock for this section | Own lock and separate export choice | planned |  |
@@ -461,19 +461,19 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Medicine list with times and reminders | List, reminder, taken or skipped | planned |  |
+| Medicine list with times and reminders | List, reminder, taken or skipped | partial | List, taken and skipped work; the notice itself is not yet tried on a phone |
 | Medicines shown from clinic records | Joined with your own list | planned |  |
-| Glucose log with meal time and own range | Entry, meter or import | planned |  |
-| Share of glucose values in range | Simple count | planned |  |
+| Glucose log with meal time and own range | Entry, meter or import | partial | By hand or from other apps, no meter yet |
+| Share of glucose values in range | Simple count | done |  |
 | Records from a clinic | Import of standard health record files | planned |  |
 | Records straight from clinic systems | None | not possible | Needs contracts with each provider |
 | Records through Health Connect | Read with its own permission | planned | Only when a clinic app writes them |
 | Lab values from a paper or PDF | Entry by hand, text reading on the device later | planned | You check each value |
 | Explanation of a lab value | Range of the lab and a neutral text | planned | No judgement |
-| Vaccines, allergies, conditions and visits | Simple lists | planned |  |
-| Emergency card | Page that opens without unlocking the app | planned |  |
-| Questions to prepare for a doctor | List from your own notes and trends | planned |  |
-| Printable health report | PDF made on the device | planned |  |
+| Vaccines, allergies, conditions and visits | Simple lists | done |  |
+| Emergency card | Page that opens without unlocking the app | partial | Opens inside the app only, not from the lock screen |
+| Questions to prepare for a doctor | List from your own notes and trends | done |  |
+| Printable health report | PDF made on the device | done |  |
 | Symptom questions by a model | None | not possible | Would be a medical judgement |
 | Video visit with a doctor | None | not possible | A medical service |
 | Research studies | None | not possible | No data is collected |
@@ -482,25 +482,25 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Badges for steps, floors, distance and firsts | Drawn by code, many levels | planned |  |
+| Badges for steps, floors, distance and firsts | Drawn by code, many levels | done |  |
 | Badges for finished challenges | Trophy page | planned |  |
 | Trophies and finds from missions | In base and codex | planned |  |
-| Weekly streak of activities | With a rest week that does not break it | planned |  |
+| Weekly streak of activities | With a rest week that does not break it | done |  |
 | Daily streaks for goals | With days off | planned |  |
-| Goals per week, month and year | For all sports and values | planned |  |
+| Goals per week, month and year | For all sports and values | done |  |
 | Power and segment goals | Target with date | planned |  |
-| Suggested goals | From the last weeks | planned |  |
+| Suggested goals | From the last weeks | done |  |
 | Celebration when a goal is reached | Short and quiet, sound optional | planned |  |
 | Challenges against yourself | Beat your own best of a distance | planned |  |
-| Solo challenges on a journey map | Virtual walks with steps | planned |  |
+| Solo challenges on a journey map | Virtual walks with steps | done |  |
 | Group challenges for a day or weekend | With people of your server | planned |  |
-| Push-up, sit-up and squat programme for 30 days | Three levels | planned |  |
-| Month in review | Made on the device | planned |  |
+| Push-up, sit-up and squat programme for 30 days | Three levels | done |  |
+| Month in review | Made on the device | done |  |
 | Year in review | Made on the device, can be shared | planned |  |
-| Levels and experience points | One level across all parts | planned |  |
+| Levels and experience points | One level across all parts | done |  |
 | Milestones such as the 100th run | Counted for all sports | planned |  |
-| Reminders to train | At the times you usually train | planned |  |
-| Trophy for total life distance | Part of badges | planned |  |
+| Reminders to train | At the times you usually train | partial | The switch and the plan work, the notice itself is not yet tried on a phone |
+| Trophy for total life distance | Part of badges | done |  |
 | Comparison with people of similar level | None without a server | needs other people |  |
 | Own look for the app symbol | Choice of drawn symbols | planned |  |
 
@@ -508,44 +508,44 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Library by type | Strength, mobility, yoga, intervals, core, warm-up and stretching | planned |  |
-| Videos with trainers | Figure drawn by code with voice | planned | No films, the figure shows each move |
+| Library by type | Strength, mobility, yoga, intervals, core, warm-up and stretching | done |  |
+| Videos with trainers | Figure drawn by code with voice | partial | The figure works, the voice is not yet tried on a phone |
 | Yoga | Flows with voice | planned |  |
 | Mobility and recovery | Short routines | planned |  |
 | Runner warm-up, cool-down and injury prevention | Routines linked to runs | planned |  |
 | Pilates, dance and boxing style | Some routines without partner or equipment | planned |  |
-| Strength with sets, repeats and load | Log while training | planned |  |
-| Build a strength workout from a move list | Search by muscle and equipment | planned |  |
-| Rest timer | Between sets, spoken | planned |  |
-| Last loads shown and next load suggested | Simple progression rule | planned |  |
+| Strength with sets, repeats and load | Log while training | done |  |
+| Build a strength workout from a move list | Search by muscle and equipment | done |  |
+| Rest timer | Between sets, spoken | partial | The timer works, the voice is not yet tried on a phone |
+| Last loads shown and next load suggested | Simple progression rule | done |  |
 | Swap a move | Same muscle, other equipment | planned |  |
 | Heart rate during a workout | On screen when connected | planned |  |
-| Filter by time, level and equipment | Filters | planned |  |
-| Programmes over several weeks | Four to twelve weeks | planned |  |
+| Filter by time, level and equipment | Filters | done |  |
+| Programmes over several weeks | Four to twelve weeks | done |  |
 | Rehabilitation exercises logged | Own sport type with muscle map | planned | No treatment advice |
 | Workout on a TV | Large view, uses the mirroring of the phone | planned |  |
 | Story workouts at home without distance | Home missions with body-weight moves | planned |  |
-| Workout made from one sentence | Rules on the device, better with a connected model | planned |  |
+| Workout made from one sentence | Rules on the device, better with a connected model | done |  |
 | Count repeats with the phone or watch | Motion count for simple moves | planned | Accuracy differs by move |
 
 ## Coach
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| First talk about goals, limits and equipment | Short guided questions | planned |  |
-| Coach that explains your data | Rules on the device with the numbers used | planned |  |
-| Free chat | Through any model address you enter | planned | Off by default, shows what would be sent |
+| First talk about goals, limits and equipment | Short guided questions | done |  |
+| Coach that explains your data | Rules on the device with the numbers used | done |  |
+| Free chat | Through any model address you enter | done | Off by default, shows what would be sent |
 | Morning, after-workout and evening notes | Short notes, each can be switched off | planned |  |
 | Questions about trends and links | Fixed questions work offline | planned |  |
 | Answers with charts | Charts from the app itself | planned |  |
-| Next step suggested | Session, rest or sleep advice | planned |  |
-| Remember preferences | List you can read and delete | planned |  |
+| Next step suggested | Session, rest or sleep advice | done |  |
+| Remember preferences | List you can read and delete | done |  |
 | Tone and length of answers | Setting | planned |  |
-| Log by talking or typing | Simple sentences understood on the device | planned |  |
+| Log by talking or typing | Simple sentences understood on the device | done |  |
 | Log from pictures and PDF files | Only with a connected model | planned | Off by default |
 | Advice that knows weather and place | Weather lookup when allowed | planned |  |
 | Questions about health records | Lists and trends only | planned | No medical advice |
-| Help with the app | Help pages with search | planned |  |
+| Help with the app | Help pages with search | done |  |
 | Conversation history with delete | On the device | planned |  |
 | Data open to other assistants | Local interface that is off by default | planned | You choose the values |
 | Coach with a human trainer | None | not possible | A paid service by people |
