@@ -271,6 +271,8 @@ mod tests {
         let quiet = find("quiet-hot").unwrap();
         assert!(!quiet.has_jumps() && find("quick-hot").unwrap().has_jumps());
         assert!(find("morning-flow").unwrap().groups().contains(&Group::Yoga));
+        let first = find("first-steps").unwrap();
+        assert!(first.aims().contains(&Group::Legs) && first.aims().len() < first.groups().len());
         assert_eq!(find("core").unwrap().minutes(), 12);
     }
 }

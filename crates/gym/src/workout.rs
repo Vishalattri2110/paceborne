@@ -166,6 +166,12 @@ impl Workout {
         self.steps().filter_map(|s| Some(s.find()?.group)).collect()
     }
 
+    /// The groups of the longest part, so without those of the warm-up.
+    pub fn aims(&self) -> BTreeSet<Group> {
+        let main = self.blocks.iter().max_by(|a, b| a.seconds().total_cmp(&b.seconds()));
+        main.iter().flat_map(|b| &b.steps).filter_map(|s| Some(s.find()?.group)).collect()
+    }
+
     pub fn has_jumps(&self) -> bool {
         self.steps().any(|s| s.find().is_some_and(|e| e.jumps))
     }

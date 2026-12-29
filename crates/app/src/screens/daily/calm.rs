@@ -396,7 +396,7 @@ pub fn SitPage(kind: String) -> Element {
             div { class: "sit-line", "aria-live": "polite",
                 if !begun { p { if let Some(s) = session { "{s.text}" } else { "Sit down, and let the time run. A bell rings at the start and at the end." } } }
                 else if line.read().is_empty() { p { class: "muted", "Silence" } }
-                else { p { key: "{line}", class: "said", "{line}" } }
+                else { p { key: "{line}", class: "sit-word", "{line}" } }
             }
             div { class: "meter", "aria-hidden": "true", i { style: "width:{(watch.seconds() / total * 100.0).min(100.0):.1}%" } }
             p { class: "breath-left", "{clock(total - watch.seconds())}" if begun { " left" } }

@@ -59,7 +59,7 @@ pub fn RecapPage() -> Element {
                     ul { class: "plain-list",
                         for l in r.lines.iter() {
                             li { key: "{l.what.name()}", b { "{l.what.name()}" } p { "{l.text}" }
-                                if let Some((d, v)) = l.best.filter(|_| r.lines.len() > 1) { p { class: "fine", "Best: {l.what.text(v, units)}, {d.format(\"%A, %-d %B\")}" } }
+                                if let Some((d, v)) = l.best.filter(|b| r.lines.len() > 1 && !(l.what.is_counted() && b.1 <= 1.0)) { p { class: "fine", "Best: {l.what.text(v, units)}, {d.format(\"%A, %-d %B\")}" } }
                             }
                         }
                     }

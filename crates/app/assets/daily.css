@@ -166,7 +166,7 @@ label.pick { display: flex; align-items: center; justify-content: center; cursor
 .actions.center { justify-content: center; }
 .sit .meter { width: 100%; }
 .sit-line { min-height: 9rem; display: grid; place-items: center; font-size: 1.25rem; line-height: 1.45; max-width: 30rem; }
-.said { animation: said 1.2s ease-out; }
+.sit-word { animation: said 1.2s ease-out; }
 @keyframes said { from { opacity: 0; } }
 .finish { display: grid; justify-items: center; gap: .5rem; text-align: center; padding-block: 1.75rem; }
 .finish .button { margin-top: .75rem; }
@@ -187,7 +187,7 @@ label.pick { display: flex; align-items: center; justify-content: center; cursor
   .figure .moves { display: none; }
   .figure .instead { display: block; }
   .breath i { transition-duration: 0s !important; }
-  .said { animation: none; }
+  .sit-word { animation: none; }
 }
 .row.gym { text-align: left; }
 .row.gym .figure { width: 4.5rem; flex: none; }
@@ -327,3 +327,7 @@ label.pick { display: flex; align-items: center; justify-content: center; cursor
 .month-line { display: grid; gap: .25rem; } .month-line + .month-line { margin-top: 1rem; }
 .dish { list-style: none; padding: 0; margin: 0; }
 .dish li { display: flex; justify-content: space-between; gap: 1rem; padding: .375rem 0; border-bottom: 1px solid var(--line); }
+.nap { display: flex; align-items: center; gap: .5rem; border-top: 1px solid var(--line); }
+.nap p { flex: 1; margin: 0; }
+.heart-line { display: grid; grid-template-columns: auto 1fr; gap: .5rem; margin-top: .5rem; }
+.heart-scale { display: flex; flex-direction: column; justify-content: space-between; font-size: .75rem; color: var(--soft); font-variant-numeric: tabular-nums; }

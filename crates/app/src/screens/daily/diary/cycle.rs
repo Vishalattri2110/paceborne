@@ -38,6 +38,9 @@ fn long(d: NaiveDate) -> String {
     d.format("%-d %B").to_string()
 }
 
+const HORMONAL: &str = "Counted from your past bleedings alone. With hormones it follows the pack, ring or coil, \
+    and it says nothing about how well your birth control works.";
+
 #[component]
 pub fn CyclePage() -> Element {
     let daily = use_context::<Daily>();
@@ -77,7 +80,7 @@ pub fn CyclePage() -> Element {
                         match &ahead {
                             Ok(o) => rsx! {
                                 p { class: "over", "Day {o.cycle_day} of your cycle" }
-                                h2 { "Next period" }
+                                h2 { if mode == Mode::Hormonal { "Next bleeding" } else { "Next period" } }
                                 p { "{o.text}" }
                                 dl { class: "stats",
                                     Stat { name: "Usual cycle", value: "{o.usual_length:.0}", unit: "days" }
@@ -91,7 +94,7 @@ pub fn CyclePage() -> Element {
                             },
                             Err(m) => rsx! { h2 { "No forecast yet" } p { class: "muted", "{m.text()}" } },
                         }
-                        p { class: "fine", "{NO_CONTRACEPTION}" }
+                        p { class: "fine", if mode == Mode::Hormonal { "{HORMONAL}" } else { "{NO_CONTRACEPTION}" } }
                         Why { topic: "cycle" }
                     }
                 }
@@ -150,7 +153,7 @@ fn ModePick(mode: Mode) -> Element {
             Choice { label: "What fits you", options: ["Off", "Natural cycle", "Hormonal birth control", "Pregnant"].map(String::from).to_vec(), chosen: Some(chosen), onchange: pick }
             if let Mode::Pregnant { since } = mode {
                 label { class: "field", span { "First day of the last period" }
-                    input { r#type: "date", value: "{since}", onchange: move |e| if let Ok(d) = e.value().parse::<NaiveDate>() { if d <= today() { daily.set(|s| s.cycle = Mode::Pregnant { since: d }) } } }
+                    input { r#type: "date", initial_value: "{since}", onchange: move |e| if let Ok(d) = e.value().parse::<NaiveDate>() { if d <= today() { daily.set(|s| s.cycle = Mode::Pregnant { since: d }) } } }
                 }
             }
             if mode == Mode::Hormonal { p { class: "muted", "With the pill or a hormonal coil, bleeding does not follow ovulation. No fertile days are shown." } }

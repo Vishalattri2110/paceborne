@@ -195,9 +195,12 @@ pub fn GlucosePage() -> Element {
                 section { class: "card form",
                     h2 { "Your range" }
                     p { class: "muted", "Use the one that you agreed on with your doctor." }
-                    div { class: "pair",
-                        label { class: "field", span { "From" } input { r#type: "text", inputmode: "decimal", value: typed(range.low), onchange: move |e| bound(true, e.value()) } }
-                        label { class: "field", span { "To" } input { r#type: "text", inputmode: "decimal", value: typed(range.high), onchange: move |e| bound(false, e.value()) } }
+                    // Written anew when the unit changes.
+                    for unit in [mg] {
+                        div { key: "{unit}", class: "pair",
+                            label { class: "field", span { "From" } input { r#type: "text", inputmode: "decimal", initial_value: typed(range.low), onchange: move |e| bound(true, e.value()) } }
+                            label { class: "field", span { "To" } input { r#type: "text", inputmode: "decimal", initial_value: typed(range.high), onchange: move |e| bound(false, e.value()) } }
+                        }
                     }
                 }
             }

@@ -30,11 +30,13 @@ impl Units {
         }
     }
 
-    /// `12.34`, `0.00`, from 100 on `123.4`.
+    /// `12.34`, `0.00`, from 100 on `123.4`, from 1000 on `1,234`.
     pub fn distance(self, meters: f64) -> String {
         let v = meters.max(0.0) / self.long();
         // Cut and not rounded: 4.999 km is not yet 5.00.
-        if v >= 100.0 {
+        if v >= 1000.0 {
+            count(v as i64)
+        } else if v >= 100.0 {
             format!("{:.1}", (v * 10.0).floor() / 10.0)
         } else {
             format!("{:.2}", (v * 100.0 + 1e-6).floor() / 100.0)
@@ -47,8 +49,8 @@ impl Units {
 
     pub fn height(self, meters: f64) -> String {
         match self {
-            Units::Metric => format!("{} m", meters.round() as i64),
-            Units::Imperial => format!("{} ft", (meters / 0.3048).round() as i64),
+            Units::Metric => format!("{} m", count(meters.round() as i64)),
+            Units::Imperial => format!("{} ft", count((meters / 0.3048).round() as i64)),
         }
     }
 
@@ -125,6 +127,7 @@ mod tests {
         assert_eq!(m.distance(4999.0), "4.99");
         assert_eq!(m.distance(5000.0), "5.00");
         assert_eq!(m.distance(123_456.0), "123.4");
+        assert_eq!((m.distance(1_048_800.0), m.height(6882.4)), ("1,048".into(), "6,882 m".into()));
         assert_eq!(Units::Imperial.distance(5000.0), "3.10");
         assert_eq!(m.rate(Sport::Run, Some(1000.0 / 299.6)), "5:00");
         assert_eq!(m.rate(Sport::Run, None), "\u{2013}");

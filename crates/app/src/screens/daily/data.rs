@@ -10,6 +10,7 @@ use chrono::{NaiveDate, Timelike as _};
 use dioxus::prelude::*;
 use paceborne_diary::{food, medicine, record, Entry, Item, Keep};
 use paceborne_gym::{log::Log, programme, workout::Workout};
+use paceborne_health::Sleep;
 use paceborne_store::{Profile, Store};
 use std::{rc::Rc, time::Duration};
 
@@ -82,7 +83,9 @@ impl Daily {
         self.turn.set(turn);
         let app = self.app;
         spawn(async move {
-            tokio::time::sleep(Duration::from_millis(20)).await;
+            // The sample is worked out in place, so the screen that opens is drawn before.
+            let wait = if *app.sample.peek() && self.known.peek().is_some() { 400 } else { 20 };
+            tokio::time::sleep(Duration::from_millis(wait)).await;
             if *self.turn.peek() != turn {
                 return;
             }
@@ -165,6 +168,21 @@ impl Daily {
         }
         let saved = self.app.store().borrow_mut().save_entry(&entry);
         self.done(saved.is_ok())
+    }
+
+    pub fn save_sleep(self, sleep: &Sleep) -> bool {
+        let saved = self.app.store().borrow().add_sleep(sleep);
+        self.done(saved.is_ok())
+    }
+
+    /// Deletes an own entry. What a tracker sent would come back, so its time is left out from now on.
+    pub fn drop_sleep(self, sleep: &Sleep) -> bool {
+        if sleep.origin == super::night::OWN {
+            let gone = self.app.store().borrow().delete_sleep(&sleep.record);
+            return self.done(gone.is_ok());
+        }
+        self.set(|s| s.no_sleep.push((sleep.start_ms, sleep.end_ms)));
+        self.done(true)
     }
 
     pub fn delete(self, id: &str) {

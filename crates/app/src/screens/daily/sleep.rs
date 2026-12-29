@@ -3,6 +3,7 @@
 
 use super::{
     data::{clock, number, Daily},
+    night::{HeartNight, SleepSheet, StageCompare},
     open,
     parts::{dots, DayPick, FigureTile, MissingList, PartList, ScoreHead, Trend, Wait, Why},
     scores::hours_text,
@@ -31,16 +32,23 @@ pub fn SleepPage() -> Element {
     let app = use_context::<App>();
     let daily = use_context::<Daily>();
     let day = *daily.day.read();
+    let mut writing = use_signal(|| None::<Option<Sleep>>);
     let known = daily.known.read();
     let Some(k) = known.as_ref() else { return rsx! { Head { title: "Sleep" } Wait {} } };
+    let sheet =
+        rsx! { if let Some(old) = writing.read().clone() { SleepSheet { old, onclose: move |()| writing.set(None) } } };
+    let write = rsx! { button { class: "icon-button", "aria-label": "Write down a sleep", onclick: move |_| writing.set(Some(None)), Glyph { icon: Icon::Plus } } };
     if k.nights.is_empty() {
         return rsx! {
-            Head { title: "Sleep" }
+            Head { title: "Sleep", {write} }
+            DayPick { day: daily.day }
             section { class: "card",
-                Empty { icon: Icon::Moon, title: "No nights yet", text: "A tracker that you wear in bed sends them.",
+                Empty { icon: Icon::Moon, title: "No nights yet", text: "A tracker that you wear in bed sends them. You can also write down when you slept.",
                     if crate::system::IS_ANDROID { button { class: "button lamp", onclick: move |_| app.open(Screen::Connect), "Connect a tracker" } }
+                    button { class: "button second", onclick: move |_| writing.set(Some(None)), "Write it down" }
                 }
             }
+            {sheet}
         };
     }
     let night = k.night(day).cloned();
@@ -50,12 +58,12 @@ pub fn SleepPage() -> Element {
         k.naps.iter().filter(|n| local(n.end_ms, n.offset_min).date_naive() == day).cloned().collect();
     let latest = k.nights.last().map(|n| n.day);
     rsx! {
-        Head { title: "Sleep" }
+        Head { title: "Sleep", {write} }
         DayPick { day: daily.day }
         div { class: "columns",
             div {
                 section { class: "card",
-                    if let Some(n) = night {
+                    if let Some(n) = night.clone() {
                         if let Some(score) = score.clone() { ScoreHead { score, tone: "sleep", sub: format!("{} asleep", hours_text(n.asleep())) } }
                         Night { sleep: n.sleep.clone() }
                         dl { class: "stats",
@@ -65,16 +73,24 @@ pub fn SleepPage() -> Element {
                             if let Some(a) = n.awake_after() { Stat { name: "Awake later", value: hours_text(a) } }
                             if let Some(w) = n.wakings() { Stat { name: "Times awake", value: "{w}" } }
                         }
-                        p { class: "fine", "From {crate::system::origin_name(&n.sleep.origin)}. Trackers guess the stages from movement and pulse. The total time is fairly reliable, single stages are not." }
+                        p { class: "fine", "From {crate::system::origin_name(&n.sleep.origin)}." if n.sleep.has_stages() { " Trackers guess the stages from movement and pulse. The total time is fairly reliable, single stages are not." } }
+                        button { class: "text-button", onclick: { let s = n.sleep.clone(); move |_| writing.set(Some(Some(s.clone()))) }, Glyph { icon: Icon::Edit, size: 18 } "Change this night" }
                     } else {
                         Empty { icon: Icon::Moon, title: "Nothing recorded for this night", text: if day == today() { "It arrives when your tracker has passed it on, often a while after you get up." } else { "The tracker was not worn, or its app did not pass the night on." },
+                            button { class: "button second small", onclick: move |_| writing.set(Some(None)), "Write it down" }
                             if let Some(latest) = latest.filter(|l| *l != day) {
                                 button { class: "button second small", onclick: move |_| { let mut day = daily.day; day.set(latest) }, "Show the last night" }
                             }
                         }
                     }
-                    for nap in naps { p { key: "{nap.start_ms}", class: "note", "A nap of {hours_text(nap.asleep())} at " {local(nap.start_ms, nap.offset_min).format("%H:%M").to_string()} } }
+                    for nap in naps {
+                        div { key: "{nap.start_ms}", class: "nap",
+                            p { "A nap of {hours_text(nap.asleep())} at " {local(nap.start_ms, nap.offset_min).format("%H:%M").to_string()} }
+                            button { class: "icon-button", "aria-label": "Change this nap", onclick: { let s = nap.clone(); move |_| writing.set(Some(Some(s.clone()))) }, Glyph { icon: Icon::Edit, size: 20 } }
+                        }
+                    }
                 }
+                if let Some(n) = night.clone() { HeartNight { sleep: n.sleep } }
                 if let Some(score) = score {
                     section { class: "card",
                         h2 { "What the score is made of" }
@@ -85,6 +101,7 @@ pub fn SleepPage() -> Element {
                 }
             }
             div {
+                if let Some(night) = night { StageCompare { night, before: k.nights.clone() } }
                 section { class: "card",
                     h2 { "Last 30 nights" }
                     Trend { name: "Time asleep", dots: dots(&asleep, 30, hours_text), bars: true, goal: k.need.minutes, tone: "sleep" }
@@ -111,6 +128,7 @@ pub fn SleepPage() -> Element {
                 p { class: "fine", "If you sleep badly for weeks, stop breathing in your sleep or are very tired by day, talk to a doctor." }
             }
         }
+        {sheet}
     }
 }
 
@@ -217,13 +235,13 @@ pub fn SleepSettings() -> Element {
         section { class: "card form",
             label { class: "field",
                 span { "Hours of sleep that you need" }
-                input { r#type: "text", inputmode: "decimal", placeholder: "", value: s.sleep_hours.map(|h| h.to_string()).unwrap_or_default(),
+                input { r#type: "text", inputmode: "decimal", placeholder: "", initial_value: s.sleep_hours.map(|h| h.to_string()).unwrap_or_default(),
                     onchange: move |e| daily.set(|s| s.sleep_hours = number(&e.value()).filter(|h| (3.0..=14.0).contains(h))) }
                 small { class: "fine", "Leave it empty to use what is advised for your age. Your need is what you sleep after a week or two without an alarm." }
             }
             label { class: "field",
                 span { "You get up at" }
-                input { r#type: "time", value: s.wake.map(time_field).unwrap_or_default(), onchange: move |e| daily.set(|s| s.wake = minute_of(&e.value())) }
+                input { r#type: "time", initial_value: s.wake.map(time_field).unwrap_or_default(), onchange: move |e| daily.set(|s| s.wake = minute_of(&e.value())) }
                 small { class: "fine", "Leave it empty to use your usual time." }
             }
             div { class: "field",

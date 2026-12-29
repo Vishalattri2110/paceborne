@@ -210,8 +210,12 @@ impl Known {
         let numbers = |kind: Kind| histories.get(&kind).map(History::numbers).unwrap_or_default();
 
         // Sleep
-        let sleeps = store.sleeps(from, to).unwrap_or_default();
-        let (nights, naps) = sleep::nights(&sleeps, order(super::sources::SLEEP));
+        let mut sleeps = store.sleeps(from, to).unwrap_or_default();
+        sleeps.retain(|s| !settings.no_sleep.iter().any(|(a, b)| s.start_ms >= *a && s.end_ms <= *b));
+        // What somebody wrote down counts before every tracker.
+        let mut trusted = vec![super::night::OWN.to_string()];
+        trusted.extend(order(super::sources::SLEEP).iter().filter(|o| *o != super::night::OWN).cloned());
+        let (nights, naps) = sleep::nights(&sleeps, &trusted);
         let body = body(&given.profile, today);
         let need = Need::new(settings.sleep_hours, body.age);
         let sleep_scores: BTreeMap<NaiveDate, Score> =

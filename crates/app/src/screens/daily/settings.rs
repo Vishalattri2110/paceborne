@@ -13,6 +13,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct Settings {
     /// The own need for sleep in hours. Without it the usual advice for the age counts.
     pub sleep_hours: Option<f64>,
+    /// Times of which somebody said that they did not sleep, whatever a tracker sent.
+    pub no_sleep: Vec<(i64, i64)>,
     pub work: Vec<Weekday>,
     /// Minutes since midnight. Without it the usual time counts.
     pub wake: Option<u32>,
@@ -52,6 +54,7 @@ impl Default for Settings {
     fn default() -> Settings {
         Settings {
             sleep_hours: None,
+            no_sleep: Vec::new(),
             work: vec![Weekday::Mon, Weekday::Tue, Weekday::Wed, Weekday::Thu, Weekday::Fri],
             wake: None,
             water_ml: None,

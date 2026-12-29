@@ -126,6 +126,25 @@ pub struct Notice {
     pub doctor: Option<&'static str>,
 }
 
+impl Notice {
+    /// The notice in words, with the ends of the range written as the reader wants them.
+    pub fn words(&self, low: &str, high: &str) -> String {
+        let side = match self.place {
+            Place::Within => "In",
+            Place::Above => "Above",
+            Place::Below => "Below",
+        };
+        let mut text = format!("{side} your usual range of {low} to {high}.");
+        if self.in_a_row > 1 {
+            text.push_str(&format!(" That is so for {} days.", self.in_a_row));
+        }
+        if self.usual.new {
+            text.push_str(" The range is new and will still move.");
+        }
+        text
+    }
+}
+
 fn show(kind: Kind, value: f64) -> String {
     let digits = match kind {
         Kind::Weight
@@ -171,19 +190,10 @@ pub fn notice(kind: Kind, days: &Numbers, day: NaiveDate) -> Result<Notice, Miss
             in_a_row += 1;
         }
     }
-    let range = format!("{} to {}", show(kind, usual.low), write(kind, usual.high));
-    let mut text = match place {
-        Place::Within => format!("In your usual range of {range}."),
-        Place::Above => format!("Above your usual range of {range}."),
-        Place::Below => format!("Below your usual range of {range}."),
-    };
-    if in_a_row > 1 {
-        text.push_str(&format!(" That is so for {in_a_row} days."));
-    }
-    if usual.new {
-        text.push_str(" The range is new and will still move.");
-    }
-    Ok(Notice { kind, place, in_a_row, usual, text, doctor: doctor(kind, place, today, in_a_row) })
+    let doctor = doctor(kind, place, today, in_a_row);
+    let mut n = Notice { kind, place, in_a_row, usual, text: String::new(), doctor };
+    n.text = n.words(&show(kind, usual.low), &write(kind, usual.high));
+    Ok(n)
 }
 
 fn doctor(kind: Kind, place: Place, value: f64, in_a_row: u32) -> Option<&'static str> {

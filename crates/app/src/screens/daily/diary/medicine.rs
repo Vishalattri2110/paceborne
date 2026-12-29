@@ -193,6 +193,7 @@ pub fn MedicinePage(id: String) -> Element {
         _ => vec![Weekday::Mon],
     });
     let (every, off) = (use_signal(|| a.to_string()), use_signal(|| b.to_string()));
+    let mut turn = use_signal(|| 0u32);
     let mut times = use_signal(|| old.times.iter().map(|t| time_field(*t)).collect::<Vec<String>>());
     let from = use_signal(|| old.from.to_string());
     let to = use_signal(|| old.to.map(|d| d.to_string()).unwrap_or_default());
@@ -285,9 +286,9 @@ pub fn MedicinePage(id: String) -> Element {
                     if which == 3 { div { class: "pair", Field { label: "Days with it", number: true, value: every } Field { label: "Days without", number: true, value: off } } }
                     if which != 4 {
                         for (i, t) in times.read().iter().enumerate() {
-                            div { key: "{i}", class: "with-button",
-                                label { class: "field", span { "Time {i + 1}" } input { r#type: "time", value: "{t}", oninput: move |e| times.with_mut(|l| if let Some(t) = l.get_mut(i) { *t = e.value() }) } }
-                                button { class: "icon-button", "aria-label": "Take out time {i + 1}", onclick: move |_| times.with_mut(|l| { l.remove(i); }), Glyph { icon: Icon::Trash, size: 20 } }
+                            div { key: "{turn}-{i}", class: "with-button",
+                                label { class: "field", span { "Time {i + 1}" } input { r#type: "time", initial_value: "{t}", oninput: move |e| times.with_mut(|l| if let Some(t) = l.get_mut(i) { *t = e.value() }) } }
+                                button { class: "icon-button", "aria-label": "Take out time {i + 1}", onclick: move |_| { turn += 1; times.with_mut(|l| { l.remove(i); }) }, Glyph { icon: Icon::Trash, size: 20 } }
                             }
                         }
                         button { class: "button small second", onclick: move |_| times.with_mut(|l| l.push("20:00".into())), Glyph { icon: Icon::Plus, size: 18 } "Another time" }

@@ -162,6 +162,8 @@ pub fn RecipePage(id: String) -> Element {
     let steps = use_signal(|| old.steps.clone());
     let cooked = use_signal(|| old.cooked_grams.map(|g| g.to_string()).unwrap_or_default());
     let mut servings = use_signal(|| old.servings);
+    // Counts removals, so that the rows after a gap show their own grams.
+    let mut turn = use_signal(|| 0u32);
     let mut parts = use_signal(|| old.parts.clone());
     let mut looking = use_signal(|| false);
     let now_is = {
@@ -207,7 +209,7 @@ pub fn RecipePage(id: String) -> Element {
                         button { class: "icon-button", "aria-label": "Add a food", onclick: move |_| looking.set(true), Glyph { icon: Icon::Plus } }
                     }
                     for (i, p) in parts.read().iter().enumerate() {
-                        PartRow { key: "{i}{p.name}", part: p.clone(), ongrams: move |g| parts.with_mut(|l| if let Some(p) = l.get_mut(i) { p.grams = g }), ondelete: move |()| { parts.with_mut(|l| { l.remove(i); }); } }
+                        PartRow { key: "{turn}-{i}{p.name}", part: p.clone(), ongrams: move |g| parts.with_mut(|l| if let Some(p) = l.get_mut(i) { p.grams = g }), ondelete: move |()| { turn += 1; parts.with_mut(|l| { l.remove(i); }); } }
                     }
                 }
                 section { class: "card form", Area { label: "How to make it", rows: 5, value: steps } }
@@ -237,7 +239,7 @@ fn PartRow(part: Part, ongrams: EventHandler<f64>, ondelete: EventHandler<()>) -
     rsx! {
         div { class: "row",
             span { class: "row-text", b { "{part.name}" } }
-            label { class: "grams", input { r#type: "text", inputmode: "decimal", "aria-label": "Grams of {part.name}", value: "{part.grams}", onchange: move |e| if let Some(g) = number(&e.value()).filter(|g| *g > 0.0) { ongrams.call(g) } } "g" }
+            label { class: "grams", input { r#type: "text", inputmode: "decimal", "aria-label": "Grams of {part.name}", initial_value: "{part.grams}", onchange: move |e| if let Some(g) = number(&e.value()).filter(|g| *g > 0.0) { ongrams.call(g) } } "g" }
             button { class: "icon-button", "aria-label": "Take out {part.name}", onclick: move |_| ondelete.call(()), Glyph { icon: Icon::Trash, size: 20 } }
         }
     }

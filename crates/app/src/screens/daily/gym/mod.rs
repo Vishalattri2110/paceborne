@@ -81,7 +81,9 @@ pub fn WorkoutsPage() -> Element {
         gear.iter().all(|g| *g == Gear::Chair || have.contains(g))
             && group.read().is_none_or(|g| w.groups().contains(&g))
     };
-    let all = ready::all();
+    // As they are on their own pages: with what fits after the last times.
+    let all: Vec<Workout> = ready::all().iter().map(|w| log::adapt(w, &diary.logs)).collect();
+    let own: Vec<Workout> = diary.workouts.iter().map(|w| log::adapt(w, &diary.logs)).collect();
     let shown: Vec<&Workout> = all.iter().filter(|w| fits(w)).collect();
     let hidden = all.iter().filter(|w| !w.gear().iter().all(|g| *g == Gear::Chair || have.contains(g))).count();
     let running = diary.taken.last().map(|t| (t.programme.name.clone(), t.days(&diary.workouts, &diary.logs)));
@@ -111,7 +113,7 @@ pub fn WorkoutsPage() -> Element {
                 if !diary.workouts.is_empty() {
                     section {
                         div { class: "section-head sub", h2 { "Your own" } }
-                        div { class: "rows", for w in diary.workouts.iter() { WorkoutRow { key: "{w.id}", workout: w.clone() } } }
+                        div { class: "rows", for w in own { WorkoutRow { key: "{w.id}", workout: w } } }
                     }
                 }
                 section {
@@ -175,7 +177,7 @@ pub fn WorkoutPage(id: String) -> Element {
         return rsx! { Head { title: "Workout" } section { class: "card", Empty { icon: Icon::Gym, title: "It is not there any more", text: "Perhaps you deleted it." } } };
     };
     let energy = shown.energy(weight(app));
-    let groups: Vec<&str> = shown.groups().iter().map(|g| g.name()).collect();
+    let groups: Vec<&str> = shown.aims().iter().map(|g| g.name()).collect();
     let diary = daily.diary.read();
     let hints: Vec<(String, String)> = shown
         .steps()
@@ -185,7 +187,7 @@ pub fn WorkoutPage(id: String) -> Element {
     let edit = id.clone();
     let start = shown.clone();
     rsx! {
-        Head { title: shown.name.clone(), sub: groups.join(", "),
+        Head { title: shown.name.clone(), sub: groups.join(" \u{b7} "),
             button { class: "icon-button", "aria-label": if own { "Change this workout" } else { "Make a copy that you can change" }, onclick: move |_| open(app, Page::Builder(edit.clone())), Glyph { icon: Icon::Edit } }
         }
         div { class: "columns",
@@ -219,7 +221,7 @@ pub fn WorkoutPage(id: String) -> Element {
                                             Figure { exercise: e.key, still: true, height: 52 }
                                             span { class: "row-text", b { "{e.name}" } span { "{s.text()}" } }
                                         }
-                                        button { class: "icon-button", "aria-label": "Something else for {e.name}", onclick: move |_| swapping.set(Some(e.key)), Glyph { icon: Icon::Lap, size: 20 } }
+                                        button { class: "icon-button", "aria-label": "Something else for {e.name}", onclick: move |_| swapping.set(Some(e.key)), Glyph { icon: Icon::Swap, size: 20 } }
                                     }
                                 }
                             }

@@ -102,6 +102,7 @@ pub fn KindPage(kind: Kind) -> Element {
     };
     rsx! {
         Head { title: kind.name() }
+        if kind == Kind::Heart { super::night::HeartDay {} }
         Segments { label: "Time", options: SPANS.iter().map(|s| s.0.to_string()).collect::<Vec<_>>(), chosen: *span.read(), onchange: move |i| {
             span.set(i);
             if i == 3 && whole.peek().is_none() {
@@ -133,9 +134,8 @@ pub fn KindPage(kind: Kind) -> Element {
                         h2 { "Against your usual" }
                         match (&notice, usual::notice(kind, &full, today())) {
                             (Some(n), _) => rsx! {
-                                p { if let Some((day, _)) = last.filter(|l| l.0 != today()) { "{day_name(day)}. " } "{n.text}" }
-                                if n.usual.new { p { class: "fine", "Your usual range is still new and can move." } }
-                                if let Some(d) = n.doctor { p { class: "care", Glyph { icon: Icon::Info, size: 18 } "{d}" } }
+                                p { if let Some((day, _)) = last.filter(|l| l.0 != today()) { "{day_name(day)}. " } {n.words(&shown(kind, n.usual.low, None, units).0, &show(n.usual.high))} }
+                                                if let Some(d) = n.doctor { p { class: "care", Glyph { icon: Icon::Info, size: 18 } "{d}" } }
                             },
                             (None, Err(m)) => rsx! { p { class: "muted", "{m.text()}" } },
                             (None, Ok(_)) => rsx! {},

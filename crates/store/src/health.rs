@@ -93,6 +93,11 @@ impl Store {
         Ok(())
     }
 
+    pub fn delete_sleep(&self, record: &str) -> Result {
+        self.db.execute("DELETE FROM sleep WHERE record = ?1", [record])?;
+        Ok(())
+    }
+
     /// Everything that overlaps the time, oldest first.
     pub fn readings(&self, from_ms: i64, to_ms: i64) -> Result<Vec<Reading>> {
         // No single record is longer than two days, which keeps the search within the index.

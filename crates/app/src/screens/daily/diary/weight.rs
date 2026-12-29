@@ -92,7 +92,7 @@ pub fn WeightPage() -> Element {
                     div { class: "tiles",
                         FigureTile { name: "Body mass index", text: format!("{:.1}", index.value.unwrap_or(0.0)), note: index.value.map(mass_index_word).unwrap_or("").to_string(), figure: index }
                         if let Some((w, lean)) = last.and_then(|w| { let lean = lean_kg(&w)?; Some((w, lean)) }) {
-                            div { class: "tile", span { class: "tile-name", "Without fat" } b { "{show(lean)}" } span { "At {show(w.kg)} and {w.fat.unwrap_or(0.0):.1} % body fat" } }
+                            div { class: "tile", span { class: "tile-name", "Without fat" } b { "{show(lean)}" } span { "At {show(w.kg)} and {w.fat.unwrap_or(0.0):.1}\u{a0}% body fat" } }
                         }
                     }
                 }
