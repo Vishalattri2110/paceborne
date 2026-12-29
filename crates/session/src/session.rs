@@ -51,6 +51,8 @@ pub struct Plan {
     pub workout: Option<Workout>,
     /// Metres or seconds the runner wants to reach.
     pub goal: Option<Length>,
+    /// The same way back, from half of the goal on.
+    pub and_back: bool,
     pub gear: Option<String>,
     /// The route to follow.
     pub course: Option<Course>,
@@ -78,6 +80,7 @@ impl Default for Plan {
             mission: None,
             workout: None,
             goal: None,
+            and_back: false,
             gear: None,
             course: None,
             races: Vec::new(),
@@ -613,11 +616,11 @@ impl Session {
         }
         self.guide_along(&live, out);
         self.race_on(&live, out);
-        self.goal(&live);
+        self.goal(&live, out);
         self.regular(&live);
     }
 
-    fn goal(&mut self, live: &Live) {
+    fn goal(&mut self, live: &Live, out: &mut Vec<Effect>) {
         let done = match self.plan.goal {
             Some(Length::Meters(m)) => live.meters / m.max(1.0),
             Some(Length::Seconds(s)) => live.moving_s / s.max(1.0),
@@ -629,6 +632,10 @@ impl Session {
         } else if done >= 0.5 && !self.goal_said.0 {
             self.goal_said.0 = true;
             self.wait(cues::one("halfway"));
+            if self.plan.and_back {
+                self.wait(cues::one("turn-around"));
+                out.push(Effect::Buzz(Buzz::Long));
+            }
         }
     }
 

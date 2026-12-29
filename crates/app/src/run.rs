@@ -23,6 +23,8 @@ pub struct Choice {
     pub mission: Option<String>,
     pub from_scene: usize,
     pub length: Option<Length>,
+    /// Turn round at half of the length.
+    pub and_back: bool,
     pub workout: Option<Workout>,
 }
 
@@ -55,6 +57,7 @@ pub fn plan(app: App, choice: &Choice) -> Plan {
         body: profile.body(crate::model::year()),
         offset_min: system::offset_min(),
         goal: if mission.is_none() { choice.length } else { None },
+        and_back: choice.and_back,
         mission,
         workout: choice.workout.clone(),
         gear: paceborne_diary::gear::usual(&app.store().borrow().kept().unwrap_or_default(), choice.sport)

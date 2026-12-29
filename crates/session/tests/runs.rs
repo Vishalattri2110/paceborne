@@ -189,6 +189,24 @@ fn intervals_are_announced() {
 }
 
 #[test]
+fn half_way_is_the_place_to_turn_round() {
+    for and_back in [false, true] {
+        let mut host = Host::new(Plan { goal: Some(Length::Meters(1000.0)), and_back, ..Plan::default() });
+        host.command(Command::Start);
+        let mut told = |seconds: u32| {
+            host.effects.clear();
+            host.go(seconds, 2.5);
+            let says =
+                |clip: &str| host.effects.iter().any(|e| matches!(e, Effect::Cue(c) if c.contains(&clip.to_string())));
+            (says("halfway"), says("turn-around"), says("goal-reached"))
+        };
+        assert_eq!(told(180), (false, false, false));
+        assert_eq!(told(40), (true, and_back, false));
+        assert_eq!(told(200), (false, false, true));
+    }
+}
+
+#[test]
 fn an_indoor_workout_needs_nothing_but_time() {
     let mut plan = Plan::default();
     plan.settings.sport = Sport::Strength;

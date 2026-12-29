@@ -7,6 +7,7 @@ use super::{
     workouts::{self, Own, READY},
 };
 use crate::{
+    atlas::Atlas,
     model::{today, App, Screen},
     run::{self, Choice},
     system,
@@ -75,6 +76,14 @@ pub fn Start(mission: Option<String>) -> Element {
     let mut goal = use_signal(|| Goal::Open);
     let mut time = use_signal(|| 30i32);
     let mut distance = use_signal(|| 5i32);
+    let mut and_back = use_signal(|| false);
+    // A mission can last as long as the way that is followed.
+    let mut whole_way = use_signal(|| true);
+    let atlas = use_context::<Atlas>();
+    let way = use_memo(move || {
+        let route = atlas.book.chosen.read().as_deref().and_then(|id| atlas.book.get(id))?;
+        sport.read().is_outdoor().then(|| route.course.meters())
+    });
     let mut planned = use_signal(|| of_story.as_ref().map_or(30, |m| m.minutes as i32));
     // The ready ones come first, then those of the user.
     let mut interval = use_signal(|| 1usize);
@@ -96,6 +105,7 @@ pub fn Start(mission: Option<String>) -> Element {
         move || {
             let mode = *mode.read();
             let length = match (mode, *goal.read()) {
+                (Mode::Story, _) if way().is_some() && *whole_way.read() => way().map(Length::Meters),
                 (Mode::Story, _) => Some(Length::Seconds(f64::from(*planned.read()) * 60.0)),
                 (Mode::Free, Goal::Time) => Some(Length::Seconds(f64::from(*time.read()) * 60.0)),
                 (Mode::Free, Goal::Distance) => Some(Length::Meters(f64::from(*distance.read()) * units.long())),
@@ -111,6 +121,7 @@ pub fn Start(mission: Option<String>) -> Element {
                 mission: of_story.as_ref().filter(|_| mode == Mode::Story).map(|m| m.id.clone()),
                 from_scene,
                 length,
+                and_back: mode == Mode::Free && sport.read().is_outdoor() && *and_back.read(),
                 workout: match mode {
                     Mode::Plan => session.as_ref().map(|s| s.1.clone()),
                     Mode::Intervals => Some(intervals()),
@@ -170,6 +181,9 @@ pub fn Start(mission: Option<String>) -> Element {
                             Stepper { label: "Distance", text: "{distance} {units.long_name()}", onstep: move |d: i32| distance.with_mut(|t| *t = (*t + d).clamp(1, 200)) }
                         },
                     }
+                    if *goal.read() != Goal::Open && outdoor {
+                        Switch { title: "There and back", text: "The voice tells you half-way when to turn round.", on: *and_back.read(), onchange: move |on| and_back.set(on) }
+                    }
                 }
             },
             Mode::Story => match &of_story {
@@ -178,8 +192,11 @@ pub fn Start(mission: Option<String>) -> Element {
                         p { class: "over", if from_scene > 0 { "Goes on at part {from_scene + 1} of {m.scenes.len()}" } else { "Mission" } }
                         h2 { style: "font-size:1.375rem", "{m.title}" }
                         p { class: "muted", "{m.summary}" }
-                        Stepper { label: "Minutes", text: "{planned} min", onstep: move |d: i32| planned.with_mut(|t| *t = (*t + d * 5).clamp(10, 240)) }
-                        p { class: "fine", "The story spreads over this time. Between its parts you hear your own music: start it now in your usual player." }
+                        if let Some(meters) = way() {
+                            Switch { title: "As long as the route", text: "It ends with your way of {units.distance_named(meters)}.", on: *whole_way.read(), onchange: move |on| whole_way.set(on) }
+                        }
+                        if way().is_none() || !*whole_way.read() { Stepper { label: "Minutes", text: "{planned} min", onstep: move |d: i32| planned.with_mut(|t| *t = (*t + d * 5).clamp(10, 240)) } }
+                        p { class: "fine", "The story spreads over all of it. Between its parts you hear your own music: start it now in your usual player." }
                     }
                     div { class: "rows",
                         Switch {
