@@ -181,6 +181,75 @@ mod tests {
         assert!(bad.is_empty(), "{}", bad.join("\n"));
     }
 
+    /// Plays a mission from start to end and returns the second at which it was over.
+    fn play(mission: &Mission, flags: BTreeSet<String>, quick: bool) -> Option<u32> {
+        use crate::{chase::ChaseSettings, director::*};
+        let plan = Plan::Seconds(f64::from(mission.minutes) * 60.0);
+        let setup = Setup { plan, chase: ChaseSettings::default(), flags, from_scene: 0, seed: 5 };
+        let mut director = Director::new(mission.clone(), setup);
+        let mut playing: Option<(u32, f32)> = None;
+        for second in 0..mission.minutes * 60 + 900 {
+            let hurry = quick && (director.is_chasing() || second % 60 > 45);
+            let speed = Some(if hurry { 3.4 } else { 2.5 });
+            let mut actions = director.tick(Tick { seconds: f64::from(second), speed, ..Tick::default() });
+            if let Some((number, left)) = playing.as_mut() {
+                *left -= 1.0;
+                if *left <= 0.0 {
+                    let number = *number;
+                    playing = None;
+                    actions.extend(director.played(number));
+                }
+            }
+            for action in actions {
+                match action {
+                    Action::Play { number, sounds } => {
+                        let long = |s: &Sound| match s {
+                            Sound::Voice { text, .. } => text.len() as f32 / 15.0,
+                            Sound::Pause(s) => *s,
+                            Sound::Sfx(_) => 2.0,
+                            Sound::Music(_) => 6.0,
+                        };
+                        playing = Some((number, sounds.iter().map(long).sum()));
+                    }
+                    Action::Finished => return Some(second),
+                    _ => {}
+                }
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn every_mission_fits_into_its_time() {
+        let library = library();
+        let mut bad = Vec::new();
+        for quick in [true, false] {
+            for m in &library.missions {
+                match play(m, BTreeSet::new(), quick) {
+                    Some(second) if second <= m.minutes * 60 + 240 => {}
+                    end => bad.push(format!("{} of {} minutes ends at {end:?}", m.id, m.minutes)),
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
+
+    #[test]
+    fn missions_ask_only_for_marks_that_exist() {
+        let library = library();
+        let (mut left, mut asked) = (BTreeSet::new(), Vec::new());
+        for m in &library.missions {
+            m.walk(&mut |beat| match beat {
+                Beat::Set(flag) => drop(left.insert(flag.clone())),
+                Beat::Choice { id, .. } => left.extend([format!("{id}-a"), format!("{id}-b")]),
+                Beat::If { flag, .. } => asked.push((m.id.clone(), flag.clone())),
+                _ => {}
+            });
+        }
+        let bad: Vec<_> = asked.iter().filter(|(_, flag)| !left.contains(flag)).collect();
+        assert!(bad.is_empty(), "{bad:?}");
+    }
+
     #[test]
     fn the_guide_is_true() {
         let guide = include_str!("../../../docs/MISSIONS.md");

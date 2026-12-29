@@ -116,7 +116,7 @@ scene end
   if knows-tape
     IONA: Tape and peaches. Going south. And a station down there that talks in tapes.
   else
-    IONA: There was a tape reel painted on that envelope. I saw it in your hand from the window. He's been taking recording tape down there. And peaches.
+    IONA: "Tape, quarter inch." I heard him read it out. He's been taking recording tape down there, and he never thought to say. And peaches.
   end
   pause 1.5
   IONA: A machine doesn't eat peaches.
