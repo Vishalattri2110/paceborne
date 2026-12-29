@@ -23,7 +23,7 @@ scene start
 scene 12%
   sfx radio-on
   HESTER: Courier, I shall tell you how it is done, so that I needn't when you get here. You take a sleeve. Only the sleeve. You stand beside them, facing the way you want to go, and you begin to walk on the spot. Slowly. Sooner or later they fall in with you. Then you go forward.
-  HESTER: One at a time. It takes about four minutes for each. I have eleven people with me. You may do that sum if you like. I have done it.
+  HESTER: One at a time. It takes about four minutes for each. I have nine people with me. You may do that sum if you like. I have done it.
   pause 1
   NUALA: What's happened to them, Hester? Are they sick?
   HESTER: Mrs Breen. I didn't know you were on this channel.
@@ -125,7 +125,7 @@ scene end
   pause 1.5
   IONA: Tam's been up to Merrick's field. There's sixty of them there, in the open. It's four degrees and raining.
   pause 2
-  IONA: Mister Lennox sat down about an hour ago. The one with the good coat. Tam thought that he'd just...
+  IONA: Mister Lennox sat down about an hour ago. The one with the good coat. Tam thought he'd just...
   pause 2
   IONA: He sold me my first bicycle. He let me pay for it in eggs.
   pause 2

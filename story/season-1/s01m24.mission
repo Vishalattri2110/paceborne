@@ -23,7 +23,7 @@ scene 14%
   TAM: You've the rocks in front of you now, black and flat, with pools in between. There's an iron stake every so often. Go from stake to stake. The wreck's on the far side, on her beam, you'll see the funnel first.
   TAM: I've the glass on you. There's nobody near you. There's a tide due along that shore, but it's not for a while.
   pause 1.5
-  TAM: You've a good while, too, before the sea's back. No need to fly. If she sees you running, she'll think that she's in trouble.
+  TAM: You've a good while, too, before the sea's back. No need to fly. If she sees you running, she'll think she's in trouble.
   sfx radio-off
 
 scene 28%
@@ -97,9 +97,9 @@ scene 81%
   pause 1.5
   BEE: But then I wouldn't have written them.
   pause 1.5
-  BEE: I think that she reads them. She knew about my tooth, and I'd only told him.
+  BEE: I think she reads them. She knew about my tooth, and I'd only told him.
   if letter-a
-    BEE: Except the one you posted. She won't have read that one. It said that when he gets back, he'll have to share with me and Admiral, because it's crowded. So that's still in the post.
+    BEE: Except the one you posted. She won't have read that one. It said when he gets back, he'll have to share with me and Admiral, because it's crowded. So that's still in the post.
   end
   sfx radio-off
 
@@ -116,7 +116,7 @@ scene end
   BEE: Which six?
   IONA: I don't know. I've tried to find out. I've asked every light, every night, for two years. I don't know who, and I don't know where the boat went.
   pause 2
-  BEE: So that's what you're doing. When you say, "Any station, any station." When you think that everyone's asleep.
+  BEE: So that's what you're doing. When you say, "Any station, any station." When you think everyone's asleep.
   IONA: Yes.
   pause 3
   BEE: You don't do it loud enough.

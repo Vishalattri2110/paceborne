@@ -64,7 +64,7 @@ scene 54%
   pause 1.5
   FEMI (whisper): There was a speech, that I had in my pocket. I wasn't asked to make one. I'd only thought that if there was a silence, I might be useful.
   FEMI (whisper): Nuala told Cathal about a goat. I could tell them how the wedding went. Nobody has told them. They missed most of it.
-  IONA: It'll wake them, love. If you're close. You know that it might.
+  IONA: It'll wake them, love. If you're close. You know it might.
   FEMI (whisper): Colleague, you have the way out behind you. I'm going to stand by them, and I'm going to be very boring. If you'd rather that I did it quickly, start for the door now, and I'll follow you. If you can spare me the time, just walk slowly up and down, there, as if you were one of the waiters.
   choice toast 25 "Be quick" "Take your time"
   a
@@ -74,7 +74,7 @@ scene 54%
   b
     FEMI: Tobi. Grace. It's Femi, from table nine. I'll tell you how it went. The food was very late. Your uncle sang. The small girl with the flowers was sick in a hat, and nobody knows whose hat.
     pause 2
-    FEMI: The fish was dry. The band was excellent. I danced with Auntie Bola, and she told me that I should find a nice girl like Grace, and I said there was only the one.
+    FEMI: The fish was dry. The band was excellent. I danced with Auntie Bola, and she told me I should find a nice girl like Grace, and I said there was only the one.
     pause 2
     FEMI: It was a lovely wedding. I wanted you to know that. I'd give it five stars.
     pause 2
@@ -106,7 +106,7 @@ scene 78%
   pause 2
   FEMI: And I stood there tonight, and I thought, I must tell Nuala about the hat.
   pause 1
-  FEMI: So I think that I've been living there for some time.
+  FEMI: So I think I've been living there for some time.
   sfx radio-off
 
 scene end

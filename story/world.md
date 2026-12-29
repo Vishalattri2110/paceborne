@@ -271,3 +271,17 @@ The list is kept in the order of the missions. Add yours when you add one.
 | `quern-granny` | s01m27 | the story made them let go (not used yet) |
 | `vane-outside` | s01m28 | Vane is outside the bolted door (not used yet) |
 | `vane-inside` | s01m28 | Vane is inside Quern |
+| `goat-respect` | side01 | outran the goat |
+| `goat-pocket` | side01 | the goat ate a pocket (not used yet) |
+| `shoes-all` | side02 | all the right shoes came home (not used yet) |
+| `shoes-one-lost` | side02 | one right shoe went out to sea |
+| `library-clear` | side03 | left the library in time (not used yet) |
+| `library-stamped` | side03 | was stamped by the librarian, one of the drifted |
+| `beat-the-kettle` | side04 | beat Idris's kettle (not used yet) |
+| `kettle-won` | side04 | Idris's kettle won (not used yet) |
+| `chair-whole` | side05 | Crane's second chair has its cushion (not used yet) |
+| `chair-no-cushion` | side05 | the cushion blew away |
+| `kettle-on-post` | side06 | Moira Kell's kettle stands on a gatepost, where she can touch it (not used yet) |
+| `piano-peace` | side07 | Dilys and Idris are speaking again (not used yet) |
+| `bell-delivered` | side08 | Tull has her bell back (not used yet) |
+| `bell-tull-rescue` | side08 | Tull talked them into letting go (not used yet) |

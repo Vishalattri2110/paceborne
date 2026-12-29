@@ -79,9 +79,9 @@ scene 53%
   sfx radio-on
   IONA: You'll see the quarry tunnel, on your right. The road's got a tide on it, Femi's looked. So it's the tunnel, or wait two hours.
   if tunnel-a
-    IONA: You've been in there with him before. He told me about it. He said that you clicked when he hadn't asked.
+    IONA: You've been in there with him before. He told me about it. He said you clicked when he hadn't asked.
   else
-    IONA: He went through there by himself, the first time. He did the gates for me, right through to the end, and his voice was up here somewhere. He told everybody that you'd been scared of it.
+    IONA: He went through there by himself, the first time. He did the gates for me, right through to the end, and his voice was up here somewhere. He told everybody you'd been scared of it.
   end
   pause 1
   IONA: There's no signal in there. No voices. So you'll have to do it, courier. Go in, and keep hold of him, and click. Just click. All the way through, so he knows.
@@ -106,7 +106,7 @@ scene 69%
   sfx radio-on
   FEMI (radio): It is my turn, and I had a speech. It was very fine. There was a part about the moon.
   pause 1.5
-  FEMI (radio): I only want to say that you went first, and it was a stupid thing to do, and I was jealous. I have lived here for two winters with my bag packed. You unpacked yours on the first day. You put your socks in my drawer.
+  FEMI (radio): I only want to say you went first, and it was a stupid thing to do, and I was jealous. I have lived here for two winters with my bag packed. You unpacked yours on the first day. You put your socks in my drawer.
   pause 1.5
   FEMI (radio): They're still there. I have been wearing them. That is all.
   sfx radio-off

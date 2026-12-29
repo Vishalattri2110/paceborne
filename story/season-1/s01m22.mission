@@ -27,7 +27,7 @@ scene 14%
 
 scene 28%
   sfx radio-on
-  IONA: That's the river in front of you. There's stepping stones, about a field up from the bridge. Bee found them on an old map. She says that they were for monks.
+  IONA: That's the river in front of you. There's stepping stones, about a field up from the bridge. Bee found them on an old map. She says they were for monks.
   BEE: Small monks.
   IONA: Over you go, one at a time.
   sfx waves
@@ -91,7 +91,7 @@ scene 71%
   sfx radio-on
   TULL (radio): Harrow Light, this is Tull. Is this private?
   IONA: Nothing's private. It's a radio.
-  TULL (radio): Then I'm just thinking aloud. They've told us that we're going to Quern, to switch something off. All right. I've switched things off. But they've sent for loudspeakers. You don't need a loudspeaker to switch something off.
+  TULL (radio): Then I'm just thinking aloud. They've told us we're going to Quern, to switch something off. All right. I've switched things off. But they've sent for loudspeakers. You don't need a loudspeaker to switch something off.
   pause 2
   TULL (radio): I asked what it was for. I've never been told "you don't need to know that" before. I've got every regulation there is. There isn't one for that.
   pause 1

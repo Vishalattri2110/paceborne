@@ -36,7 +36,7 @@ scene 25%
   pause 2
   IONA: Oh, no. Oh, he's... let me. Hold me up to the door.
   pause 1.5
-  IONA: Hello. It's Iona. I'm the one who keeps on at you every night. I'm not going to ask you to open it. I only want to say that I'm on the other end of this, and I'm not going anywhere. I've got a cup of tea and it's gone cold.
+  IONA: Hello. It's Iona. I'm the one who keeps on at you every night. I'm not going to ask you to open it. I only want to say I'm on the other end of this, and I'm not going anywhere. I've got a cup of tea and it's gone cold.
   pause 3
   sfx door
   pause 2
@@ -104,7 +104,7 @@ scene 67%
   pause 3
   DILYS: Is that... are they all doing what I...
   pause 2
-  DILYS: I said that nobody listened. I said it every night on the radio. I made a joke of it.
+  DILYS: I said nobody listened. I said it every night on the radio. I made a joke of it.
   sfx radio-off
 
 scene 81%

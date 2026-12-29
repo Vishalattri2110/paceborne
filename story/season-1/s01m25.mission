@@ -11,7 +11,7 @@ want seeds, tins, books
 scene start
   sfx radio-on
   DILYS: Good morning, all stations. This is a special edition of Slack Water, and I've been told to be impartial, so I've had to sit on my hands.
-  FEMI: The question is as follows. The Harbour Board is on the road to Quern, with four lorries and some loudspeakers. We believe that they'll be there within the week. Do we go there first? Or do we take the Commissioner's diesel, wish him luck, and mind our own business for the winter?
+  FEMI: The question is as follows. The Harbour Board is on the road to Quern, with four lorries and some loudspeakers. We believe they'll be there within the week. Do we go there first? Or do we take the Commissioner's diesel, wish him luck, and mind our own business for the winter?
   HESTER (radio): Every person over twelve has one vote. A button means go. A bean means stay. The courier has a bag. You will put your hand in the bag, and nobody will look at you.
   DILYS: That's the kitchen done, and it's very quiet in there. It's been quiet since Tuesday's breakfast. Off you pop, courier. First stop's the boat shed, for the Hallin people.
   sfx radio-off
@@ -64,14 +64,14 @@ scene 41%
 scene 54%
   sfx radio-on
   FEMI: Colleague, I'm speaking to you, because in this room nobody is speaking at all. You are at the crossroads, below the wood. The people at the Kettle have put theirs in, and Aggie, who has no vote, has put in a carrot.
-  FEMI: Now there is only yours. Hester says that the one with the bag votes last, and out of doors.
+  FEMI: Now there is only yours. Hester says the one with the bag votes last, and out of doors.
   pause 1.5
   FEMI: A button is go. I should tell you that if it's go, then it is you and I who'll be going. A bean is stay. That's also an honest vegetable. If you reach in fast and hurry on, I'll take it for a button. If you keep to your pace, I'll write down one bean.
   choice vote 25 "A button: go" "A bean: stay"
   a
     FEMI: I heard it click against the others. All right. I'll pack my good shoes.
   b
-    FEMI: A bean. Thank you. Somebody ought to say that it's dangerous, and mean it.
+    FEMI: A bean. Thank you. Somebody ought to say it's dangerous, and mean it.
   end
   sfx gulls
   sfx drift-near
@@ -128,6 +128,6 @@ scene end
   pause 2
   NUALA: Is that Douglas? Come in, or go out, you're letting the heat... what's that you've got?
   pause 2
-  NUALA: He's put it on the table. It's a button. He says that he forgot to put it in.
+  NUALA: He's put it on the table. It's a button. He says he forgot to put it in.
   pause 2
   NUALA: He's given it to Iona.

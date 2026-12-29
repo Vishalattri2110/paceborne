@@ -21,7 +21,7 @@ scene 15%
   sfx radio-on
   TAM: You'll be out on the west path. That's the old way. When I came here I was sixteen, and I'd a cardboard suitcase, and the principal keeper met me just about where you are. He said, "Can you cook?" I said no. He said, "Can you keep quiet?" I said yes. He said, "That'll do."
   pause 1.5
-  TAM: Fifty years after that, they told me that the light was to go on a timer, with nobody in it. I handed in my keys. I moved forty yards. I sat in that cottage and watched it through the window, to see if it was doing it right.
+  TAM: Fifty years after that, they told me the light was to go on a timer, with nobody in it. I handed in my keys. I moved forty yards. I sat in that cottage and watched it through the window, to see if it was doing it right.
   sfx radio-off
 
 scene 29%
@@ -102,7 +102,7 @@ scene 71%
   lose
     TAM: They've got hold of the case. Let them. Let them have the door off it, it's only the works that I want. Slide it out. That's it.
     pause 1.5
-    TAM: There's one of them walking off with my clock case. I hope that he's room for it.
+    TAM: There's one of them walking off with my clock case. I hope he's room for it.
     set clock-bare
   end
   sfx radio-off

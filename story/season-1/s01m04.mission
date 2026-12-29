@@ -121,7 +121,7 @@ scene 76%
 scene end
   sfx gate
   sfx radio-on
-  IONA: You can stop there, you're home. I've asked it eleven questions since. It gave me two weather forecasts, a piece about sheepdogs, and half a hymn. And then I said good night, and it said good night.
+  IONA: You can stop there, you're home. I've asked it a dozen questions since. It gave me two weather forecasts, a piece about sheepdogs, and half a hymn. And then I said good night, and it said good night.
   if widow-soaked
     NUALA: Boots! Boots off, by the stove, and the socks. I'm not having the Atlantic on my floor.
   end

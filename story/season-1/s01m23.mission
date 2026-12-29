@@ -12,7 +12,7 @@ scene start
   sfx radio-on
   IONA: It's Iona. It's gone eleven. They're all asleep, I've listened at every door.
   pause 1
-  IONA: The Widow's lamp wants trimming. It could have waited till Monday. I expect you knew that when I asked you. There's a good moon, the road's empty, and the tide's right for the stair till two. Tam worked it out. On his clock.
+  IONA: The Widow's lamp wants trimming. It could have waited till Monday. I expect you knew when I asked you. There's a good moon, the road's empty, and the tide's right for the stair till two. Tam worked it out. On his clock.
   pause 1.5
   IONA: You just walk, or whatever it is you're doing. I'll be a while getting to it. I'll probably go all round the houses.
   sfx radio-off
@@ -91,7 +91,7 @@ scene 70%
   pause 2
   IONA: He asked four times. And then I thought, turn it on, you stupid woman, turn the light on, and I ran up, and I turned it on. And it came round, and there she was. She was right there. She was already on the Teeth.
   pause 3
-  IONA: Forty minutes. I looked at the clock, after. I'd thought that it was about five.
+  IONA: Forty minutes. I looked at the clock, after. I'd thought it was about five.
   pause 2
   IONA: The Margaret Fell. Eighteen crew. I know all their names. I learned the radio so that nobody would ever have to ask me four times again.
   sfx radio-off
