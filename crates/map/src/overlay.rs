@@ -112,8 +112,8 @@ impl Ramp {
             (Shade::Speed, Theme::Dark) => [0x6f8ff0, 0x4fb6e6, 0x4fc79b, 0xf2a33a, 0xf4694f],
             (Shade::Heart, Theme::Light) => [0x3c86c6, 0x2a9d78, 0xd9a21b, 0xe0662a, 0xc22f45],
             (Shade::Heart, Theme::Dark) => [0x62b0ee, 0x4fc79b, 0xf0c04a, 0xf58450, 0xf0596e],
-            (Shade::Slope, Theme::Light) => [0x2374b8, 0x5aa3c9, 0x8a9199, 0xe08a1e, 0xc22f45],
-            (Shade::Slope, Theme::Dark) => [0x4f9fe0, 0x7cc0e0, 0xa7b0ba, 0xf2a33a, 0xf0596e],
+            (Shade::Slope, Theme::Light) => [0x2374b8, 0x2b8fc4, 0x2a9d78, 0xe08a1e, 0xc22f45],
+            (Shade::Slope, Theme::Dark) => [0x4f9fe0, 0x4fb6e6, 0x4fc79b, 0xf2a33a, 0xf0596e],
         };
         if shade == Shade::Slope {
             return Ramp { low: -0.12, high: 0.12, colors };
@@ -311,7 +311,7 @@ mod tests {
         assert_eq!(colors, ["#8a9199", "#3b5fc0", "#d0402b"]);
         let even = Ramp::fit(Shade::Heart, Theme::Dark, [150.0, 151.0, 149.0]);
         assert!(even.high - even.low > 30.0);
-        assert_eq!(Ramp::fit(Shade::Slope, Theme::Light, []).color(0.0), 0x8a9199);
+        assert_eq!(Ramp::fit(Shade::Slope, Theme::Light, []).color(0.0), 0x2a9d78);
         assert!(Ramp::fit(Shade::Speed, Theme::Light, []).low.is_finite());
     }
 

@@ -143,14 +143,16 @@ pub struct Router<'a> {
 
 const NONE: u32 = u32::MAX;
 
-/// Metres that a change to another street or path may cost. Between two ways that are nearly the
-/// same, the one with fewer turns is easier to follow.
-const CHANGE: f32 = 12.0;
+/// Metres that a corner may cost, and going straight on into another street or path. Between two
+/// ways that are nearly the same, the one with fewer turns is easier to follow.
+const CORNER: f32 = 25.0;
+const CHANGE: f32 = 4.0;
 
-/// Nothing while the way stays on the same street or on the same kind of path.
-fn change(graph: &Graph, before: u32, after: u32) -> f32 {
-    let (a, b) = (&graph.edges[before as usize], &graph.edges[after as usize]);
-    if a.name == b.name && (a.name != u32::MAX || a.info == b.info) {
+fn change(graph: &Graph, before: (u32, bool), after: (u32, bool)) -> f32 {
+    let (a, b) = (&graph.edges[before.0 as usize], &graph.edges[after.0 as usize]);
+    if graph.is_corner(before, after) {
+        CORNER
+    } else if a.name == b.name && (a.name != u32::MAX || a.info == b.info) {
         0.0
     } else {
         CHANGE
@@ -264,9 +266,9 @@ impl<'a> Router<'a> {
                     }
                 }
             }
-            let came = match self.by[next.node as usize].0 {
-                NONE => from.edge,
-                edge => edge,
+            let came = match self.by[next.node as usize] {
+                (NONE, forward) => (from.edge, forward),
+                by => by,
             };
             for &edge in graph.links(next.node) {
                 let e = &graph.edges[edge as usize];
@@ -275,7 +277,7 @@ impl<'a> Router<'a> {
                         continue;
                     }
                     let Some(c) = price(self, edge, forward) else { continue };
-                    let c = next.cost + c + change(graph, came, edge);
+                    let c = next.cost + c + change(graph, came, (edge, forward));
                     if c < self.cost[there as usize] {
                         if self.cost[there as usize].is_infinite() {
                             self.touched.push(there);

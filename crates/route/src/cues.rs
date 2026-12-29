@@ -96,8 +96,14 @@ pub fn course(graph: &Graph, profile: &Profile, route: &Route, name: &str, sport
         }
         if let Some(turn) = decide(graph, profile, before, after, &come, &lines[i]) {
             // "Turn left onto Mill Lane" would be wrong for somebody who is on it.
-            let name = near_name(graph, route.steps[i..].iter())
-                .filter(|n| near_name(graph, route.steps[..i].iter().rev()) != Some(*n))
+            let back = route.steps[..i].iter().rev();
+            let come_on = near_name(graph, back.clone()).or_else(|| beside(graph, back.map(|s| (s, true))));
+            let ahead = route.steps[i..].iter();
+            let name = near_name(graph, ahead.clone())
+                .or_else(|| beside(graph, ahead.map(|s| (s, false))))
+                .filter(|n| come_on != Some(*n))
+                // Said a moment ago, for a crossing on the way there.
+                .filter(|n| cues.last().is_none_or(|l| l.cue.name != *n || way - l.cue.dist > 60.0))
                 .unwrap_or_default()
                 .to_string();
             turned = i;
@@ -125,6 +131,38 @@ fn near_name<'a>(graph: &'a Graph, steps: impl Iterator<Item = &'a Step>) -> Opt
         way += s.meters();
         if way > 30.0 {
             break;
+        }
+    }
+    None
+}
+
+/// The street that a pavement without a name runs along: the same one is close at two places of the
+/// next 55 metres. With `true` a step is followed backwards.
+fn beside<'a>(graph: &'a Graph, steps: impl Iterator<Item = (&'a Step, bool)>) -> Option<&'a str> {
+    let mut wanted = [25.0, 55.0].into_iter().peekable();
+    let mut found = None;
+    let mut way = 0.0;
+    for (step, back) in steps {
+        let mut line = step.line(graph);
+        if back {
+            line.reverse();
+        }
+        for w in line.windows(2) {
+            let long = w[0].distance(w[1]);
+            while let Some(at) = wanted.next_if(|at| *at <= way + long) {
+                let pos = between(w[0], w[1], (at - way) / long.max(0.01));
+                let near = graph.snap(pos, 16.0, |e| {
+                    graph.name(e).is_some() && (Road::Primary..=Road::Quiet).contains(&graph.info(e).road)
+                })?;
+                let name = graph.name(near.edge)?;
+                if *found.get_or_insert(name) != name {
+                    return None;
+                }
+            }
+            way += long;
+        }
+        if wanted.peek().is_none() {
+            return found;
         }
     }
     None
@@ -397,6 +435,23 @@ pub(crate) mod tests {
         let c = plan(&f, &[at(1000, 200), at(1500, 1000)]);
         assert_eq!(c.cues.len(), 1);
         assert_eq!((c.cues[0].turn, c.cues[0].name.as_str()), (Turn::Left, "Cross Street"));
+    }
+
+    #[test]
+    fn a_pavement_has_the_name_of_its_street() {
+        // About 0.4 metres to a unit: the pavement is 10 metres from the street.
+        let f = town(&[
+            ("minor", "Mill Lane", &[(100, 1000), (3000, 1000)]),
+            ("path", "", &[(1000, 2000), (1000, 1025), (3000, 1025)]),
+            ("path", "", &[(1000, 1025), (200, 1025)]),
+            ("path", "", &[(2000, 1025), (2000, 2500), (3000, 2500)]),
+            ("path", "", &[(2000, 2500), (1500, 2500)]),
+        ]);
+        let words = |from, to| -> Vec<String> {
+            plan(&f, &[from, to]).cues.iter().map(|c| phrase(c, None, Units::Metric)).collect()
+        };
+        assert_eq!(words(at(1000, 1900), at(1900, 1025)), ["Turn right onto Mill Lane."]);
+        assert_eq!(words(at(1200, 1025), at(2900, 2500)), ["Turn right.", "Turn left."], "away from all streets");
     }
 
     #[test]

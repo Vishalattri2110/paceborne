@@ -362,6 +362,19 @@ impl Graph {
         self.names.get(self.edges[edge as usize].name as usize).map(String::as_str)
     }
 
+    /// True when the way from one edge into the next, each with its direction, is a clear corner.
+    pub(crate) fn is_corner(&self, before: (u32, bool), after: (u32, bool)) -> bool {
+        let ends = |(edge, forward): (u32, bool), first: bool| {
+            let e = &self.edges[edge as usize];
+            let p = &self.points[e.from as usize..e.to as usize];
+            let (a, b) = if first == forward { (p[0], p[1]) } else { (p[p.len() - 2], p[p.len() - 1]) };
+            let (a, b) = if forward { (a, b) } else { (b, a) };
+            (f64::from(b.0 - a.0), f64::from(b.1 - a.1))
+        };
+        let (a, b) = (ends(before, false), ends(after, true));
+        a.0 * b.0 + a.1 * b.1 < 0.75 * a.0.hypot(a.1) * b.0.hypot(b.1)
+    }
+
     /// The edges at a node. A ring that begins and ends there is given twice.
     pub fn links(&self, node: u32) -> &[u32] {
         &self.links[self.starts[node as usize] as usize..self.starts[node as usize + 1] as usize]
