@@ -14,7 +14,10 @@ use paceborne_tracker::{
 };
 use std::{
     path::Path,
-    sync::{Arc, Mutex, OnceLock, PoisonError},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex, OnceLock, PoisonError,
+    },
 };
 
 static HOST: Mutex<Option<Arc<Host>>> = Mutex::new(None);
@@ -27,9 +30,13 @@ fn text(env: &mut JNIEnv, s: &JString) -> String {
     env.get_string(s).map(Into::into).unwrap_or_default()
 }
 
+/// The notification shows no values.
+static PLAIN: AtomicBool = AtomicBool::new(false);
+
 /// Makes this the run that the screen talks to.
 fn set(dir: &Path, host: Host) -> bool {
     static SERVED: OnceLock<bool> = OnceLock::new();
+    PLAIN.store(Launch::read(dir).is_some_and(|l| l.plain), Ordering::Relaxed);
     let host = Arc::new(host);
     paceborne_app::sending::serve(dir, &host);
     *HOST.lock().unwrap_or_else(PoisonError::into_inner) = Some(host);
@@ -191,7 +198,10 @@ extern "system" fn Java_io_github_ericcurtin_paceborne_Native_tick(mut env: JNIE
         if orders.contains(&Order::Close) {
             *HOST.lock().unwrap_or_else(PoisonError::into_inner) = None;
         }
-        let note = host.note();
+        let mut note = host.note();
+        if PLAIN.load(Ordering::Relaxed) {
+            (note.title, note.text) = ("Paceborne".into(), String::new());
+        }
         serde_json::json!({
             "orders": orders,
             "sound": host.wants_sound(),

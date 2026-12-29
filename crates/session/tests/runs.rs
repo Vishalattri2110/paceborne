@@ -254,3 +254,42 @@ fn a_segment_is_raced_against_the_best_time() {
     let (end, ..) = race(None);
     assert!(end.finished && end.ahead.is_none());
 }
+
+#[test]
+fn a_forgotten_recording_says_so() {
+    let mut session = Session::new(Plan::default());
+    let tick = |session: &mut Session, from: i64, to: i64| {
+        let mut buzzes = 0;
+        for s in from..to {
+            let out = session.input(s * 1000, &SessionInput::Sensor(paceborne_core::Input::Tick));
+            buzzes += out.iter().filter(|e| matches!(e, Effect::Buzz(Buzz::Long))).count();
+        }
+        buzzes
+    };
+    let tell = |session: &mut Session, s: i64, c| {
+        drop(session.input(s * 1000, &SessionInput::Sensor(paceborne_core::Input::Do(c))))
+    };
+    tell(&mut session, 0, Command::Start);
+    assert_eq!(tick(&mut session, 1, 60), 0);
+    tell(&mut session, 60, Command::Pause);
+    assert_eq!((tick(&mut session, 61, 600), session.stopped_min()), (0, Some(8)));
+    assert_eq!((tick(&mut session, 600, 1800), session.stopped_min()), (1, Some(28)));
+    assert_eq!(tick(&mut session, 1800, 9000), 2, "then it gives up");
+    tell(&mut session, 9000, Command::Resume);
+    assert_eq!((tick(&mut session, 9001, 9100), session.stopped_min()), (0, None));
+}
+
+#[test]
+fn a_story_goes_on_at_the_speed_set_by_hand() {
+    let mut plan = Plan { goal: Some(Length::Meters(1000.0)), ..Plan::default() };
+    plan.settings.sport = Sport::Treadmill;
+    plan.settings.pace = Some(2.5);
+    let mut session = Session::new(plan);
+    session.input(0, &SessionInput::Sensor(paceborne_core::Input::Do(Command::Start)));
+    for s in 1..=400 {
+        session.input(s * 1000, &SessionInput::Sensor(paceborne_core::Input::Tick));
+    }
+    let state = session.state();
+    assert!((state.goal.unwrap() - 1.0).abs() < 0.01 && state.live.speed.is_some_and(|v| (v - 2.5).abs() < 0.01));
+    assert_eq!(session.recording().activity.extra["pace_by_hand"], true);
+}

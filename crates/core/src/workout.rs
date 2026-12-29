@@ -44,6 +44,17 @@ pub enum Goal {
     Power(u16, u16),
 }
 
+impl Goal {
+    /// Below, in or above the range. Nothing without a value.
+    pub fn side(self, speed: Option<f64>, heart: Option<u8>, power: Option<u16>) -> Option<i8> {
+        Some(match self {
+            Goal::Speed(low, high) => compare(speed?, low, high),
+            Goal::Heart(low, high) => compare(f64::from(heart?), f64::from(low), f64::from(high)),
+            Goal::Power(low, high) => compare(f64::from(power?), f64::from(low), f64::from(high)),
+        })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Step {
     pub kind: StepKind,
@@ -135,6 +146,8 @@ pub enum Say {
     Soon(u32),
     TooSlow,
     TooFast,
+    /// Inside the range again.
+    Back,
     Done,
 }
 
@@ -209,11 +222,7 @@ impl Guide {
     }
 
     fn check_goal(&mut self, speed: Option<f64>, heart: Option<u8>, power: Option<u16>) -> Option<Say> {
-        let side = match self.steps[self.at].step.goal? {
-            Goal::Speed(low, high) => compare(speed?, low, high),
-            Goal::Heart(low, high) => compare(f64::from(heart?), f64::from(low), f64::from(high)),
-            Goal::Power(low, high) => compare(f64::from(power?), f64::from(low), f64::from(high)),
-        };
+        let side = self.steps[self.at].step.goal?.side(speed, heart, power)?;
         // The first half minute is for getting there, and after that one word every half minute is enough.
         if side == 0 || self.now.0 - self.from.0 < 20.0 {
             self.off_since = None;
@@ -259,6 +268,50 @@ impl Guide {
     }
 }
 
+/// Watches one range all the way. It warns after ten seconds outside, not more often than every
+/// half minute, and says once when the runner is back inside.
+#[derive(Clone, Debug)]
+pub struct Hold {
+    goal: Goal,
+    side: i8,
+    since: f64,
+    warned: bool,
+    next: f64,
+}
+
+impl Hold {
+    /// A pulse needs minutes to rise, a pace does not.
+    const WARM_UP: (f64, f64) = (180.0, 20.0);
+
+    pub fn new(goal: Goal) -> Hold {
+        Hold { goal, side: 0, since: 0.0, warned: false, next: 0.0 }
+    }
+
+    pub fn goal(&self) -> Goal {
+        self.goal
+    }
+
+    /// Give it the seconds in motion.
+    pub fn tick(&mut self, seconds: f64, speed: Option<f64>, heart: Option<u8>, power: Option<u16>) -> Option<Say> {
+        let side = self.goal.side(speed, heart, power)?;
+        if side != self.side {
+            (self.side, self.since) = (side, seconds);
+        }
+        let start = if matches!(self.goal, Goal::Heart(..)) && side < 0 { Hold::WARM_UP.0 } else { Hold::WARM_UP.1 };
+        if seconds < start || seconds - self.since < if side == 0 { 3.0 } else { 10.0 } {
+            return None;
+        }
+        if side == 0 {
+            return std::mem::take(&mut self.warned).then_some(Say::Back);
+        }
+        if seconds < self.next {
+            return None;
+        }
+        (self.warned, self.next) = (true, seconds + 30.0);
+        Some(if side < 0 { Say::TooSlow } else { Say::TooFast })
+    }
+}
+
 fn compare(value: f64, low: f64, high: f64) -> i8 {
     if value < low {
         -1
@@ -285,6 +338,20 @@ mod tests {
         assert_eq!(said.iter().filter(|s| matches!(s, Say::Soon(_))).count(), 6);
         assert_eq!(said.last(), Some(&Say::Done));
         assert!(guide.is_done() && guide.position().is_none());
+    }
+
+    #[test]
+    fn a_range_is_watched_all_the_way() {
+        let mut hold = Hold::new(Goal::Speed(2.5, 3.0));
+        let speed = |s: u32| if (100..160).contains(&s) { 3.6 } else { 2.8 };
+        let said: Vec<_> =
+            (0..300).filter_map(|s| hold.tick(f64::from(s), Some(speed(s)), None, None).map(|say| (s, say))).collect();
+        assert_eq!(said, [(110, Say::TooFast), (140, Say::TooFast), (163, Say::Back)]);
+        // A pulse that is still rising is no fault, one that is too high from the start is.
+        let mut low = Hold::new(Goal::Heart(140, 150));
+        assert!((0..170).all(|s| low.tick(f64::from(s), None, Some(110), None).is_none()));
+        let mut high = Hold::new(Goal::Heart(140, 150));
+        assert!((0..60).any(|s| high.tick(f64::from(s), None, Some(170), None) == Some(Say::TooFast)));
     }
 
     #[test]

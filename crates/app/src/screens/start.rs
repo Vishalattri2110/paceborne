@@ -17,8 +17,9 @@ use crate::{
     },
 };
 use dioxus::prelude::*;
-use paceborne_core::Sport;
+use paceborne_core::{sport::Rate, units::Units, workout::Goal as Limits, Sport};
 use paceborne_story::director::Plan as Length;
+use paceborne_train::zones::Zones;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
@@ -87,6 +88,7 @@ pub fn Start(mission: Option<String>) -> Element {
     let mut planned = use_signal(|| of_story.as_ref().map_or(30, |m| m.minutes as i32));
     // The ready ones come first, then those of the user.
     let mut interval = use_signal(|| 1usize);
+    let keep = use_signal(|| None::<Range>);
     let mine = use_hook(|| workouts::own(app));
     let mut with_intervals = use_signal(|| false);
     let mut all = use_signal(|| false);
@@ -128,6 +130,7 @@ pub fn Start(mission: Option<String>) -> Element {
                     Mode::Story if *with_intervals.read() => Some(intervals()),
                     _ => None,
                 },
+                hold: keep.read().filter(|_| mode == Mode::Free).map(|k| k.goal),
             }
         }
     };
@@ -184,6 +187,7 @@ pub fn Start(mission: Option<String>) -> Element {
                     if *goal.read() != Goal::Open && outdoor {
                         Switch { title: "There and back", text: "The voice tells you half-way when to turn round.", on: *and_back.read(), onchange: move |on| and_back.set(on) }
                     }
+                    if sport.read().rate() != Rate::None { Keep { key: "{sport.read().rate() == Rate::Speed}", sport: *sport.read(), chosen: keep } }
                 }
             },
             Mode::Story => match &of_story {
@@ -224,7 +228,9 @@ pub fn Start(mission: Option<String>) -> Element {
         }
         if outdoor { super::routes::ChosenRoute {} }
         if sport.read().is_run() { super::daily::gym::BesideRun { after: false } }
-        if system::IS_ANDROID {
+        if run::by_hand(*sport.read()) { ByHand { sport: *sport.read() } }
+        if *sport.read() == Sport::PoolSwim && !matches!(*mode.read(), Mode::Plan | Mode::Intervals) { Pool {} }
+        if system::IS_PHONE {
             div { class: "rows",
                 SensorsRow {}
                 if outdoor && !phone.location_on {
@@ -250,6 +256,60 @@ pub fn Start(mission: Option<String>) -> Element {
             }
         }
         if let Some(choice) = asking.read().clone() { Permissions { choice, onclose: move |()| asking.set(None) } }
+    }
+}
+
+/// The speed that the machine shows, for a phone that lies still.
+#[component]
+fn ByHand(sport: Sport) -> Element {
+    let app = use_context::<App>();
+    let units = app.profile.read().units;
+    let set = app.profile.read().by_hand.get(&sport).copied();
+    let usual = if sport.is_walk() { 1.4 } else { 2.8 };
+    rsx! {
+        div { class: "rows",
+            Switch {
+                title: "Set the speed yourself",
+                text: if sport.has_steps() { "Type in what the machine shows. Otherwise the distance comes from your steps or a sensor." } else { "Type in what the machine shows. Otherwise the distance needs a sensor." },
+                on: set.is_some(),
+                onchange: move |on| app.set(|p| if on { p.by_hand.insert(sport, usual); } else { p.by_hand.remove(&sport); }),
+            }
+        }
+        if let Some(v) = set {
+            Stepper { label: "Speed", text: machine_speed(units, f64::from(v)), onstep: move |d: i32| app.set(|p| { p.by_hand.insert(sport, step_speed(units, v, d)); }) }
+            p { class: "fine", "You can change it on the way. The story and the chases follow it." }
+        }
+    }
+}
+
+/// Kilometres or miles an hour, as on the display of a machine.
+pub fn machine_speed(units: Units, speed: f64) -> String {
+    let name = if units == Units::Metric { "km/h" } else { "mph" };
+    format!("{:.1} {name}", speed * 3600.0 / units.long())
+}
+
+/// Half a kilometre or mile an hour more or less, always on a round number.
+pub fn step_speed(units: Units, speed: f32, by: i32) -> f32 {
+    let factor = 3600.0 / units.long() as f32;
+    let halves = (speed * factor * 2.0).round() + by as f32;
+    halves.clamp(1.0, 60.0) / 2.0 / factor
+}
+
+#[component]
+fn Pool() -> Element {
+    let app = use_context::<App>();
+    let now = app.profile.read().pool_m;
+    let pools = [(25.0, "25 m"), (50.0, "50 m"), (20.0, "20 m"), (22.86, "25 yd"), (0.0, "Do not count")];
+    rsx! {
+        section { class: "card",
+            h2 { "Pool" }
+            div { class: "chips", role: "group", "aria-label": "Length of the pool",
+                for (m, name) in pools {
+                    button { key: "{name}", class: "chip", style: "padding-left:1rem", "aria-pressed": "{now == m}", onclick: move |_| app.set(|p| p.pool_m = m), "{name}" }
+                }
+            }
+            p { class: "fine", "Touch the large Length button after every length, or let somebody at the edge do it. No sensor counts them." }
+        }
     }
 }
 
@@ -306,12 +366,12 @@ fn Permissions(choice: Choice, onclose: EventHandler<()>) -> Element {
         }
     });
     let mut names: Vec<&'static str> = needed.iter().map(|n| n.0).collect();
-    if names.contains(&system::LOCATION) {
+    if system::IS_ANDROID && names.contains(&system::LOCATION) {
         names.push(system::COARSE);
     }
     rsx! {
         Sheet { title: "Before the first start", onclose,
-            p { class: "muted", "Android asks for these one after the other. You can say no; the recording then works with what is left." }
+            p { class: "muted", "The phone asks for these one after the other. You can say no; the recording then works with what is left." }
             for (_, name, why) in needed.iter() {
                 div { key: "{name}", b { "{name}" } p { class: "muted", "{why}" } }
             }
@@ -322,5 +382,109 @@ fn Permissions(choice: Choice, onclose: EventHandler<()>) -> Element {
             }, "Go on" }
             button { class: "text-button", onclick: move |_| { onclose.call(()); run::begin(app, &second); }, "Start without them" }
         }
+    }
+}
+
+/// A pace or a heart rate to stay in, chosen before the start.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Range {
+    goal: Limits,
+    /// Seconds for a kilometre or mile, or kilometres or miles an hour. For a pulse the zone.
+    at: i32,
+}
+
+#[component]
+fn Keep(sport: Sport, chosen: Signal<Option<Range>>) -> Element {
+    let app = use_context::<App>();
+    let units = app.profile.read().units;
+    let speed = sport.rate() == Rate::Speed;
+    let zones = Zones::heart(&use_context::<Training>().who.read(), sport);
+    // Changing the sport between running and riding makes this new.
+    use_hook(|| chosen.set(None));
+    let long = units.long();
+    let usual = match (speed, units) {
+        (true, _) => 20,
+        (false, Units::Metric) => 360,
+        (false, Units::Imperial) => 580,
+    };
+    let around = move |at: i32| {
+        let v = f64::from(at);
+        let (low, high) = if speed {
+            ((v - 2.0) * long / 3600.0, (v + 2.0) * long / 3600.0)
+        } else {
+            (long / (v + 10.0), long / (v - 10.0))
+        };
+        Range { goal: Limits::Speed(low, high), at }
+    };
+    let zone = {
+        let zones = zones.clone();
+        move |i: usize| {
+            let zone = zones.as_ref()?.zones.get(i)?;
+            let high = zone.high.unwrap_or(230.0).min(230.0);
+            Some(Range { goal: Limits::Heart(zone.low as u8, high as u8), at: i as i32 })
+        }
+    };
+    let rate = |v: f64| format!("{} {}", units.rate(sport, Some(v)), units.rate_name(sport));
+    let now = *chosen.read();
+    let kind = match now.map(|k| k.goal) {
+        Some(Limits::Speed(..)) => 1,
+        Some(Limits::Heart(..)) => 2,
+        _ => 0,
+    };
+    let first = zone.clone();
+    rsx! {
+        h2 { style: "margin-top:.5rem", "Keep to" }
+        Segments {
+            label: "Keep to",
+            options: vec!["Nothing".to_string(), if speed { "A speed" } else { "A pace" }.into(), "Heart rate".into()],
+            chosen: kind,
+            onchange: move |i: usize| match i {
+                1 => chosen.set(Some(around(usual))),
+                2 => match first(1) {
+                    Some(range) => chosen.set(Some(range)),
+                    None => app.warn("Your heart-rate zones need your year of birth or your highest pulse. Both are in the settings."),
+                },
+                _ => chosen.set(None),
+            },
+        }
+        match now {
+            Some(Range { goal: Limits::Speed(low, high), at }) => rsx! {
+                Stepper {
+                    label: if speed { "Speed" } else { "Pace" },
+                    text: rate(if speed { f64::from(at) * long / 3600.0 } else { long / f64::from(at) }),
+                    onstep: move |d: i32| {
+                        let at = if speed { (at + d).clamp(5, 70) } else { (at + d * 5).clamp(150, 1500) };
+                        chosen.set(Some(around(at)));
+                    },
+                }
+                p { class: "fine", "The coach speaks and the phone vibrates outside {units.rate(sport, Some(low))} to {units.rate(sport, Some(high))}, and once when you are back." }
+            },
+            Some(Range { goal: Limits::Heart(low, high), at }) => rsx! {
+                div { class: "chips", role: "group", "aria-label": "Zone",
+                    for (i, z) in zones.iter().flat_map(|z| &z.zones).enumerate() {
+                        button { key: "{i}", class: "chip", "aria-pressed": "{at == i as i32}",
+                            onclick: { let zone = zone.clone(); move |_| chosen.set(zone(i)) },
+                            "{z.name}"
+                        }
+                    }
+                }
+                p { class: "fine", "The coach speaks and the phone vibrates outside {low} to {high} beats a minute. This needs a heart-rate sensor. The first three minutes are for getting there." }
+            },
+            _ => rsx! {},
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_speed_of_a_machine_goes_in_halves() {
+        let v = step_speed(Units::Metric, 2.8, 0);
+        assert_eq!(machine_speed(Units::Metric, f64::from(v)), "10.0 km/h");
+        assert_eq!(machine_speed(Units::Metric, f64::from(step_speed(Units::Metric, v, 1))), "10.5 km/h");
+        assert_eq!(machine_speed(Units::Imperial, f64::from(step_speed(Units::Imperial, v, -1))), "5.5 mph");
+        assert_eq!(machine_speed(Units::Metric, f64::from(step_speed(Units::Metric, 0.2, -9))), "0.5 km/h");
     }
 }

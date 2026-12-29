@@ -7,7 +7,12 @@ use crate::{
     system,
 };
 use dioxus::prelude::*;
-use paceborne_core::{recorder::Settings, workout::Workout, Command, Phase, Sport};
+use paceborne_core::{
+    recorder::Settings,
+    sport::Rate,
+    workout::{Goal, Workout},
+    Command, Phase, Sport,
+};
 use paceborne_session::{MissionPlan, Plan};
 use paceborne_story::{chase::ChaseSettings, director::Plan as Length};
 use paceborne_tracker::{
@@ -26,6 +31,13 @@ pub struct Choice {
     /// Turn round at half of the length.
     pub and_back: bool,
     pub workout: Option<Workout>,
+    /// A pace or a pulse to keep to.
+    pub hold: Option<Goal>,
+}
+
+/// Sports on a machine that shows a speed.
+pub fn by_hand(sport: Sport) -> bool {
+    !sport.is_outdoor() && sport != Sport::PoolSwim && sport.rate() != Rate::None
 }
 
 pub fn plan(app: App, choice: &Choice) -> Plan {
@@ -51,6 +63,10 @@ pub fn plan(app: App, choice: &Choice) -> Plan {
             auto_lap: profile.auto_lap.then(|| profile.units.long()),
             height_cm: profile.height_cm.unwrap_or(170.0),
             stride: profile.stride_for(choice.sport),
+            pace: profile.by_hand.get(&choice.sport).filter(|_| by_hand(choice.sport)).map(|v| f64::from(*v)),
+            // In a workout the same button ends a part.
+            pool: Some(profile.pool_m)
+                .filter(|m| *m > 0.0 && choice.sport == Sport::PoolSwim && choice.workout.is_none()),
         },
         units: profile.units,
         cues: profile.cues.clone(),
@@ -60,6 +76,7 @@ pub fn plan(app: App, choice: &Choice) -> Plan {
         and_back: choice.and_back,
         mission,
         workout: choice.workout.clone(),
+        hold: choice.hold,
         gear: paceborne_diary::gear::usual(&app.store().borrow().kept().unwrap_or_default(), choice.sport)
             .map(|g| g.id.clone()),
         course: choice.sport.is_outdoor().then(|| consume_context::<Atlas>().book.course()).flatten(),
@@ -70,7 +87,7 @@ pub fn plan(app: App, choice: &Choice) -> Plan {
 /// The permissions that this recording still needs, with the reason for each.
 pub fn missing(app: App, sport: Sport) -> Vec<(&'static str, &'static str, &'static str)> {
     let mut out = Vec::new();
-    if !system::IS_ANDROID {
+    if !system::IS_PHONE {
         return out;
     }
     let phone = app.phone.peek();
@@ -81,7 +98,7 @@ pub fn missing(app: App, sport: Sport) -> Vec<(&'static str, &'static str, &'sta
             "To measure distance and pace and to draw your route. It is used only while you record and never leaves the phone.",
         ));
     }
-    if sport.has_steps() && phone.steps && phone.android >= 29 && !system::has(system::STEPS) {
+    if sport.has_steps() && phone.steps && (system::IS_IPHONE || phone.android >= 29) && !system::has(system::STEPS) {
         out.push((
             system::STEPS,
             "Physical activity",
@@ -98,16 +115,26 @@ pub fn missing(app: App, sport: Sport) -> Vec<(&'static str, &'static str, &'sta
     out
 }
 
-pub fn begin(mut app: App, choice: &Choice) {
-    let plan = plan(app, choice);
+pub fn begin(app: App, choice: &Choice) {
     let sport = choice.sport;
     app.set(|p| p.last_sport = sport);
+    begin_plan(app, plan(app, choice));
+}
+
+/// True when the recording began.
+pub fn begin_plan(mut app: App, plan: Plan) -> bool {
     let sample = *app.sample.peek();
     let link = if system::IS_ANDROID && !sample {
         let profile = app.profile.peek();
-        let launch = Launch { plan, devices: profile.sensors.clone(), other_sound: profile.other_sound };
+        let launch = Launch {
+            plan,
+            devices: profile.sensors.clone(),
+            other_sound: profile.other_sound,
+            plain: profile.plain_notices,
+        };
         if launch.write(&app.dir()).is_err() {
-            return app.warn("The recording could not start. Is the storage full?");
+            app.warn("The recording could not start. Is the storage full?");
+            return false;
         }
         system::act("begin");
         there(app)
@@ -117,17 +144,27 @@ pub fn begin(mut app: App, choice: &Choice) {
         } else {
             app.dir()
         };
+        #[cfg(target_os = "ios")]
+        crate::ios::others(app.profile.peek().other_sound);
         match crate::sim::start(&dir, plan, &app.profile.peek().sensors, sample) {
             Ok(host) => {
+                if sample {
+                    // The recording lives in a folder of its own, the voices do not.
+                    paceborne_tracker::packs(&app.dir()).into_iter().for_each(|pack| host.add_voices(pack));
+                }
                 crate::sending::serve(&app.dir(), &host);
                 Link::Here(host)
             }
-            Err(_) => return app.warn("The recording could not start. Is the storage full?"),
+            Err(_) => {
+                app.warn("The recording could not start. Is the storage full?");
+                return false;
+            }
         }
     };
     app.live.set(None);
     app.link.set(Some(link));
     app.open(Screen::Live);
+    true
 }
 
 fn there(app: App) -> Link {
@@ -147,6 +184,8 @@ pub fn resume(mut app: App) {
         system::act("resume");
         app.link.set(Some(there(app)));
     } else if let Ok(Some(host)) = Host::resume(&app.dir()) {
+        #[cfg(target_os = "ios")]
+        crate::ios::others(app.profile.peek().other_sound);
         app.link.set(Some(Link::Here(crate::sim::run(host, &app.profile.peek().sensors, false))));
     }
 }

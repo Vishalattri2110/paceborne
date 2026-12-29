@@ -4,6 +4,7 @@
 
 pub mod address;
 pub mod edit;
+pub mod field;
 pub mod filter;
 pub mod geo;
 pub mod recorder;
@@ -13,6 +14,7 @@ pub mod track;
 pub mod units;
 pub mod workout;
 
+pub use field::Field;
 pub use recorder::{Command, Event, Input, Live, Phase, Recorder, Settings};
 pub use sport::Sport;
 pub use track::{Activity, Lap, Point, Summary};

@@ -6,7 +6,7 @@ use paceborne_core::{
     splits::{calories, Body},
     track::{Activity, Point},
     units::Units,
-    workout::{Guide, Position, Say, Workout},
+    workout::{Goal, Guide, Hold, Position, Say, Workout},
 };
 use paceborne_formats::course::{Course, Cue};
 use paceborne_route::{
@@ -53,6 +53,8 @@ pub struct Plan {
     pub goal: Option<Length>,
     /// The same way back, from half of the goal on.
     pub and_back: bool,
+    /// A range to stay in all the way. A workout has ranges of its own.
+    pub hold: Option<Goal>,
     pub gear: Option<String>,
     /// The route to follow.
     pub course: Option<Course>,
@@ -81,6 +83,7 @@ impl Default for Plan {
             workout: None,
             goal: None,
             and_back: false,
+            hold: None,
             gear: None,
             course: None,
             races: Vec::new(),
@@ -178,6 +181,9 @@ pub struct RaceState {
 
 /// How long the result of a segment is shown.
 const RESULT_S: f64 = 30.0;
+
+/// A stop of this many seconds may be a forgotten recording.
+const REMIND_S: [f64; 3] = [600.0, 1800.0, 3600.0];
 
 struct Runner {
     racer: Racer,
@@ -283,6 +289,8 @@ pub struct State {
     pub notices: Vec<(f64, Notice)>,
     /// 0 to 1.
     pub goal: Option<f64>,
+    /// The range to stay in, and whether the runner is below (-1), in or above (1) it.
+    pub hold: Option<(Goal, i8)>,
     pub way: Option<WayState>,
     pub race: Option<RaceState>,
 }
@@ -300,6 +308,7 @@ pub struct Session {
     recorder: Recorder,
     director: Option<Director>,
     guide: Option<Guide>,
+    hold: Option<Hold>,
     state: MissionState,
     /// The batch that is heard, and which of its sounds are voices.
     speech: Option<(u32, Vec<bool>)>,
@@ -313,6 +322,8 @@ pub struct Session {
     follower: Option<Follower>,
     runners: Vec<Runner>,
     arrived: bool,
+    /// Since when nobody moves, in seconds of the recording, and how often that was said.
+    still: Option<(f64, usize)>,
 }
 
 impl Session {
@@ -338,6 +349,7 @@ impl Session {
             recorder: Recorder::new(plan.settings.clone()),
             director,
             guide: plan.workout.as_ref().map(Guide::new),
+            hold: plan.hold.filter(|_| plan.workout.is_none()).map(Hold::new),
             state,
             speech: None,
             notices: Vec::new(),
@@ -353,6 +365,7 @@ impl Session {
             follower: plan.course.clone().filter(|c| c.places.len() > 1).map(Follower::new),
             runners: plan.races.iter().map(Runner::new).collect(),
             arrived: false,
+            still: None,
             plan,
         }
     }
@@ -421,6 +434,10 @@ impl Session {
             workout_done: self.guide.as_ref().is_some_and(Guide::is_done),
             notices: self.notices.iter().rev().take(4).cloned().collect(),
             goal,
+            hold: self.hold.as_ref().map(|h| {
+                let side = h.goal().side(live.speed, live.heart, live.power);
+                (h.goal(), side.unwrap_or(0))
+            }),
             way: self.way(live.pos),
             race: self.race(),
             live,
@@ -525,6 +542,9 @@ impl Session {
         for event in events {
             self.on_event(&event, out);
         }
+        if matches!(input, Input::Tick) {
+            self.forgotten(out);
+        }
         match input {
             Input::Do(Command::Finish) if self.phase() == Phase::Finished => {
                 let actions = self.director.as_mut().map_or_else(Vec::new, Director::finish);
@@ -536,6 +556,26 @@ impl Session {
             }
             Input::Tick if self.phase() == Phase::Running => self.tick(out),
             _ => {}
+        }
+    }
+
+    /// Minutes of the present stop.
+    pub fn stopped_min(&self) -> Option<u32> {
+        let (since, _) = self.still?;
+        Some(((self.recorder.live().elapsed_s - since) / 60.0) as u32)
+    }
+
+    /// Reminds somebody who has forgotten the recording.
+    fn forgotten(&mut self, out: &mut Vec<Effect>) {
+        if !matches!(self.phase(), Phase::Paused | Phase::Resting) {
+            self.still = None;
+            return;
+        }
+        let now = self.recorder.live().elapsed_s;
+        let (since, said) = self.still.get_or_insert((now, 0));
+        if REMIND_S.get(*said).is_some_and(|s| now - *since >= *s) {
+            *said += 1;
+            out.push(Effect::Buzz(Buzz::Long));
         }
     }
 
@@ -614,6 +654,10 @@ impl Session {
             }
             self.guide_said(said);
         }
+        if let Some(said) = self.hold.as_mut().and_then(|h| h.tick(live.moving_s, live.speed, live.heart, live.power)) {
+            out.push(Effect::Buzz(if said == Say::TooFast { Buzz::Long } else { Buzz::Short }));
+            self.guide_said(vec![said]);
+        }
         self.guide_along(&live, out);
         self.race_on(&live, out);
         self.goal(&live, out);
@@ -666,6 +710,10 @@ impl Session {
                 Say::Soon(_) => self.wait(cues::one("ten-seconds")),
                 Say::TooSlow => self.wait(cues::one("speed-up")),
                 Say::TooFast => self.wait(cues::one("slow-down")),
+                Say::Back => {
+                    let pace = matches!(self.hold.as_ref().map(Hold::goal), Some(Goal::Speed(..)));
+                    self.wait(cues::one(if pace { "good-pace" } else { "keep-going" }));
+                }
                 Say::Done => self.wait(cues::one("goal-reached")),
             }
         }
@@ -782,6 +830,12 @@ impl Session {
                 activity.name = workout.name.clone();
             }
             activity.extra.insert("workout".into(), serde_json::to_value(workout).unwrap_or_default());
+        }
+        if let Some(pool) = self.plan.settings.pool {
+            activity.extra.insert("pool_m".into(), pool.into());
+        }
+        if self.recorder.settings().pace.is_some() && !activity.sport.is_outdoor() {
+            activity.extra.insert("pace_by_hand".into(), true.into());
         }
         Recording {
             activity,

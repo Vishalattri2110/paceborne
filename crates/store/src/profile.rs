@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-use paceborne_core::{splits::Body, Sport, Units};
+use paceborne_core::{field, splits::Body, Field, Sport, Units};
 use paceborne_session::CueSettings;
 use paceborne_story::ChaseSettings;
 use serde::{Deserialize, Serialize};
@@ -70,12 +70,26 @@ pub struct Profile {
     pub goals: Goals,
     /// Sensors that connect by themselves when a recording starts.
     pub sensors: Vec<Sensor>,
+    /// Scales, cuffs and meters. They are not part of a run.
+    pub meters: Vec<Sensor>,
     /// Where daily values come from, the most trusted first.
     pub origins: Vec<String>,
     /// Read Health Connect about once an hour.
     pub health_daily: bool,
     /// Write own recordings to Health Connect.
     pub health_write: bool,
+    /// Ask who it is before anything is shown.
+    pub lock: bool,
+    /// Notifications say nothing about what they are for.
+    pub plain_notices: bool,
+    /// The values on the screen during a recording.
+    pub fields: Vec<Field>,
+    /// Indoor sports whose speed is set by hand, with the last one in metres per second.
+    pub by_hand: BTreeMap<Sport, f32>,
+    /// The length of the pool in metres. 0: do not count lengths.
+    pub pool_m: f64,
+    /// Ask a weather service about outdoor activities.
+    pub weather: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -99,6 +113,16 @@ impl Default for Goals {
     fn default() -> Self {
         // 150 minutes a week: World Health Organization, 2020.
         Goals { steps: 8000, active_minutes_week: 150, runs_week: 3, meters_week: 15_000.0 }
+    }
+}
+
+impl Profile {
+    /// Meeting other people over a server starts in the year of this birthday.
+    pub const SOCIAL_AGE: i32 = 16;
+
+    /// Too young for the social parts. Without a year of birth nobody is.
+    pub fn is_young(&self, year: i32) -> bool {
+        self.birth_year.is_some_and(|b| year - b < Profile::SOCIAL_AGE)
     }
 }
 
@@ -130,9 +154,16 @@ impl Default for Profile {
             battery_seen: false,
             goals: Goals::default(),
             sensors: Vec::new(),
+            meters: Vec::new(),
             origins: Vec::new(),
             health_daily: false,
             health_write: false,
+            lock: false,
+            plain_notices: false,
+            fields: field::USUAL.to_vec(),
+            by_hand: BTreeMap::new(),
+            pool_m: 25.0,
+            weather: false,
         }
     }
 }
@@ -164,5 +195,18 @@ impl Profile {
         let old = self.stride_for(sport);
         let known = self.stride.contains_key(&sport);
         self.stride.insert(sport, if known { old + (seen - old) * 0.3 } else { seen });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn young_people_are_known_by_their_year() {
+        let born = |y| Profile { birth_year: y, ..Profile::default() };
+        assert!(born(Some(2012)).is_young(2026));
+        assert!(!born(Some(2010)).is_young(2026));
+        assert!(!born(None).is_young(2026));
     }
 }

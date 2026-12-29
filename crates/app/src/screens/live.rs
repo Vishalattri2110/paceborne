@@ -1,22 +1,26 @@
 // SPDX-License-Identifier: Apache-2.0
 //! The screen for while you move: few, large numbers and buttons that cold fingers can hit.
 
-use super::maps::Page;
+use super::{
+    maps::Page,
+    start::{machine_speed, step_speed},
+};
 use crate::{
     model::{App, Screen},
     run, system,
     ui::{
         icons::{sport as sport_icon, Glyph, Icon},
-        parts::Sheet,
+        parts::{Segments, Sheet},
     },
 };
 use dioxus::prelude::*;
 use paceborne_core::{
     sport::Rate,
     units::{clock, Units},
-    workout::Length,
-    Command, Phase,
+    workout::{Goal, Length},
+    Command, Field, Phase,
 };
+use paceborne_device::Load;
 use paceborne_session::{MissionState, Notice, State};
 use paceborne_story::{base::item_name, library::library};
 use paceborne_tracker::{link::Ask, DeviceState, Status};
@@ -25,20 +29,17 @@ use paceborne_tracker::{link::Ask, DeviceState, Status};
 pub fn Live() -> Element {
     let app = use_context::<App>();
     let Some(status) = app.live.read().clone() else {
-        return rsx! {
-            div { class: "live", style: "align-items:center;justify-content:center;text-align:center",
-                p { class: "muted", role: "status", "Getting ready" }
-                button { class: "text-button", onclick: move |_| { app.back(); }, "Back" }
-            }
-        };
+        return rsx! { Waiting {} };
     };
     let state = &status.state;
     let live = &state.live;
     let units = state.units;
     let ended = live.phase == Phase::Finished;
     let distance = live.sport.rate() != Rate::None;
+    let fields = app.profile.read().fields.clone();
+    let mut locked = use_signal(|| false);
     rsx! {
-        div { class: "live",
+        div { class: if locked() && !ended { "live locked" } else { "live" },
             Top { status: status.clone() }
             if status.held {
                 button { class: "card press flat", onclick: move |_| run::tell(app, Ask::Hold(false)),
@@ -60,12 +61,17 @@ pub fn Live() -> Element {
                 }
             }
             div { class: "live-grid",
-                if distance {
-                    Cell { name: "Time", value: clock(live.moving_s) }
-                    Cell { name: format!("Pace now {}", units.rate_name(live.sport)), value: units.rate(live.sport, live.speed) }
-                    Cell { name: format!("Average {}", units.rate_name(live.sport)), value: units.rate(live.sport, live.avg_speed) }
+                // Without a distance the time is the large number.
+                for f in fields.into_iter().filter(|f| distance || !(f.has_rate() || *f == Field::Time)) {
+                    Cell { key: "{f:?}",
+                        name: format!("{} {}", f.name(live.sport), f.unit(live.sport, units)),
+                        value: f.text(live, state.kcal, units),
+                        tone: if f == Field::Heart { "heart" } else { "" },
+                    }
                 }
-                Cell { name: "Heart rate", tone: "heart", value: live.heart.map_or("\u{2013}".into(), |h| h.to_string()) }
+            }
+            if let Some((goal, side)) = state.hold {
+                Keeping { goal, side, sport: live.sport, units }
             }
             if let Some(w) = &state.workout {
                 div { class: "live-story",
@@ -74,18 +80,20 @@ pub fn Live() -> Element {
                         match w.left {
                             Some(Length::Seconds(s)) => clock(s),
                             Some(Length::Meters(m)) => format!("{} m", m.round()),
-                            _ => "Press lap".into(),
+                            _ => "As long as you like".into(),
                         }
                     }
                     div { class: "meter", i { style: "width:{w.done * 100.0:.0}%" } }
                     if let Some(next) = &w.next { p { class: "muted", "Then: {next}" } }
                 }
             }
+            if let (Some(speed), false) = (live.pace, locked()) { Machine { speed, units } }
+            if status.steers { Trainer { load: status.load, watts: live.power } }
             if let Some(race) = &state.race { super::segments::RaceStrip { race: race.clone(), units } }
             if let Some(way) = &state.way { super::live_map::NextTurn { way: way.clone(), units } }
             if let Some(mission) = &state.mission { MissionPanel { mission: mission.clone(), line: status.line, state: state.clone() } }
             if live.sport.is_outdoor() && state.mission.is_none() && state.workout.is_none() { super::live_map::LiveCard {} }
-            Controls { phase: live.phase, ended }
+            if locked() && !ended { Unlock { onopen: move |()| locked.set(false) } } else { Controls { phase: live.phase, ended, parts: state.workout.is_some(), lengths: live.lengths, onlock: move |()| locked.set(true) } }
         }
     }
 }
@@ -96,6 +104,105 @@ fn Cell(name: String, value: String, #[props(default)] tone: String) -> Element 
         div { class: "live-cell {tone}",
             p { class: "value", "{value}" }
             p { class: "name", "{name}" }
+        }
+    }
+}
+
+/// The range to stay in, and which side of it the runner is on.
+#[component]
+fn Keeping(goal: Goal, side: i8, sport: paceborne_core::Sport, units: Units) -> Element {
+    let (range, low, high) = match goal {
+        Goal::Speed(low, high) => (
+            format!("{} to {} {}", units.rate(sport, Some(low)), units.rate(sport, Some(high)), units.rate_name(sport)),
+            "Faster",
+            "Slower",
+        ),
+        Goal::Heart(low, high) => (format!("{low} to {high} beats a minute"), "A little harder", "Easier"),
+        Goal::Power(low, high) => (format!("{low} to {high} watts"), "A little harder", "Easier"),
+    };
+    rsx! {
+        div { class: if side == 0 { "keeping" } else { "keeping off" },
+            span { "Keep to {range}" }
+            b { role: "status", if side < 0 { "{low}" } else if side > 0 { "{high}" } }
+        }
+    }
+}
+
+/// Covers the buttons so that rain and pockets press nothing.
+#[component]
+fn Unlock(onopen: EventHandler<()>) -> Element {
+    let mut holding = use_signal(|| false);
+    let mut turn = use_signal(|| 0u32);
+    rsx! {
+        div { class: "push live-bottom",
+            button { class: if holding() { "button second full unlock holding" } else { "button second full unlock" },
+                onpointerdown: move |_| {
+                    holding.set(true);
+                    turn += 1;
+                    let mine = *turn.peek();
+                    spawn(async move {
+                        tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
+                        if *holding.peek() && *turn.peek() == mine {
+                            onopen.call(());
+                        }
+                    });
+                },
+                onpointerup: move |_| holding.set(false),
+                onpointerleave: move |_| holding.set(false),
+                onpointercancel: move |_| holding.set(false),
+                // The key of a keyboard or a screen reader is no accident.
+                onkeydown: move |e| if matches!(e.key(), Key::Enter) { onopen.call(()) },
+                span { class: "fill" }
+                Glyph { icon: Icon::Lock, size: 20 }
+                span { "Hold to unlock" }
+            }
+        }
+    }
+}
+
+/// The speed that was set by hand.
+#[component]
+fn Machine(speed: f64, units: Units) -> Element {
+    let app = use_context::<App>();
+    let step = move |by| run::tell(app, Ask::Pace(step_speed(units, speed as f32, by)));
+    let text = machine_speed(units, speed);
+    rsx! {
+        div { class: "live-story trainer", role: "group", "aria-label": "Speed of the machine",
+            div { class: "steer",
+                button { class: "side", "aria-label": "Slower", onclick: move |_| step(-1), Glyph { icon: Icon::Minus, size: 28 } }
+                p { role: "status", b { "{text}" } }
+                button { class: "side", "aria-label": "Faster", onclick: move |_| step(1), Glyph { icon: Icon::Plus, size: 28 } }
+            }
+            p { class: "fine", "Set it to what the machine shows." }
+        }
+    }
+}
+
+/// How hard a connected trainer is.
+#[component]
+fn Trainer(load: Option<Load>, watts: Option<u16>) -> Element {
+    let app = use_context::<App>();
+    let tell = move |load: Load| run::tell(app, Ask::Load(load));
+    let shown = load.unwrap_or(Load::Slope(0.0));
+    let slope = matches!(shown, Load::Slope(_));
+    // Changing the way starts from what the rider does now.
+    let other = move |i: usize| match i {
+        0 if !slope => tell(Load::Slope(0.0)),
+        1 if slope => tell(Load::Watts(watts.filter(|w| *w > 0).unwrap_or(100) / 10 * 10)),
+        _ => {}
+    };
+    let (text, unit) = match shown {
+        Load::Watts(w) => (w.to_string(), "watts"),
+        Load::Slope(s) => (format!("{s:.1}").replace('-', "\u{2212}"), "% slope"),
+    };
+    rsx! {
+        div { class: "live-story trainer", role: "group", "aria-label": "Trainer",
+            Segments { label: "Trainer", options: vec!["Slope".to_string(), "Watts".to_string()], chosen: usize::from(!slope), onchange: other }
+            div { class: "steer",
+                button { class: "side", "aria-label": "Easier", onclick: move |_| tell(shown.step(false)), Glyph { icon: Icon::Minus, size: 28 } }
+                p { role: "status", b { "{text}" } " {unit}" }
+                button { class: "side", "aria-label": "Harder", onclick: move |_| tell(shown.step(true)), Glyph { icon: Icon::Plus, size: 28 } }
+            }
         }
     }
 }
@@ -237,10 +344,16 @@ fn MissionPanel(mission: MissionState, line: Option<usize>, state: State) -> Ele
 }
 
 #[component]
-fn Controls(phase: Phase, ended: bool) -> Element {
+fn Controls(phase: Phase, ended: bool, parts: bool, lengths: Option<usize>, onlock: EventHandler<()>) -> Element {
     let app = use_context::<App>();
     let mut holding = use_signal(|| 0u32);
     let mut asking = use_signal(|| false);
+    // In a workout the button ends the part and begins the next one.
+    let lap = match (parts, lengths) {
+        (true, _) => "Next part",
+        (_, Some(_)) => "Length",
+        _ => "Lap",
+    };
     if ended {
         return rsx! {
             div { class: "push",
@@ -256,8 +369,12 @@ fn Controls(phase: Phase, ended: bool) -> Element {
     };
     rsx! {
         div { class: "push live-bottom",
+            // Wet fingers need something large.
+            if let Some(n) = lengths {
+                button { class: "button lamp full", style: "min-height:6rem;font-size:1.5rem;margin-bottom:1rem", disabled: paused, onclick: move |_| run::tell(app, Ask::Do(Command::Lap)), "Length done: {n}" }
+            }
             div { class: "live-controls",
-                button { class: "side", "aria-label": "Lap", onclick: move |_| run::tell(app, Ask::Do(Command::Lap)), Glyph { icon: Icon::Lap, size: 28 } }
+                button { class: "side", "aria-label": "{lap}", onclick: move |_| run::tell(app, Ask::Do(Command::Lap)), Glyph { icon: Icon::Lap, size: 28 } }
                 button { class: "main", "aria-label": if paused { "Go on" } else { "Pause" },
                     onclick: move |_| run::tell(app, Ask::Do(if paused { Command::Resume } else { Command::Pause })),
                     Glyph { icon: if paused { Icon::Go } else { Icon::Pause }, size: 40 }
@@ -286,9 +403,13 @@ fn Controls(phase: Phase, ended: bool) -> Element {
                 }
             }
             div { class: "control-names", "aria-hidden": "true",
-                span { "Lap" }
+                span { "{lap}" }
                 span { if paused { "Go on" } else { "Pause" } }
                 span { "Finish" }
+            }
+            div { class: "live-extra",
+                button { class: "text-button", onclick: move |_| onlock.call(()), Glyph { icon: Icon::Lock, size: 18 } "Lock the screen" }
+                if paused { button { class: "text-button", onclick: move |_| app.open(Screen::Values), "Choose the values" } }
             }
         }
         if *asking.read() {
@@ -298,6 +419,26 @@ fn Controls(phase: Phase, ended: bool) -> Element {
                 button { class: "button second full", onclick: move |_| asking.set(false), "Keep recording" }
                 button { class: "text-button tone-heart", onclick: move |_| { asking.set(false); run::tell(app, Ask::Discard); app.back(); }, "Throw it away" }
             }
+        }
+    }
+}
+
+/// Before the first word of the recording. The system can refuse to start one, and says so only
+/// to itself.
+#[component]
+fn Waiting() -> Element {
+    let app = use_context::<App>();
+    let mut long = use_signal(|| false);
+    use_future(move || async move {
+        tokio::time::sleep(std::time::Duration::from_secs(12)).await;
+        long.set(true);
+    });
+    rsx! {
+        div { class: "live", style: "align-items:center;justify-content:center;text-align:center",
+            p { class: "muted", role: "status",
+                if long() { "The recording has not started. Go back and press Start again." } else { "Getting ready" }
+            }
+            button { class: "text-button", onclick: move |_| { app.back(); }, "Back" }
         }
     }
 }

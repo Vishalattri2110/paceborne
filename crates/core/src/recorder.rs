@@ -22,11 +22,23 @@ pub struct Settings {
     pub height_cm: f32,
     /// How much longer this person's steps are than the usual ones for the height.
     pub stride: f32,
+    /// Metres per second as set by hand, where nothing else measures it: the number a treadmill shows.
+    pub pace: Option<f64>,
+    /// Metres of a pool. `Command::Lap` then counts one length.
+    pub pool: Option<f64>,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { sport: Sport::Run, auto_pause: true, auto_lap: Some(1000.0), height_cm: 170.0, stride: 1.0 }
+        Settings {
+            sport: Sport::Run,
+            auto_pause: true,
+            auto_lap: Some(1000.0),
+            height_cm: 170.0,
+            stride: 1.0,
+            pace: None,
+            pool: None,
+        }
     }
 }
 
@@ -57,6 +69,8 @@ pub enum Input {
     Power(u16),
     /// Metres per second from a foot pod, wheel or treadmill.
     SensorSpeed(f32),
+    /// The speed that the runner set by hand, in metres per second.
+    Pace(f32),
     Do(Command),
 }
 
@@ -109,6 +123,10 @@ pub struct Live {
     pub accuracy: Option<f32>,
     /// The distance comes from steps, because there are no positions.
     pub by_steps: bool,
+    /// The speed that was set by hand and is used now.
+    pub pace: Option<f64>,
+    /// Lengths of the pool.
+    pub lengths: Option<usize>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -306,6 +324,11 @@ impl Recorder {
             Input::SensorSpeed(v) => {
                 self.sensor_speed = Some(Fresh { value: f64::from(*v).max(0.0), ms: self.now });
             }
+            Input::Pace(v) => {
+                if let Some(pace) = &mut self.settings.pace {
+                    *pace = f64::from(*v).clamp(0.0, f64::from(self.settings.sport.top_speed()));
+                }
+            }
             Input::Do(command) => self.command(*command, &mut out),
         }
         out
@@ -331,7 +354,17 @@ impl Recorder {
                 (self.still, self.going) = (0, 0);
                 self.set(Phase::Running, out);
             }
-            (Command::Lap, Phase::Running | Phase::Resting) => self.end_lap(true, out),
+            (Command::Lap, Phase::Running | Phase::Resting) => {
+                // Two touches within three seconds are one length.
+                if let Some(pool) = self.settings.pool {
+                    if self.t().saturating_sub(self.lap_from.0) < 3000 {
+                        return;
+                    }
+                    self.dist += pool;
+                    self.sample();
+                }
+                self.end_lap(true, out);
+            }
             (Command::Finish, Phase::Running | Phase::Resting | Phase::Paused) => {
                 self.sample();
                 if !self.laps.is_empty() && self.dist - self.lap_from.1 > 1.0 {
@@ -448,7 +481,12 @@ impl Recorder {
         }
         self.steps += n;
         let positions = self.settings.sport.is_outdoor() && Fresh::within(&self.fix, self.now, LOST).is_some();
-        if self.is_on() && self.settings.sport.has_steps() && !positions && self.sensor_now().is_none() {
+        if self.is_on()
+            && self.settings.sport.has_steps()
+            && !positions
+            && self.sensor_now().is_none()
+            && self.pace().is_none()
+        {
             let way = self.step_way(n);
             self.dist += way;
             if self.anchor.is_some() {
@@ -474,9 +512,17 @@ impl Recorder {
         Fresh::within(&self.sensor_speed, self.now, 5000)
     }
 
+    /// The speed set by hand counts only where no position and no sensor tells it.
+    fn pace(&self) -> Option<f64> {
+        self.settings.pace.filter(|_| !self.settings.sport.is_outdoor() && self.sensor_now().is_none())
+    }
+
     /// How fast it goes now, from the best source there is.
     fn speed_now(&self) -> Option<f64> {
         if let Some(v) = self.sensor_now() {
+            return Some(v);
+        }
+        if let Some(v) = self.pace() {
             return Some(v);
         }
         if self.settings.sport.is_outdoor() {
@@ -523,7 +569,7 @@ impl Recorder {
         if self.is_on() {
             let seconds = ms as f64 / 1000.0;
             self.moving_s += seconds;
-            if let Some(v) = self.sensor_now().filter(|_| !self.settings.sport.is_outdoor()) {
+            if let Some(v) = self.sensor_now().or(self.pace()).filter(|_| !self.settings.sport.is_outdoor()) {
                 self.dist += v * seconds.min(5.0);
             }
             if let Some(alt) = self.alt {
@@ -634,6 +680,8 @@ impl Recorder {
                 && self.has_steps
                 && started
                 && Fresh::within(&self.fix, self.now, LOST).is_none(),
+            pace: self.pace(),
+            lengths: self.settings.pool.map(|m| (self.dist / m).round() as usize),
         }
     }
 
@@ -852,5 +900,49 @@ mod tests {
         assert_eq!(run.r.live().heart, None);
         run.give(Input::Heart(0));
         assert_eq!(run.r.live().heart, None);
+    }
+
+    #[test]
+    fn a_speed_set_by_hand_makes_the_way() {
+        let mut r = Recorder::new(Settings { sport: Sport::Treadmill, pace: Some(3.0), ..Settings::default() });
+        r.input(0, &Input::Do(Command::Start));
+        let go = |r: &mut Recorder, from: i64, to: i64| {
+            (from..to).for_each(|s| {
+                // Steps are counted and add nothing.
+                r.input(s * 1000, &Input::Steps(3));
+                r.input(s * 1000, &Input::Tick);
+            })
+        };
+        go(&mut r, 1, 101);
+        assert!((r.live().meters - 300.0).abs() < 3.0, "{}", r.live().meters);
+        r.input(100_500, &Input::Pace(2.0));
+        go(&mut r, 101, 201);
+        assert!((r.live().meters - 500.0).abs() < 5.0, "{}", r.live().meters);
+        assert_eq!((r.live().pace, r.live().phase, r.live().steps), (Some(2.0), Phase::Running, 600));
+        // A sensor knows better.
+        r.input(201_000, &Input::SensorSpeed(4.0));
+        assert_eq!(r.live().pace, None);
+        // Outside the hand says nothing.
+        let mut r = Recorder::new(Settings { pace: Some(3.0), ..Settings::default() });
+        r.input(0, &Input::Do(Command::Start));
+        (1..60).for_each(|s| drop(r.input(s * 1000, &Input::Tick)));
+        assert_eq!(r.live().meters, 0.0);
+    }
+
+    #[test]
+    fn counts_the_lengths_of_a_pool() {
+        let mut r = Recorder::new(Settings { sport: Sport::PoolSwim, pool: Some(25.0), ..Settings::default() });
+        r.input(0, &Input::Do(Command::Start));
+        for s in 1..=120 {
+            r.input(s * 1000, &Input::Tick);
+            if s % 30 == 0 {
+                r.input(s * 1000 + 100, &Input::Do(Command::Lap));
+                r.input(s * 1000 + 600, &Input::Do(Command::Lap));
+            }
+        }
+        assert_eq!((r.live().meters, r.live().lengths, r.laps().len()), (100.0, Some(4), 4));
+        r.input(121_000, &Input::Do(Command::Finish));
+        assert_eq!((r.summary().meters, r.laps().len()), (100.0, 4));
+        assert!(r.laps().iter().all(|l| l.meters == 25.0 && (29.0..31.5).contains(&l.moving_s)));
     }
 }

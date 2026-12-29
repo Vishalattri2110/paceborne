@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 use paceborne_audio::{Pack, Player, Voices};
 use paceborne_core::{geo::Pos, track::way_live, Command, Input, Phase};
-use paceborne_device::{Reading, Sensors};
+use paceborne_device::{Load, Reading, Sensors};
 use paceborne_formats::course::Course;
 use paceborne_session::{Buzz, Effect, Journal, Plan, Session, SessionInput, State};
 use paceborne_store::{
@@ -25,6 +25,12 @@ const LAST_SCENE: i64 = 240;
 #[serde(rename_all = "kebab-case")]
 pub enum Order {
     Buzz(Buzz),
+    /// Bytes for a machine that is steered.
+    Write {
+        address: String,
+        number: u16,
+        bytes: Vec<u8>,
+    },
     /// Everything is saved and said; the host may close.
     Close,
 }
@@ -59,6 +65,10 @@ pub struct Status {
     /// The sound stands still because of a call or pulled headphones.
     pub held: bool,
     pub devices: Vec<Device>,
+    /// A machine that can be steered is connected.
+    pub steers: bool,
+    /// What it was told.
+    pub load: Option<Load>,
     /// Only when it was asked for.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub way: Option<Way>,
@@ -91,6 +101,8 @@ pub struct Launch {
     pub plan: Plan,
     pub devices: Vec<Sensor>,
     pub other_sound: OtherSound,
+    /// The notification shows no values.
+    pub plain: bool,
 }
 
 const LAUNCH: &str = "launch.json";
@@ -114,6 +126,18 @@ struct Inner {
     orders: Vec<Order>,
     held: bool,
     devices: Vec<Device>,
+    /// The address of the machine that agreed to be steered.
+    machine: Option<String>,
+    load: Option<Load>,
+}
+
+impl Inner {
+    fn steer(&mut self) {
+        let (Some(address), Some(load)) = (self.machine.clone(), self.load) else { return };
+        // Only the last word counts.
+        self.orders.retain(|o| !matches!(o, Order::Write { .. }));
+        self.orders.push(Order::Write { address, number: paceborne_device::CONTROL, bytes: load.bytes() });
+    }
 }
 
 pub struct Host {
@@ -129,9 +153,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 /// Voice packs in the data folder.
-pub fn voices(dir: &Path) -> Voices {
-    let mut voices = Voices::default();
-    voices.set_spoken(dir.join(SPOKEN));
+pub fn packs(dir: &Path) -> Vec<Pack> {
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir.join("voices"))
         .into_iter()
         .flatten()
@@ -140,11 +162,13 @@ pub fn voices(dir: &Path) -> Voices {
         .filter(|p| p.extension().is_some_and(|e| e == "pack"))
         .collect();
     files.sort();
-    for file in files {
-        if let Ok(pack) = Pack::open(&file) {
-            voices.add(pack);
-        }
-    }
+    files.iter().filter_map(|file| Pack::open(file).ok()).collect()
+}
+
+fn voices(dir: &Path) -> Voices {
+    let mut voices = Voices::default();
+    voices.set_spoken(dir.join(SPOKEN));
+    packs(dir).into_iter().for_each(|pack| voices.add(pack));
     voices
 }
 
@@ -220,6 +244,8 @@ impl Host {
                 orders: Vec::new(),
                 held: false,
                 devices: Vec::new(),
+                machine: None,
+                load: None,
             }),
         }
     }
@@ -256,9 +282,28 @@ impl Host {
                 Reading::Cadence(c) => self.sensor(ms, Input::Cadence(c)),
                 Reading::Watts(w) => self.sensor(ms, Input::Power(w.max(0) as u16)),
                 Reading::Battery(b) => self.battery(address, b),
-                Reading::Beat(_) | Reading::Distance(_) | Reading::Incline(_) => {}
+                Reading::Steered(yes) => self.steered(address, yes),
+                Reading::Beat(_) | Reading::Distance(_) | Reading::Incline(_) | Reading::Measured(_) => {}
             }
         }
+    }
+
+    fn steered(&self, address: &str, yes: bool) {
+        let mut inner = lock(&self.inner);
+        if yes {
+            inner.machine = Some(address.into());
+            // It was away and has forgotten what it was told.
+            inner.steer();
+        } else if inner.machine.as_deref() == Some(address) {
+            inner.machine = None;
+        }
+    }
+
+    /// Tells the connected trainer how hard to be.
+    pub fn load(&self, load: Load) {
+        let mut inner = lock(&self.inner);
+        inner.load = Some(load.within());
+        inner.steer();
     }
 
     pub fn command(&self, ms: i64, command: Command) {
@@ -373,6 +418,9 @@ impl Host {
 
     pub fn device(&self, device: Device) {
         let mut inner = lock(&self.inner);
+        if device.state != DeviceState::Connected && inner.machine.as_ref() == Some(&device.address) {
+            inner.machine = None;
+        }
         match inner.devices.iter_mut().find(|d| d.address == device.address) {
             Some(old) => {
                 let battery = device.battery.or(old.battery);
@@ -394,6 +442,9 @@ impl Host {
         let units = inner.session.plan().units;
         let title = match live.phase {
             Phase::Ready => "Ready".into(),
+            Phase::Paused | Phase::Resting if inner.session.stopped_min().is_some_and(|m| m >= 10) => {
+                "Still recording. Finished?".into()
+            }
             Phase::Paused => "Paused".into(),
             Phase::Resting => "Resting".into(),
             Phase::Finished => "Saving".into(),
@@ -433,6 +484,8 @@ impl Host {
             line: line.and_then(|(number, index)| inner.session.line(number, index)),
             held: inner.held,
             devices: inner.devices.clone(),
+            steers: inner.machine.is_some(),
+            load: inner.load,
             way: None,
             course: None,
         }
@@ -498,6 +551,36 @@ mod tests {
         assert_eq!(Some(&all[0].id), host.status().saved.as_ref());
         assert!(store.story().unwrap().is_done("s01m01"));
         assert_eq!(all[0].extra["mission"]["finished"], true);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_trainer_is_told_again_when_it_comes_back() {
+        let dir = folder("trainer");
+        let mut ms = 1_760_000_000_000;
+        let host = Host::begin(&dir, Plan::default(), ms).unwrap();
+        let device = |state| Device { address: "bike".into(), state, ..Device::default() };
+        let mut written = |host: &Host| {
+            ms += 1000;
+            let orders = host.tick(ms).into_iter();
+            orders
+                .filter_map(|o| if let Order::Write { bytes, .. } = o { Some(bytes) } else { None })
+                .collect::<Vec<_>>()
+        };
+        host.load(Load::Watts(150));
+        assert!(written(&host).is_empty() && !host.status().steers);
+        host.device(device(DeviceState::Connected));
+        host.bytes(1, "bike", paceborne_device::CONTROL, &[0x80, 0, 1]);
+        assert_eq!(written(&host), [Load::Watts(150).bytes()]);
+        host.load(Load::Watts(160));
+        host.load(Load::Watts(170));
+        assert_eq!(written(&host), [Load::Watts(170).bytes()]);
+        host.device(device(DeviceState::Lost));
+        assert!(!host.status().steers);
+        host.device(device(DeviceState::Connected));
+        host.bytes(2, "bike", paceborne_device::CONTROL, &[0x80, 0, 1]);
+        assert_eq!(written(&host), [Load::Watts(170).bytes()]);
+        assert_eq!(host.status().load, Some(Load::Watts(170)));
         std::fs::remove_dir_all(dir).unwrap();
     }
 

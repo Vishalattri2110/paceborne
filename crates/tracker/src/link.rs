@@ -4,6 +4,7 @@
 
 use crate::{Host, Status};
 use paceborne_core::{Command, Input};
+use paceborne_device::Load;
 use paceborne_session::SessionInput;
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::Arc};
@@ -16,6 +17,10 @@ pub enum Ask {
     Choose(usize),
     Skip,
     Hold(bool),
+    /// How hard the connected trainer is.
+    Load(Load),
+    /// The speed on the treadmill, in metres per second.
+    Pace(f32),
     Discard,
     /// The way from this point of the recording on.
     Way(usize),
@@ -35,6 +40,8 @@ pub fn answer(host: &Host, ask: &Ask) -> Status {
         Ask::Choose(option) => host.input(ms, SessionInput::Choose(*option)),
         Ask::Skip => host.input(ms, SessionInput::Skip),
         Ask::Hold(held) => host.hold(*held),
+        Ask::Load(load) => host.load(*load),
+        Ask::Pace(v) => host.input(ms, SessionInput::Sensor(Input::Pace(*v))),
         Ask::Discard => host.discard(),
         Ask::Course => return Status { course: host.course(), ..host.status() },
         Ask::Way(from) => return Status { way: Some(host.way(*from)), ..host.status() },
