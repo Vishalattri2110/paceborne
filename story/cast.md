@@ -145,3 +145,9 @@ role Somebody at Quern
 voice boy, 16, Scottish, hoarse and hesitant
 sound A voice that has not been used for a long time. Few words, each one tried out first. In season 2 there are more of them, and the gaps grow shorter, but they never quite go.
 about He has a room full of voices and is shy of his own.
+
+## wray: Noel Wray
+role Radio officer of the Margaret Fell
+voice man, 41, West Country English, calm and level
+sound A warm, round, rural voice that never rises. The worse things are, the more polite he gets. Leaves room after each sentence, out of habit, for the other station to answer.
+about On the Night of the Boats he asked four times whether Harrow was there. He has been given somebody else's place in a lifeboat, and has not yet told anybody whose.

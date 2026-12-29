@@ -726,3 +726,166 @@ One pin for each. Three hundred and ninety-two pins, and we ran out at two hundr
 There is a pencil on a string. If you have been out to somebody, put a line. If you know what they are called, put that. If you only said good morning, that counts.
 
 *By noon on the first day there was not a pin without a line.*
+
+## the-rounds: The Rounds
+Painted on the kitchen wall at Harrow, beside the map. First week.
+
+**Shore field and lane**, the courier. **Church bank**, Captain Moss. **Hollin**, J. Thwaite and D. Thwaite. **The sands**, Saint Ebb's. **Skellow moor**, whoever has the good boots.
+
+One spoon each. Left hand. Say what it is. Say good morning. If you know anything about the weather, say that.
+
+*If you find somebody lying down, do not be brave on your own. Three clicks, and stay where you are.*
+
+## nobody-says: Clause Nineteen, As Carried
+1. That nobody shall say anything to all of them at once, by wire, horn or trumpet, that has the form of an order.
+
+2. That "please" does not make it not an order. *(Mrs Parry, in writing.)*
+
+3. That anybody may say anything to any one of them, at any time, if standing next to them.
+
+4. That the person who says it shall stay for as long as it takes to see if there is an answer.
+
+*Minuted on the move. J. Aldridge. The handwriting is not what I would wish.*
+
+## a-yard: Table of Yards
+*B. Nairn. Copied out neatly for T. Orrock, at his request.*
+
+Lady with plaits: 1 yard, 4 in. Man with spoon: 1 yard. Green button and Green button: 1 yard 2 in., both, exactly the same.
+
+Tall man at the trough: 1 yard, 11 in. He has long legs, so I do not think it counts as more.
+
+**On cloudy nights:** the same.
+
+**On the night when the lamp was late:** none.
+
+*A list is not an opinion. T. O. says that he would like that on a plate.*
+
+## visitors-book: Visitors
+COLD NESS METEOROLOGICAL STATION. Please sign.
+
+*O. Crane.* *O. Crane.* *A man about the gutters.* *Sheila Tarrant (assistant). "Bracing."*
+
+Then fourteen pages of marks. Crosses, mostly. A wave. A boat, with somebody in it. Something that may be a cow.
+
+*And at the foot of the last page, in a clear round hand:* I. Imrie. I don't know where from. "The host is very attentive."
+
+## thirty-one-seconds: Shed Four, First Night
+Asleep by midnight: 402. Asleep by three: 860. At the windows: 91, then 40, then 6.
+
+One man walked round the whole shed, trying the latches. *I went round after him. He was right about bay eleven. A. R.*
+
+**Tape:** taken off the machine by Mrs Parry. She put it in her handbag. I asked her what she meant to do with it, and she wrote: "Sit on it."
+
+## four-fifteen: Timetable
+SKELLOW AND HARROW LIGHT RAILWAY *(there is not one, but the sign was in the shed)*
+
+**Down:** when there is coal. **Up:** when there is anybody.
+
+Driver, J. Thwaite. Guard, D. Thwaite. Fireman, there is no fire. Pumping, whoever comes.
+
+*Signals: red, stop. Green, go. If in doubt, ask Jem. How many wagons: ask Dean. If neither of them is there, it is not a train.*
+
+## a-board: By the Wall
+**SORRY**
+
+*and, smaller, underneath, where there was room:*
+
+**WAS HERE. ASKED IF YOU WERE.**
+
+*T. Orrock cut it. It took him three evenings. The spelling was checked.*
+
+## no-notice: Pritchard's Gate
+*(Painted over, but it still shows in the wet:)* NO ROOM.
+
+*Behind the clock, in the kitchen, with a page of instructions and a drawing of a kettle:*
+
+**What she's lost:** she can't tell hot from cold. *Mind the pans.*
+
+**What she said:** never you mind.
+
+## forty-one-peelers: Hung Over the Kitchen Table
+IF YOU GIVE SOMEBODY A JOB:
+
+Stay with them till it's done.
+
+Tell them when it's done.
+
+If it's never done, it's not a job, it's a sentence. *(H. A.)*
+
+*Bernadette, who has the arms, was a prison cook for twenty-two years. She has lost sweet things. She says it is no loss. She says that Nuala's knives are a disgrace, and she has started on them.*
+
+## at-home: At Home
+*A card, cream, gold edge.*
+
+**The Misses Tarn**
+**AT HOME**
+Thursdays, four until seven.
+
+~~Dancing.~~ Tea.
+
+*On the back, in violet ink:* You are asked not to wind the gramophone. It has been sat on. *And beneath it:* If you would like to dance, ASK somebody. If they do not answer, that is what is called an answer. D. T. & V. T.
+
+## and-daughter: Hallam & Daughter
+*In chalk, on the oven door:*
+
+White, when there's flour. Flat, every day. **No credit. No queue-jumping. No helping.**
+
+*Miss Rose Hallam, 58. She has lost sleep. The doctor means it exactly. She has not slept since that morning, and it does not tire her. "I was up at three every day for forty years," she says. "It's saved me the alarm clock."*
+
+*The words "& Daughter" have been painted out. Underneath, very small, she has put them back.*
+
+## between-houses: From a Pocket Notebook
+Tarn, 34 guests. Feet good. Too many sandwiches. Mill, 1. Pritchard, 65, excellent, do not disturb.
+
+Kettle: Robbie, still cannot say no. Suggested to wife that she say it for him. She cried. Must ask why.
+
+Garrow. 41. Day 1, 2 ampoules. Day 2, 2. Day 3, 2. Day 4, 2. Day 5, 2. Day 6, 2. *Correct. Correct. Correct. Correct. Correct. Correct.*
+
+*Slept: (this column is empty since the thirtieth of November).*
+
+## wool: Key to the Map
+**Pin:** a person. **Button:** also a person. **Wool:** which way.
+
+**Red wool:** looking at us. **Blue wool:** not.
+
+*Monday: red 391, blue 0. Wednesday: red 280, blue 111. Today I have used up all the blue, and I am unpicking a sock.*
+
+## a-lamp-each: Lamps, Midwinter
+Asked for: 380. Found: 372, and eight candles in turnips.
+
+**Rules for tonight** *(B. N.)*
+
+1. Hold it still.
+
+2. Do not wave it.
+
+3. If they come, that is up to them. If they do not come, stay there anyway, because it is still a lamp.
+
+## fifteen-seconds: From the List of Lights
+**HARROW HEAD.** White, one flash every 10 seconds.
+
+**FAR SKERRY.** White, one flash every 15 seconds. *A landfall light. It does not guide you in. It tells you that there is something there to be guided to.*
+
+*Pencilled beside it, in an old hand:* Not lit since 19 Nov. *And in a new one:* 22 Dec., 20:51. O. C.
+
+## four-times: Station Log, Midwinter
+**20:51** Far Skerry lit.
+
+**21:10** Asked for it to be put out.
+
+**21:40** Asked again. Asked again. Asked again.
+
+**21:44** Answered. *N. Wray.*
+
+**22:20** Far Skerry dark, at my request.
+
+**22:20 to 06:30** On the air with same. Subjects: limpets, jam, his mother, my mother, birds, whether you can be angry at somebody for three years and then find it's gone and you miss it.
+
+*Nobody lost. I. R.*
+
+## tennessee-two: TENNESSEE TWO
+**Hull:** a door, a wardrobe, eleven oil drums. **Engine:** one courier. **Cooling:** the Atlantic.
+
+**Controls:** walk, forwards. Stop, stops. There is no third thing.
+
+*On the stern, in white paint, in a clear round hand:* PROBABLY.
