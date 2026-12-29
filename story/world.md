@@ -42,7 +42,7 @@ Missions never tell the listener how far or how long in numbers. Somebody may be
 ## Time
 
 - **Two winters ago, autumn**: the fever, called the grey week. A third of the people got better, a third were never ill, and a third stood up on the seventh day and did not answer to their names.
-- **19 November, the Night of the Boats**: the Harbour Board ordered the coast to leave by sea in a gale. The horns told people to walk to the harbours. The harbours filled. The horns told them to go home. Then to come again. People with the fever walked among the healthy. Some boats got away. Many did not.
+- **19 November, the Night of the Boats**: the Harbour Board ordered the coast to leave by sea in a gale. A man at Quern read the order over the horns, live: walk to the harbours. The harbours filled. The horns told them to go home. Then to come again. People with the fever walked among the healthy. Some boats got away. Many did not.
 - **The same night**: Harrow Light was dark for forty minutes. The *Margaret Fell* struck the Teeth.
 - **First winter**: Iona Reeve kept Harrow burning alone.
 - **First spring**: people came to the lights. The Line began with two radios, Harrow and Saint Ebb's.
@@ -72,7 +72,7 @@ Before that night the coast had about 9,000 people. About 3,500 left by sea. Abo
 
 **Why does it not keep time with the moon?** The sea's tide comes back every twelve hours and twenty-five minutes. Theirs comes back every eleven hours and forty minutes. The machine has a twelve-hour clock that takes its beat from the generator, and the generator turns a little fast. The kitchen clock at Harrow has the same fault, for the same reason. Tam has the numbers and will not believe them.
 
-**Whose voice is it?** Dilys Parry's. She recorded announcements for half the coast: ferry terminal, library lift, car parks, and one afternoon, for forty pounds and a sandwich, a set of messages "for emergencies". She does not know. She has always joked that nobody ever listened to her.
+**Whose voice is it?** Dilys Parry's. On the night itself the duty announcer read the orders live. At four in the morning he put the station on automatic and went home, and the machine took up the recorded set. By then the power was out and the horns could only whisper, so nobody healthy ever heard it. She recorded announcements for half the coast: ferry terminal, library lift, car parks, and one afternoon, for forty pounds and a sandwich, a set of messages "for emergencies". She does not know. She has always joked that nobody ever listened to her.
 
 **Who answers from Quern?** Lowrie Hale, sixteen. He went under in the first winter and walked with a tide that sheltered in the station's hall. A tape of his own grandmother telling a story was playing there. He came back. He is the first who ever did. He lost his speech, so he talks with other people's: he cuts recordings together from the archive.
 
@@ -171,3 +171,103 @@ The list is kept in the order of the missions. Add yours when you add one.
 
 | Mark | From | Means |
 |---|---|---|
+| `causeway-clear` | s01m01 | got over the causeway untouched (not used yet) |
+| `causeway-held` | s01m01 | was held by the sleeve on the causeway (not used yet) |
+| `glove-lost` | s01m01 | left a glove at the gate (not used yet) |
+| `low-harrow-clear` | s01m02 | out of Low Harrow with every bottle (not used yet) |
+| `yellow-a` | s01m02 | chose: Free her |
+| `yellow-b` | s01m02 | chose: Go by (not used yet) |
+| `moira-named` | s01m02 | the woman in yellow is Moira Kell |
+| `jem-owes` | s01m03 | Jem owes the courier a biscuit |
+| `courier-owes` | s01m03 | the courier owes Jem a biscuit |
+| `tunnel-a` | s01m03 | chose: The tunnel |
+| `tunnel-b` | s01m03 | chose: The road (not used yet) |
+| `jem-went-alone` | s01m03 | Jem went through the tunnel alone (not used yet) |
+| `jem-came-back` | s01m03 | Jem came back to help in the wood (not used yet) |
+| `widow-dry` | s01m04 | off the Widow in time (not used yet) |
+| `widow-soaked` | s01m04 | the sea caught the courier on the stair |
+| `records-a` | s01m05 | chose: The records |
+| `records-b` | s01m05 | chose: The batteries (not used yet) |
+| `mike-safe` | s01m05 | the microphone is whole (not used yet) |
+| `mike-dented` | s01m05 | the microphone has a dent; one of the drifted handed it back |
+| `toast-missed` | s01m06 | Captain Toast looked at the van (not used yet) |
+| `toast-has-book` | s01m06 | Captain Toast has a library book |
+| `letter-a` | s01m06 | chose: Post it |
+| `letter-b` | s01m06 | chose: Bring it to Iona (not used yet) |
+| `sands-clear` | s01m07 | beat Hester to the slipway (not used yet) |
+| `sands-held` | s01m07 | learned to stand still when held (not used yet) |
+| `cathal-a` | s01m07 | chose: Tell Nuala |
+| `cathal-b` | s01m07 | chose: Keep it (not used yet) |
+| `nuala-knows` | s01m07 | Nuala knows where Cathal walks |
+| `nuala-waits` | s01m07 | Nuala has not been told about Cathal (not used yet) |
+| `tube-whole` | s01m08 | Crane's barometer is perfect (not used yet) |
+| `tube-chipped` | s01m08 | Crane's barometer reads a shade low |
+| `parcel-a` | s01m09 | chose: Look inside |
+| `parcel-b` | s01m09 | chose: Leave it tied (not used yet) |
+| `knows-tape` | s01m09 | saw the tape in the parcel |
+| `kept-word` | s01m09 | did not look in the parcel (not used yet) |
+| `tull-outrun` | s01m09 | outran Tull at the bridge (not used yet) |
+| `tull-ticket` | s01m09 | has a ticket from Tull |
+| `fintan-trusts` | s01m09 | Fintan trusts the courier |
+| `scarf-lost` | s01m10 | one of the drifted in Port Sorrel has the scarf (not used yet) |
+| `hallin-all-in` | s01m10 | all of Hallin came up the hill together (not used yet) |
+| `jem-went-back` | s01m10 | Jem went back for the last man (not used yet) |
+| `vane-whole` | s01m11 | Vane came through untouched (not used yet) |
+| `vane-umbrella` | s01m11 | Miss Aldridge has the umbrella (not used yet) |
+| `wire-a` | s01m12 | chose: The whole run |
+| `wire-b` | s01m12 | chose: Only what's loose (not used yet) |
+| `washing-saved` | s01m12 | the cart missed the washing (not used yet) |
+| `washing-lost` | s01m12 | the cart did not miss the washing |
+| `sands-all` | s01m13 | everyone was brought off the sands (not used yet) |
+| `sands-two-lost` | s01m13 | two were lost on the sands |
+| `barn-door-a` | s01m14 | chose: Throw it open (not used yet) |
+| `barn-door-b` | s01m14 | chose: Leave it shut (not used yet) |
+| `third-minute` | s01m14 | the doctor saw the third minute |
+| `barn-clear` | s01m14 | led them out of the barn (not used yet) |
+| `barn-puddle` | s01m14 | sat in a puddle until they let go (not used yet) |
+| `splice-clean` | s01m15 | the joint is a peach (not used yet) |
+| `splice-ugly` | s01m15 | the joint is ugly; Roz burned her thumb (not used yet) |
+| `egg-won` | s01m16 | won the egg race (not used yet) |
+| `jem-cheated` | s01m16 | Jem used a thumb (not used yet) |
+| `barrel-won` | s01m16 | Harrow kept the barrel (not used yet) |
+| `barrel-lost` | s01m16 | Saint Ebb's kept the barrel (not used yet) |
+| `guide-a` | s01m17 | chose: Hurry by the river (not used yet) |
+| `guide-b` | s01m17 | chose: The covered market (not used yet) |
+| `tour-clear` | s01m17 | through Port Sorrel untouched (not used yet) |
+| `tour-held` | s01m17 | was held in Port Sorrel until it passed (not used yet) |
+| `pell-first` | s01m18 | first to the door of Pell Rock (not used yet) |
+| `tull-stood-aside` | s01m18 | Tull was first and stood aside (not used yet) |
+| `beat-jem` | s01m19 | beat Jem to the post (not used yet) |
+| `jem-won` | s01m19 | Jem won, and smiled (not used yet) |
+| `jem-kept` | s01m20 | kept hold of Jem when the radio failed (not used yet) |
+| `jem-turned` | s01m20 | Jem turned back for his gates (not used yet) |
+| `jem-a` | s01m20 | chose: The barn |
+| `jem-b` | s01m20 | chose: The Buttoners (not used yet) |
+| `clock-whole` | s01m21 | the clock has its case (not used yet) |
+| `clock-bare` | s01m21 | the clock has no case (not used yet) |
+| `page-a` | s01m21 | chose: Give it to Tam |
+| `page-b` | s01m21 | chose: Give it to Iona (not used yet) |
+| `fintan-decoy` | s01m22 | Fintan drew the wardens off |
+| `bridge-over` | s01m22 | Tull let the courier by (not used yet) |
+| `bridge-tin-short` | s01m22 | Tull counted five |
+| `shingle-clear` | s01m23 | got clear on the shingle (not used yet) |
+| `shingle-held` | s01m23 | was held, and Iona waited too (not used yet) |
+| `bee-fast` | s01m24 | kept up with Bee (not used yet) |
+| `good-morning` | s01m24 | Captain Toast let go for a good morning (not used yet) |
+| `vote-a` | s01m25 | chose: A button: go |
+| `vote-b` | s01m25 | chose: A bean: stay (not used yet) |
+| `ballot-safe` | s01m25 | the bag stayed tied (not used yet) |
+| `ballot-button` | s01m25 | one of the drifted took a button from the bag (not used yet) |
+| `toast-a` | s01m26 | chose: Be quick (not used yet) |
+| `toast-b` | s01m26 | chose: Take your time (not used yet) |
+| `wedding-told` | s01m26 | Femi told them how the wedding went (not used yet) |
+| `belvedere-clear` | s01m26 | out by the kitchen door (not used yet) |
+| `auntie-collar` | s01m26 | an auntie straightened Femi's collar (not used yet) |
+| `strand-dry` | s01m27 | crossed the Long Strand dry (not used yet) |
+| `strand-soaked` | s01m27 | crossed the Long Strand wet (not used yet) |
+| `rope-a` | s01m27 | chose: The gap in the fence (not used yet) |
+| `rope-b` | s01m27 | chose: Along the rope (not used yet) |
+| `quern-clear` | s01m27 | got to the door of Quern first (not used yet) |
+| `quern-granny` | s01m27 | the story made them let go (not used yet) |
+| `vane-outside` | s01m28 | Vane is outside the bolted door (not used yet) |
+| `vane-inside` | s01m28 | Vane is inside Quern |
