@@ -84,7 +84,9 @@ pub fn BadgesPage() -> Element {
     let have = all.iter().filter(|b| b.earned.is_some()).count();
     let mut groups: Vec<(String, Vec<Badge>)> = Vec::new();
     for l in badges::LADDERS {
-        let name = format!("{} {}", l.what.name(), if l.scope == Scope::Day { "in one day" } else { "in all" });
+        // `Distance of the day` is one kind of value, but here it is added up.
+        let what = l.what.name().trim_end_matches(" of the day");
+        let name = format!("{what} {}", if l.scope == Scope::Day { "in one day" } else { "in all" });
         groups.push((name, all.iter().filter(|b| b.key == l.key).cloned().collect()));
     }
     rsx! {

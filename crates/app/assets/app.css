@@ -69,7 +69,7 @@ small { font-size: .8125em; }
 .tab[aria-current] { color: var(--ink); }
 .tab[aria-current] .glyph { stroke-width: 2.3; }
 .tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.go { justify-self: center; width: 3.75rem; height: 3.75rem; border-radius: 50%; background: var(--lamp); color: var(--lamp-ink); display: grid; place-items: center; box-shadow: 0 0 0 5px var(--page); transform: translateY(-.75rem); }
+.go { justify-self: center; width: min(3.75rem, 17vw); height: min(3.75rem, 17vw); border-radius: 50%; background: var(--lamp); color: var(--lamp-ink); display: grid; place-items: center; box-shadow: 0 0 0 5px var(--page); transform: translateY(-.75rem); }
 .go .glyph { fill: currentColor; }
 .go.is-on { background: var(--heart); color: #fff; }
 .go.is-on .glyph { fill: none; }

@@ -229,8 +229,8 @@ label.pick { display: flex; align-items: center; justify-content: center; cursor
 .problems { color: var(--bad); margin: 0; padding-left: 1.25rem; }
 
 /* Goals, badges, challenges and the look back */
-.card.level { flex-direction: row; align-items: center; gap: .875rem; text-align: left; }
-.level > div { flex: 1; min-width: 0; display: grid; gap: .375rem; }
+.card.level { flex-flow: row wrap; align-items: center; gap: .875rem; text-align: left; }
+.level > div { flex: 1 1 8rem; min-width: 0; display: grid; gap: .375rem; }
 .level-number { display: grid; place-items: center; flex: none; min-width: 3.25rem; height: 3.25rem; padding: 0 .5rem; border-radius: 1.625rem; background: var(--lamp); color: var(--lamp-ink); font-size: 1.375rem; }
 .row.goal .row-text { display: grid; gap: .25rem; }
 .row.goal .meter { display: block; height: .375rem; }
