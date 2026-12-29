@@ -10,7 +10,9 @@ use paceborne_core::{
 use paceborne_health::{Kind, Reading, Sleep, Stage, StageKind};
 use paceborne_session::Plan;
 use paceborne_store::{
-    profile::{Sensor, Sex}, MissionProgress, Profile, Store, StoreError, StoryProgress};
+    profile::{Sensor, Sex},
+    MissionProgress, Profile, Store, StoreError, StoryProgress,
+};
 use paceborne_tracker::{link::now_ms, Host, Order};
 use std::{
     path::Path,

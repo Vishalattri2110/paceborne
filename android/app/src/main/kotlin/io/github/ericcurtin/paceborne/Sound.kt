@@ -29,21 +29,37 @@ class Sound(private val context: Context, private val handler: Handler, private 
         if (other == "pause") AudioManager.AUDIOFOCUS_GAIN_TRANSIENT else AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK,
     ).setAudioAttributes(attributes).setWillPauseWhenDucked(false).setOnAudioFocusChangeListener({ change ->
         when (change) {
-            AudioManager.AUDIOFOCUS_GAIN -> Native.hold(false)
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> Native.hold(true)
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                lent = false
+                Native.hold(false)
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                lent = true
+                Native.hold(true)
+            }
             AudioManager.AUDIOFOCUS_LOSS -> {
+                lent = false
                 Native.hold(true)
                 wait = true
             }
         }
     }, handler).build()
 
+    /** The focus comes back after the call, but only to somebody who did not give it up. */
+    @Volatile private var lent = false
+
     /** The focus was taken for good, so it has to be asked for again. */
     private var wait = false
 
     /** Without headphones the story would talk to the whole street. */
     private val unplugged = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = Native.hold(true)
+        override fun onReceive(context: Context, intent: Intent) {
+            Native.hold(true)
+            if (lent) {
+                lent = false
+                manager.abandonAudioFocusRequest(focus)
+            }
+        }
     }
 
     init {
@@ -59,6 +75,7 @@ class Sound(private val context: Context, private val handler: Handler, private 
         if (!sound || thread?.isAlive == true || closed) return
         // During a call the system refuses, and it is asked again a second later.
         if (other != "mix" && manager.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
+        lent = false
         thread = Thread({ play() }, "sound").apply { start() }
     }
 
@@ -79,7 +96,7 @@ class Sound(private val context: Context, private val handler: Handler, private 
         }
         track.stop()
         track.release()
-        if (other != "mix") manager.abandonAudioFocusRequest(focus)
+        if (other != "mix" && !lent) manager.abandonAudioFocusRequest(focus)
     }
 
     fun close() {

@@ -43,8 +43,9 @@ pub trait Radio: Send + Sync + 'static {
 
 fn runtime() -> Option<&'static Runtime> {
     static RUNTIME: OnceLock<Option<Runtime>> = OnceLock::new();
-    let make =
-        || tokio::runtime::Builder::new_multi_thread().worker_threads(1).thread_name("sensors").enable_all().build().ok();
+    let make = || {
+        tokio::runtime::Builder::new_multi_thread().worker_threads(1).thread_name("sensors").enable_all().build().ok()
+    };
     RUNTIME.get_or_init(make).as_ref()
 }
 
