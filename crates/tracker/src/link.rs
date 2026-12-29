@@ -17,6 +17,10 @@ pub enum Ask {
     Skip,
     Hold(bool),
     Discard,
+    /// The way from this point of the recording on.
+    Way(usize),
+    /// The route that is followed.
+    Course,
 }
 
 pub fn now_ms() -> i64 {
@@ -32,6 +36,8 @@ pub fn answer(host: &Host, ask: &Ask) -> Status {
         Ask::Skip => host.input(ms, SessionInput::Skip),
         Ask::Hold(held) => host.hold(*held),
         Ask::Discard => host.discard(),
+        Ask::Course => return Status { course: host.course(), ..host.status() },
+        Ask::Way(from) => return Status { way: Some(host.way(*from)), ..host.status() },
     }
     host.status()
 }

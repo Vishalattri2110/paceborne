@@ -2,6 +2,7 @@
 //! Starting a recording and following it.
 
 use crate::{
+    atlas::Atlas,
     model::{App, Screen},
     system,
 };
@@ -57,6 +58,7 @@ pub fn plan(app: App, choice: &Choice) -> Plan {
         workout: choice.workout.clone(),
         gear: paceborne_diary::gear::usual(&app.store().borrow().kept().unwrap_or_default(), choice.sport)
             .map(|g| g.id.clone()),
+        course: choice.sport.is_outdoor().then(|| consume_context::<Atlas>().book.course()).flatten(),
     }
 }
 

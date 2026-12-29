@@ -11,5 +11,5 @@ pub use cues::{CueSettings, Every};
 pub use journal::Journal;
 pub use session::{
     Buzz, ChaseState, ChoiceState, Effect, MissionPlan, MissionState, Notice, Plan, Recording, Session, SessionInput,
-    State,
+    State, WayState,
 };

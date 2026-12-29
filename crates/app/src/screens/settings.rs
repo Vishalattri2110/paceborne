@@ -79,6 +79,7 @@ pub fn SettingsPage() -> Element {
                         chosen: match p.theme { Theme::System => 0, Theme::Light => 1, Theme::Dark => 2 },
                         onchange: move |i| app.set(|p| p.theme = [Theme::System, Theme::Light, Theme::Dark][i]) }
                 }
+                div { class: "rows", super::maps::SettingsRow {} }
                 if system::IS_ANDROID {
                     div { class: "rows",
                         Row { icon: Icon::Pulse, tone: "heart", title: "Trackers and Health Connect", text: "Watches, bands, rings and scales", onclick: move |()| app.open(Screen::Connect) }

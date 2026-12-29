@@ -211,6 +211,7 @@ pub fn Start(mission: Option<String>) -> Element {
                 p { class: "fine", "Five minutes to warm up and five to cool down are added." }
             },
         }
+        if outdoor { super::routes::ChosenRoute {} }
         if system::IS_ANDROID {
             div { class: "rows",
                 SensorsRow {}

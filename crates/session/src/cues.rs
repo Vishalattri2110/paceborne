@@ -8,6 +8,7 @@ use paceborne_core::{
     workout::{Placed, StepKind},
     Live,
 };
+use paceborne_formats::course::Turn;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -162,6 +163,36 @@ pub fn one(id: &str) -> Clips {
     vec![id.to_string()]
 }
 
+/// The way to go, or nothing for a mere note.
+fn turn(turn: Turn) -> Option<&'static str> {
+    Some(match turn {
+        Turn::Left => "turn-left",
+        Turn::Right => "turn-right",
+        Turn::SharpLeft => "turn-sharp-left",
+        Turn::SharpRight => "turn-sharp-right",
+        Turn::SlightLeft => "keep-left",
+        Turn::SlightRight => "keep-right",
+        Turn::Straight => "straight-on",
+        Turn::UTurn => "turn-around",
+        _ => return None,
+    })
+}
+
+pub fn turn_now(at: Turn) -> Clips {
+    turn(at).map(one).unwrap_or_default()
+}
+
+/// "One hundred and fifty metres. Turn left."
+pub fn turn_soon(at: Turn, meters: f64, units: Units) -> Clips {
+    let Some(turn) = turn(at) else { return Clips::new() };
+    let mut out = Clips::new();
+    let (value, name) = if units == Units::Metric { (meters, "metres") } else { (meters / 0.3048, "feet") };
+    let step = if value < 95.0 { 10.0 } else { 50.0 };
+    number(&mut out, ((value / step).round() * step) as u32);
+    say(&mut out, &[name, turn]);
+    out
+}
+
 /// Every clip that can be asked for.
 pub fn all() -> Vec<String> {
     let mut out: Clips = (0..100).map(|n| format!("n-{n}")).collect();
@@ -211,6 +242,19 @@ pub fn all() -> Vec<String> {
             "halfway",
             "goal-reached",
             "lap",
+            "metres",
+            "feet",
+            "turn-left",
+            "turn-right",
+            "turn-sharp-left",
+            "turn-sharp-right",
+            "keep-left",
+            "keep-right",
+            "straight-on",
+            "turn-around",
+            "arrived",
+            "off-route",
+            "back-on-route",
         ],
     );
     out
@@ -222,6 +266,18 @@ mod tests {
 
     fn words(clips: Clips) -> String {
         clips.join(" ")
+    }
+
+    #[test]
+    fn says_turns_with_round_distances() {
+        assert_eq!(words(turn_soon(Turn::Left, 131.0, Units::Metric)), "n-1 hundred n-50 metres turn-left");
+        assert_eq!(words(turn_soon(Turn::SlightRight, 43.0, Units::Metric)), "n-40 metres keep-right");
+        assert_eq!(words(turn_soon(Turn::UTurn, 100.0, Units::Imperial)), "n-3 hundred n-50 feet turn-around");
+        assert!(turn_soon(Turn::Water, 100.0, Units::Metric).is_empty() && turn_now(Turn::Note).is_empty());
+        let known = all();
+        for t in Turn::ALL {
+            assert!(turn_now(t).iter().all(|c| known.contains(c)), "{t:?}");
+        }
     }
 
     #[test]

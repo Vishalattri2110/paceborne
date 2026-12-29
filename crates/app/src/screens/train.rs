@@ -95,6 +95,7 @@ pub fn Train() -> Element {
         if more {
             button { class: "button second full", onclick: move |_| shown += 60, "Show older ones" }
         }
+        super::routes::RoutesRow {}
         div { class: "actions",
             button { class: "button small second", onclick: move |_| app.open(Screen::NewActivity), "Add an activity" }
             button { class: "button small second", onclick: move |_| app.open(Screen::Bin), "Deleted activities" }

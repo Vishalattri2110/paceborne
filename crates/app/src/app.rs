@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 use crate::{
+    atlas,
     model::{App, Screen},
     options::Options,
     run, screens, system,
@@ -114,7 +115,8 @@ fn Main(app: App) -> Element {
     use_hook(crate::pulse::start);
     use_context_provider(|| app);
     screens::training::provide(app);
-    use_future(move || listen(app));
+    let atlas = atlas::use_atlas(app);
+    use_future(move || listen(app, atlas));
     use_future(move || run::follow(app));
     use_effect(move || {
         let theme = app.profile.read().theme;
@@ -174,6 +176,7 @@ fn Main(app: App) -> Element {
                         Screen::Bin => rsx! { screens::edit::Bin {} },
                         Screen::Gear => rsx! { screens::edit::gear::GearPage {} },
                         Screen::Training(page) => rsx! { screens::training::TrainingPage { page } },
+                        Screen::Map(page) => rsx! { screens::maps::MapScreen { page } },
                     }
                 }
             }
@@ -183,7 +186,7 @@ fn Main(app: App) -> Element {
 }
 
 /// Events from the system.
-async fn listen(mut app: App) {
+async fn listen(mut app: App, atlas: crate::atlas::Atlas) {
     let Some(mut events) = system::events() else { return };
     while let Some(event) = events.recv().await {
         if let Some(insets) = event.insets {
@@ -210,6 +213,18 @@ async fn listen(mut app: App) {
                 if screen != Screen::Live || app.link.peek().is_some() {
                     app.open(screen);
                 }
+            }
+        }
+        if let Some(files) = event.picked {
+            let read = |path: String| {
+                let name = std::path::Path::new(&path).file_name()?.to_string_lossy().into_owned();
+                let bytes = std::fs::read(&path).ok()?;
+                let _ = std::fs::remove_file(&path);
+                Some((name, bytes))
+            };
+            let files: Vec<_> = files.into_iter().flatten().filter_map(read).collect();
+            if !files.is_empty() {
+                screens::routes::read_files(app, atlas, files);
             }
         }
         if let Some(found) = event.device {

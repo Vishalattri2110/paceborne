@@ -37,6 +37,7 @@ pub enum Screen {
     NewActivity,
     Bin,
     Gear,
+    Map(crate::screens::maps::Page),
 }
 
 impl Screen {
@@ -67,6 +68,7 @@ impl Screen {
             Screen::NewActivity => "add",
             Screen::Bin => "deleted",
             Screen::Gear => "gear",
+            Screen::Map(page) => page.name(),
         }
     }
 
@@ -102,6 +104,9 @@ impl Screen {
                 }
                 if let Some(page) = name.strip_prefix("training:") {
                     return crate::screens::training::Page::from_name(page).map(Screen::Training);
+                }
+                if let Some(page) = name.strip_prefix("map:") {
+                    return crate::screens::maps::Page::from_name(page).map(Screen::Map);
                 }
                 return name.strip_prefix("kind:").and_then(paceborne_health::Kind::from_key).map(Screen::Kind);
             }
@@ -221,7 +226,10 @@ impl App {
         if let Some(theme) = options.theme {
             profile.theme = theme;
         }
-        let first = options.screen.as_deref().and_then(Screen::from_name);
+        let activities = store.activities().map_err(|e| e.to_string())?;
+        // "activity:newest" is for tests and pictures, where the number is not known before.
+        let newest = activities.first().map_or("", |a| a.id.as_str());
+        let first = options.screen.as_deref().and_then(|s| Screen::from_name(&s.replace("newest", newest)));
         let mut path = vec![Screen::Today];
         match first {
             Some(tab) if Screen::TABS.contains(&tab) => path[0] = tab,
@@ -229,7 +237,7 @@ impl App {
             None => {}
         }
         let app = App {
-            activities: Signal::new(store.activities().map_err(|e| e.to_string())?),
+            activities: Signal::new(activities),
             story: Signal::new(store.story().map_err(|e| e.to_string())?),
             profile: Signal::new(profile),
             path: Signal::new(path),

@@ -3231,6 +3231,8 @@ dependencies = [
  "paceborne-diary",
  "paceborne-formats",
  "paceborne-health",
+ "paceborne-map",
+ "paceborne-route",
  "paceborne-session",
  "paceborne-setup",
  "paceborne-store",
@@ -3433,6 +3435,8 @@ name = "paceborne-session"
 version = "0.1.0"
 dependencies = [
  "paceborne-core",
+ "paceborne-formats",
+ "paceborne-route",
  "paceborne-story",
  "serde",
  "serde_json",
@@ -3478,6 +3482,7 @@ dependencies = [
  "paceborne-audio",
  "paceborne-core",
  "paceborne-device",
+ "paceborne-formats",
  "paceborne-session",
  "paceborne-store",
  "paceborne-story",

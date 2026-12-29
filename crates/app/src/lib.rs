@@ -2,6 +2,7 @@
 //! The screens. Everything they show and do comes from the other crates.
 
 mod app;
+mod atlas;
 mod desktop;
 mod model;
 mod options;
@@ -11,7 +12,9 @@ mod run;
 mod screens;
 mod sim;
 pub mod system;
+mod town;
 mod ui;
+mod ways;
 
 /// Starts the app, and returns when it is closed.
 pub fn run() {

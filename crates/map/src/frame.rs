@@ -127,6 +127,13 @@ pub struct Shown {
     pub path: String,
 }
 
+impl Shown {
+    /// Left, top, width and height in whole pixels, so that no seam shows between two tiles.
+    pub fn place(&self) -> [i64; 4] {
+        whole(&self.placed)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Frame {
     pub camera: Camera,
@@ -615,9 +622,14 @@ impl Frame {
                 high,
             );
         }
-        let _ = write!(out, "{}{}</svg>", self.sheet(), self.drawing);
+        out += &self.names();
         debug_assert!(c.width > 0.0);
         out
+    }
+
+    /// Everything but the tiles as one SVG element, for those who place the tiles themselves.
+    pub fn names(&self) -> String {
+        format!("{}{}</svg>", self.sheet(), self.drawing)
     }
 
     fn sheet(&self) -> String {

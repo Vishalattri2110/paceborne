@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 use crate::cues::{self, Clips, CueSettings, Every};
 use paceborne_core::{
+    geo::Pos,
     recorder::{Command, Event, Input, Live, Phase, Recorder, Settings},
     splits::{calories, Body},
     track::{Activity, Point},
     units::Units,
     workout::{Guide, Position, Say, Workout},
 };
+use paceborne_formats::course::{Course, Cue};
+use paceborne_route::follow::{Follower, News};
 use paceborne_story::{
     chase::{ChaseEnd, ChaseSettings},
     director::{Action, Director, Outcome, Plan as Length, Setup, Sound, Tick},
@@ -45,6 +48,8 @@ pub struct Plan {
     /// Metres or seconds the runner wants to reach.
     pub goal: Option<Length>,
     pub gear: Option<String>,
+    /// The route to follow.
+    pub course: Option<Course>,
 }
 
 impl Default for Plan {
@@ -60,6 +65,7 @@ impl Default for Plan {
             workout: None,
             goal: None,
             gear: None,
+            course: None,
         }
     }
 }
@@ -96,6 +102,8 @@ pub enum Effect {
     },
     /// Clips of the coach, by their names in `story/cues.txt`.
     Cue(Clips),
+    /// The same for a turn, which cannot wait for the end of a scene.
+    Turn(Clips),
     /// The sound of pursuers: 0 far away, 1 right behind. Nothing ends it.
     Near(Option<f32>),
     Buzz(Buzz),
@@ -116,6 +124,21 @@ pub struct ChoiceState {
     pub id: String,
     pub options: [String; 2],
     pub until_s: f64,
+}
+
+/// Where the runner is on the route.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WayState {
+    pub name: String,
+    pub done: f64,
+    pub left: f64,
+    pub is_off: bool,
+    /// Metres to the route, and degrees to the nearest place of it.
+    pub back: (f64, f64),
+    /// The next cue and the metres to it.
+    pub next: Option<(Cue, f64)>,
+    pub finished: bool,
 }
 
 /// Something small to show for a while.
@@ -161,6 +184,7 @@ pub struct State {
     pub notices: Vec<(f64, Notice)>,
     /// 0 to 1.
     pub goal: Option<f64>,
+    pub way: Option<WayState>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -186,6 +210,8 @@ pub struct Session {
     last_cue: (f64, f64),
     had_heart: bool,
     goal_said: (bool, bool),
+    follower: Option<Follower>,
+    arrived: bool,
 }
 
 impl Session {
@@ -223,6 +249,8 @@ impl Session {
             last_cue: (0.0, 0.0),
             had_heart: false,
             goal_said: (false, false),
+            follower: plan.course.clone().filter(|c| c.places.len() > 1).map(Follower::new),
+            arrived: false,
             plan,
         }
     }
@@ -291,7 +319,46 @@ impl Session {
             workout_done: self.guide.as_ref().is_some_and(Guide::is_done),
             notices: self.notices.iter().rev().take(4).cloned().collect(),
             goal,
+            way: self.way(live.pos),
             live,
+        }
+    }
+
+    fn way(&self, pos: Option<Pos>) -> Option<WayState> {
+        let follower = self.follower.as_ref()?;
+        let now = follower.progress();
+        let back = pos.filter(|_| now.is_off).and_then(|p| Some((p, follower.rejoin(p)?)));
+        Some(WayState {
+            name: follower.course().name.clone(),
+            done: now.done,
+            left: now.left,
+            is_off: now.is_off,
+            back: back.map_or((0.0, 0.0), |(p, b)| (p.distance(b), p.bearing(b))),
+            next: now.next.and_then(|(i, meters)| Some((follower.cue(i)?.clone(), meters))),
+            finished: self.arrived,
+        })
+    }
+
+    /// Goes along the route with a fresh position.
+    fn guide_along(&mut self, live: &Live, out: &mut Vec<Effect>) {
+        let (Some(pos), Some(accuracy)) = (live.pos, live.accuracy) else { return };
+        let Some(follower) = &mut self.follower else { return };
+        for news in follower.update(live.elapsed_s, pos, f64::from(accuracy)) {
+            let turn = |i| follower.cue(i).map(|c| c.turn).unwrap_or_default();
+            let (clips, buzz) = match news {
+                News::Soon { cue, meters } => (cues::turn_soon(turn(cue), meters, self.plan.units), None),
+                News::Now { cue } => (cues::turn_now(turn(cue)), Some(Buzz::Short)),
+                News::Off { .. } => (cues::one("off-route"), Some(Buzz::Long)),
+                News::Back => (cues::one("back-on-route"), Some(Buzz::Short)),
+                News::Finished => {
+                    self.arrived = true;
+                    (cues::one("arrived"), Some(Buzz::Long))
+                }
+            };
+            out.extend(buzz.map(Effect::Buzz));
+            if !clips.is_empty() {
+                out.push(Effect::Turn(clips));
+            }
         }
     }
 
@@ -418,6 +485,7 @@ impl Session {
             }
             self.guide_said(said);
         }
+        self.guide_along(&live, out);
         self.goal(&live);
         self.regular(&live);
     }

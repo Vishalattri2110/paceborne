@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 use paceborne_audio::{Pack, Player, Voices};
-use paceborne_core::{Command, Input, Phase};
+use paceborne_core::{geo::Pos, track::way_live, Command, Input, Phase};
 use paceborne_device::{Reading, Sensors};
+use paceborne_formats::course::Course;
 use paceborne_session::{Buzz, Effect, Journal, Plan, Session, SessionInput, State};
 use paceborne_store::{
     profile::{OtherSound, Sensor},
@@ -58,6 +59,20 @@ pub struct Status {
     /// The sound stands still because of a call or pulled headphones.
     pub held: bool,
     pub devices: Vec<Device>,
+    /// Only when it was asked for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub way: Option<Way>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub course: Option<Course>,
+}
+
+/// A part of the way so far.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Way {
+    /// Nothing between two places means that they are not joined.
+    pub places: Vec<Option<Pos>>,
+    /// Where the next part begins.
+    pub next: usize,
 }
 
 /// The text of the notification during a recording.
@@ -279,6 +294,7 @@ impl Host {
             match effect {
                 Effect::Story { number, sounds } => player.story(number, sounds),
                 Effect::Cue(clips) => player.cue(&clips),
+                Effect::Turn(clips) => player.cue_now(&clips),
                 Effect::Near(near) => player.near(near),
                 Effect::Buzz(_) => {}
             }
@@ -394,6 +410,18 @@ impl Host {
         lock(&self.inner).session.recording()
     }
 
+    /// The way from this point of the recording on.
+    pub fn way(&self, from: usize) -> Way {
+        let inner = lock(&self.inner);
+        let points = inner.session.recorder().points();
+        Way { places: way_live(points.get(from.saturating_sub(1)..).unwrap_or_default()), next: points.len() }
+    }
+
+    /// The route that is followed.
+    pub fn course(&self) -> Option<Course> {
+        lock(&self.inner).session.plan().course.clone()
+    }
+
     pub fn status(&self) -> Status {
         // One lock at a time, always.
         let line = lock(&self.player).now();
@@ -405,6 +433,8 @@ impl Host {
             line: line.and_then(|(number, index)| inner.session.line(number, index)),
             held: inner.held,
             devices: inner.devices.clone(),
+            way: None,
+            course: None,
         }
     }
 }

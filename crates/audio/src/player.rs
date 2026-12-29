@@ -98,13 +98,24 @@ impl Player {
     }
 
     pub fn cue(&mut self, clips: &[String]) {
+        let batch = Player::coach(clips);
+        self.batches.push_back(batch);
+    }
+
+    /// Plays these as soon as the line that is heard now has ended. The rest goes on after them.
+    pub fn cue_now(&mut self, clips: &[String]) {
+        let batch = Player::coach(clips);
+        self.batches.push_front(batch);
+    }
+
+    fn coach(clips: &[String]) -> Batch {
         let voice = |id: &String| Sound::Voice {
             clip: format!("cue-{id}"),
             who: "coach".into(),
             style: String::new(),
             text: String::new(),
         };
-        self.batches.push_back(Batch { number: None, sounds: clips.iter().map(voice).collect(), index: 0 });
+        Batch { number: None, sounds: clips.iter().map(voice).collect(), index: 0 }
     }
 
     /// The nearness of pursuers, 0 to 1.
@@ -175,6 +186,9 @@ impl Player {
             let Some(sound) = batch.sounds.pop_front() else {
                 self.done.extend(batch.number);
                 self.batches.pop_front();
+                if !is_story {
+                    continue;
+                }
                 // Music ends with its scene.
                 self.layers.iter_mut().for_each(|l| l.to = if l.sound.len() > frames(9.0) * 2 { 0.0 } else { l.to });
                 continue;
@@ -311,6 +325,20 @@ mod tests {
         p.near(None);
         play(&mut p, 1.0);
         assert!(!p.is_active());
+    }
+
+    #[test]
+    fn a_turn_comes_between_two_lines() {
+        let mut p = Player::new(Voices::default());
+        p.story(1, vec![Sound::Pause(1.0), Sound::Pause(1.0)]);
+        play(&mut p, 0.5);
+        p.cue_now(&["turn-left".into()]);
+        assert_eq!(p.now(), None);
+        // There is no clip for it here, so the story goes on at once.
+        play(&mut p, 0.7);
+        assert_eq!((p.now(), p.take_done()), (Some((1, 1)), vec![]));
+        play(&mut p, 1.0);
+        assert_eq!(p.take_done(), [1]);
     }
 
     #[test]

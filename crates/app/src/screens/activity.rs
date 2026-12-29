@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 use crate::{
     model::{local, App, Screen},
+    screens::maps::TraceCard,
     system,
     ui::{
-        charts::{Line, RouteShape},
+        charts::Line,
         icons::{Glyph, Icon},
         parts::{Empty, Head, Sheet, Stat, Switch},
     },
 };
 use dioxus::prelude::*;
 use paceborne_core::{
-    geo::Pos,
     splits::splits,
     sport::Rate,
     units::{clock, count},
@@ -44,9 +44,10 @@ pub fn ActivityPage(id: String) -> Element {
             Empty { icon: Icon::Info, title: "This activity is gone", text: "It was deleted, or it belongs to another device." }
         };
     };
+    let track = points;
     let points = points.read();
     let s = a.summary.clone();
-    let route: Vec<Pos> = points.iter().filter_map(|p| p.pos).collect();
+    let has_route = points.iter().filter(|p| p.pos.is_some()).nth(1).is_some();
     let has_rate = a.sport.rate() != Rate::None && s.meters > 10.0;
     let parts = if has_rate { splits(&points, units.long()) } else { Vec::new() };
     let best = parts.iter().filter(|p| p.meters > units.long() * 0.98).filter_map(|p| p.speed()).fold(0.0, f64::max);
@@ -61,7 +62,7 @@ pub fn ActivityPage(id: String) -> Element {
         Head { title: a.title(), sub: when,
             button { class: "icon-button", "aria-label": "Edit, share or delete", onclick: move |_| menu.set(true), Glyph { icon: Icon::Edit, size: 22 } }
         }
-        if route.len() > 1 { RouteShape { points: route.clone() } }
+        if has_route { TraceCard { id: id.clone(), points: track } }
         div { class: "columns",
             div {
                 section { class: "card",

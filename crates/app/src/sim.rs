@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //! A made-up person for the sample mode, and the clock of a run in this process.
 
+use crate::town;
 use paceborne_core::{filter::Fix, geo::Pos, track::Activity, Command, Input, Phase, Sport};
+use paceborne_formats::course::Course;
 use paceborne_health::{Kind, Reading, Sleep, Stage, StageKind};
 use paceborne_session::Plan;
 use paceborne_store::{
@@ -15,20 +17,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Open sea in the South Atlantic, so that nobody's street is shown.
-pub const PLACE: Pos = Pos { lat: -48.9, lon: -12.3 };
 const DAY: i64 = 86_400_000;
 
 fn wave(i: f64, seed: f64) -> f64 {
     ((i * 0.37 + seed).sin() + (i * 0.11 + seed * 2.0).sin()) / 2.0
-}
-
-/// A loop over imagined hills.
-pub fn place(meters: f64, seed: f64) -> (Pos, f64) {
-    let turn = meters / 5200.0 * std::f64::consts::TAU;
-    let r = 760.0 + 190.0 * (turn * 2.0 + seed).sin() + 110.0 * (turn * 3.0 - seed).cos();
-    let pos = PLACE.moved((turn.to_degrees() + seed * 40.0).rem_euclid(360.0), r).moved(90.0, seed * 60.0);
-    (pos, 42.0 + 18.0 * (turn + seed).sin() + 9.0 * (turn * 4.0).sin())
 }
 
 /// Half a year of a made-up person called Robin.
@@ -51,7 +43,9 @@ pub fn fill(store: &Store) -> Result<(), StoreError> {
     let end = crate::model::today();
     let recent = paceborne_train::sample::history(3, end).filter(|(a, _)| a.start_ms > midnight - 190 * DAY);
     let mut newest = None;
-    for (a, points) in recent.filter(|(a, _)| a.start_ms < now_ms() - 3 * 3_600_000) {
+    for (a, mut points) in recent.filter(|(a, _)| a.start_ms < now_ms() - 3 * 3_600_000) {
+        // The same streets as in the rest of the sample mode.
+        town::lay(&mut points, (a.start_ms / DAY % 97) as f64 * 0.7);
         store.save(&a, Some(&points))?;
         newest = Some(a).filter(|a| a.sport == Sport::Run).or(newest);
     }
@@ -166,13 +160,26 @@ pub fn start(dir: &Path, plan: Plan, sensors: &[Sensor], sample: bool) -> std::i
     Ok(run(host, sensors, sample))
 }
 
+/// A place on a route, and its height. At the end it begins again.
+fn along(course: &Course, meters: f64) -> (Pos, f64) {
+    let p = &course.places;
+    let at = meters.rem_euclid(course.meters().max(1.0));
+    let i = p.partition_point(|p| p.dist <= at).clamp(1, p.len() - 1);
+    let (a, b) = (&p[i - 1], &p[i]);
+    let part = ((at - a.dist) / (b.dist - a.dist).max(1e-6)).clamp(0.0, 1.0);
+    let (east, north) = b.pos.flat(a.pos);
+    (Pos::from_flat(a.pos, (east * part, north * part)), f64::from(a.alt.unwrap_or(20.0)))
+}
+
 /// The second hand of a run in this process.
 pub fn run(host: Host, sensors: &[Sensor], sample: bool) -> Arc<Host> {
     let host = Arc::new(host);
+    let course = host.course().filter(|c| sample && c.places.len() > 1);
     let given = host.clone();
     let connected = (!sample).then(|| crate::desktop::sensors(&host, sensors));
     let _ = std::thread::Builder::new().name("track".into()).spawn(move || {
         let mut meters = 0.0;
+        let way = town::loop_for(5000.0, false);
         let mut next = Instant::now();
         let mixer = given.clone();
         let sound = paceborne_desk::sound::Sound::new(Arc::new(move |out| mixer.fill(out)));
@@ -187,7 +194,10 @@ pub fn run(host: Host, sensors: &[Sensor], sample: bool) -> Arc<Host> {
                 let chased = status.state.mission.as_ref().is_some_and(|m| m.chase.is_some());
                 let speed = if walks { 1.4 } else { 2.8 } * if chased { 1.22 } else { 1.0 };
                 meters += speed;
-                let (pos, alt) = place(meters, 0.4);
+                let (pos, alt) = match &course {
+                    Some(course) => along(course, meters),
+                    None => town::walk(meters, way, 0.4),
+                };
                 given.sensor(
                     ms,
                     Input::Fix(Fix { pos, alt: Some(alt as f32), accuracy: 4.0, speed: Some(speed as f32) }),

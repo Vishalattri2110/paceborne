@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 //! The screen for while you move: few, large numbers and buttons that cold fingers can hit.
 
+use super::maps::Page;
 use crate::{
-    model::App,
+    model::{App, Screen},
     run, system,
     ui::{
-        charts::RouteShape,
         icons::{sport as sport_icon, Glyph, Icon},
         parts::Sheet,
     },
@@ -81,27 +81,12 @@ pub fn Live() -> Element {
                     if let Some(next) = &w.next { p { class: "muted", "Then: {next}" } }
                 }
             }
+            if let Some(way) = &state.way { super::live_map::NextTurn { way: way.clone(), units } }
             if let Some(mission) = &state.mission { MissionPanel { mission: mission.clone(), line: status.line, state: state.clone() } }
-            if state.mission.is_none() && state.workout.is_none() { Trace { status: status.clone() } }
+            if live.sport.is_outdoor() && state.mission.is_none() && state.workout.is_none() { super::live_map::LiveCard {} }
             Controls { phase: live.phase, ended }
         }
     }
-}
-
-/// The way so far. It is drawn from what this screen has seen.
-#[component]
-fn Trace(status: Status) -> Element {
-    let mut seen = use_signal(Vec::new);
-    let pos = status.state.live.pos;
-    use_effect(use_reactive!(|pos| {
-        if let Some(pos) = pos {
-            let far = seen.peek().last().is_none_or(|l: &paceborne_core::geo::Pos| l.distance(pos) > 4.0);
-            if far {
-                seen.write().push(pos);
-            }
-        }
-    }));
-    rsx! { RouteShape { points: seen.read().clone(), height: 200, live: true } }
 }
 
 #[component]
@@ -160,6 +145,9 @@ fn Top(status: Status) -> Element {
                 }
             } else if live.sport.is_outdoor() {
                 span { class: "signal {tone}", Glyph { icon: Icon::Signal, size: 16 } "{text}" }
+            }
+            if live.sport.is_outdoor() && (status.state.mission.is_some() || status.state.workout.is_some()) {
+                button { class: "signal press", onclick: move |_| app.open(Screen::Map(Page::Live)), Glyph { icon: Icon::Map, size: 16 } "Map" }
             }
             for d in &status.devices {
                 span { key: "{d.address}", class: if d.state == DeviceState::Connected { "signal good" } else { "signal poor" },

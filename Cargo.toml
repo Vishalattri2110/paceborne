@@ -27,6 +27,7 @@ paceborne-health = { path = "crates/health" }
 paceborne-map = { path = "crates/map" }
 paceborne-mind = { path = "crates/mind" }
 paceborne-report = { path = "crates/report" }
+paceborne-route = { path = "crates/route" }
 paceborne-sample = { path = "crates/sample" }
 paceborne-session = { path = "crates/session" }
 paceborne-setup = { path = "crates/setup" }

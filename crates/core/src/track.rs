@@ -25,6 +25,47 @@ pub struct Point {
     pub moving: bool,
 }
 
+/// The usual step between two points of a recording, in milliseconds and in metres.
+fn usual(points: &[Point]) -> (u32, f64) {
+    let placed: Vec<(u32, Pos)> = points.iter().filter_map(|p| Some((p.t, p.pos?))).collect();
+    let mut times: Vec<u32> = placed.windows(2).map(|w| w[1].0.saturating_sub(w[0].0)).collect();
+    let mut steps: Vec<f64> = placed.windows(2).map(|w| w[0].1.distance(w[1].1)).collect();
+    times.sort_unstable();
+    steps.sort_by(f64::total_cmp);
+    let middle = times.len() / 2;
+    (times.get(middle).copied().unwrap_or(0), steps.get(middle).copied().unwrap_or(0.0))
+}
+
+/// The places of a recording, with nothing between two when the position was lost: nobody knows the
+/// way there.
+pub fn way(points: &[Point]) -> Vec<Option<Pos>> {
+    let (ms, meters) = usual(points);
+    unbroken(points, ms, meters)
+}
+
+/// The same for a part of a recording with a point for each second.
+pub fn way_live(points: &[Point]) -> Vec<Option<Pos>> {
+    unbroken(points, 1000, 0.0)
+}
+
+fn unbroken(points: &[Point], ms: u32, meters: f64) -> Vec<Option<Pos>> {
+    let (long, far) = (ms.saturating_mul(20).max(30_000), (meters * 20.0).max(250.0));
+    let mut out = Vec::with_capacity(points.len());
+    let mut last: Option<(Pos, u32)> = None;
+    for p in points {
+        let Some(pos) = p.pos else { continue };
+        if let Some((l, t)) = last {
+            let step = l.distance(pos);
+            if step > far || step > 150.0 && p.t.saturating_sub(t) > long {
+                out.push(None);
+            }
+        }
+        out.push(Some(pos));
+        last = Some((pos, p.t));
+    }
+    out
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Lap {
@@ -321,6 +362,21 @@ mod tests {
                 moving: i < 500,
             })
             .collect()
+    }
+
+    #[test]
+    fn a_way_is_torn_where_the_position_was_lost() {
+        let at =
+            |s: u32, m: f64| Point { t: s * 1000, pos: Some(Pos::new(46.0, 7.0).moved(90.0, m)), ..Point::default() };
+        let gaps = |w: Vec<Option<Pos>>| w.iter().filter(|p| p.is_none()).count();
+        // A tunnel of a minute.
+        let run = [at(0, 0.0), at(1, 3.0), at(2, 6.0), at(62, 186.0), at(63, 189.0)];
+        assert_eq!((gaps(way(&run)), gaps(way_live(&run))), (1, 1));
+        // A pause on the spot.
+        assert_eq!(gaps(way(&[at(0, 0.0), at(1, 3.0), at(300, 9.0), at(301, 12.0)])), 0);
+        // A file with a point for each minute.
+        let sparse: Vec<Point> = (0..9).map(|i| at(i * 60, f64::from(i) * 180.0)).collect();
+        assert_eq!(gaps(way(&sparse)), 0);
     }
 
     #[test]
