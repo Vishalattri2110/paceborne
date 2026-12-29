@@ -3002,6 +3002,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "paceborne-diary"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "paceborne-health",
+ "paceborne-train",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "paceborne-food"
+version = "0.1.0"
+dependencies = [
+ "paceborne-core",
+ "paceborne-diary",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "paceborne-formats"
 version = "0.1.0"
 dependencies = [
@@ -3020,7 +3041,9 @@ dependencies = [
 name = "paceborne-health"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "paceborne-core",
+ "paceborne-train",
  "serde",
  "serde_json",
 ]
@@ -3069,7 +3092,9 @@ dependencies = [
 name = "paceborne-store"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "paceborne-core",
+ "paceborne-diary",
  "paceborne-health",
  "paceborne-session",
  "paceborne-story",

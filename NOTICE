@@ -5,3 +5,9 @@ Licensed under the Apache License, Version 2.0.
 
 The voices of the story are made by a computer; NOTICE-voices.md names the models and their licences.
 Music and effects are made by the program itself (crates/audio).
+
+The table of common foods (crates/food/data/common.txt) comes from U.S. Department of Agriculture, Agricultural Research
+Service, FoodData Central, SR Legacy, 2018. It is in the public domain (CC0 1.0).
+When it is switched on, the lookup of barcodes asks Open Food Facts (https://world.openfoodfacts.org). Its database is
+available under the Open Database License 1.0, its contents under the Database Contents License 1.0. No part of it is in
+this repository.

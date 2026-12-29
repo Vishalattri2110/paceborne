@@ -25,23 +25,12 @@ impl Day {
     /// `readings` may hold more than the day. `from_ms` is midnight, `to_ms` the next one.
     pub fn new(readings: &[Reading], sleeps: &[Sleep], from_ms: i64, to_ms: i64, order: &[String]) -> Day {
         let mut day = Day { hours: vec![0.0; 24], ..Day::default() };
+        for s in merge::slots(readings, Kind::Steps, from_ms, to_ms, order) {
+            let hour = ((s.start_ms.max(from_ms) - from_ms) / 3_600_000).clamp(0, 23) as usize;
+            day.hours[hour] += s.value;
+        }
         for &kind in Kind::ALL {
-            if kind.is_sum() {
-                let slots = merge::slots(readings, kind, from_ms, to_ms, order);
-                if slots.is_empty() {
-                    continue;
-                }
-                if kind == Kind::Steps {
-                    for s in &slots {
-                        let hour = ((s.start_ms.max(from_ms) - from_ms) / 3_600_000).clamp(0, 23) as usize;
-                        day.hours[hour] += s.value;
-                    }
-                }
-                let (value, origins) = merge::total(&slots);
-                day.values.push((kind, Value { value, value2: None, origins }));
-            } else if let Some(value) = single(readings, kind, from_ms, to_ms, order) {
-                day.values.push((kind, value));
-            }
+            day.values.extend(Day::value(readings, kind, from_ms, to_ms, order).map(|v| (kind, v)));
         }
         day.sleep = sleeps
             .iter()
@@ -54,6 +43,16 @@ impl Day {
         day
     }
 
+    /// The value of one kind, or nothing when nobody measured it.
+    pub fn value(readings: &[Reading], kind: Kind, from_ms: i64, to_ms: i64, order: &[String]) -> Option<Value> {
+        if !kind.is_sum() {
+            return single(readings, kind, from_ms, to_ms, order);
+        }
+        let slots = merge::slots(readings, kind, from_ms, to_ms, order);
+        let (value, origins) = merge::total(&slots);
+        (!slots.is_empty()).then_some(Value { value, value2: None, origins })
+    }
+
     pub fn get(&self, kind: Kind) -> Option<&Value> {
         self.values.iter().find(|v| v.0 == kind).map(|v| &v.1)
     }
@@ -62,7 +61,10 @@ impl Day {
 /// Values that are looked at one by one: the newest of the best source; for the night's values and
 /// blood oxygen the mean.
 fn single(readings: &[Reading], kind: Kind, from_ms: i64, to_ms: i64, order: &[String]) -> Option<Value> {
-    let inside = || readings.iter().filter(|r| r.kind == kind && r.start_ms >= from_ms && r.start_ms < to_ms);
+    let inside = || {
+        let here = |r: &&Reading| r.kind == kind && r.start_ms >= from_ms && r.start_ms < to_ms;
+        readings.iter().filter(here).filter(|r| kind.is_possible(r.value))
+    };
     let rank = |r: &Reading| order.iter().position(|o| *o == r.origin).unwrap_or(order.len());
     let best = inside().map(rank).min()?;
     let origin = &inside().find(|r| rank(r) == best)?.origin;

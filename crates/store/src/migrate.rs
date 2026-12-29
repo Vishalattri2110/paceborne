@@ -43,6 +43,25 @@ const STEPS: &[&str] = &[
     );
     CREATE INDEX sleep_end ON sleep (end_ms);
 ",
+    "
+    CREATE TABLE entry (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        at_ms INTEGER NOT NULL,
+        day TEXT NOT NULL,
+        json TEXT NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX entry_day ON entry (day);
+    CREATE TABLE item (
+        kind TEXT NOT NULL,
+        id TEXT NOT NULL,
+        json TEXT NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (kind, id)
+    ) WITHOUT ROWID;
+    CREATE TABLE food_cache (code TEXT PRIMARY KEY, read_ms INTEGER NOT NULL, json TEXT NOT NULL) WITHOUT ROWID;
+",
 ];
 
 pub fn run(db: &mut Connection) -> Result {
@@ -62,6 +81,18 @@ pub fn run(db: &mut Connection) -> Result {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_older_file_keeps_its_data() {
+        let mut db = Connection::open_in_memory().unwrap();
+        db.execute_batch(STEPS[0]).unwrap();
+        db.execute_batch(STEPS[1]).unwrap();
+        db.pragma_update(None, "user_version", 2).unwrap();
+        db.execute("INSERT INTO kv (key, json) VALUES ('profile', '{}')", []).unwrap();
+        run(&mut db).unwrap();
+        let count = |table: &str| db.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get::<_, i64>(0));
+        assert_eq!((count("kv").unwrap(), count("entry").unwrap(), count("item").unwrap()), (1, 0, 0));
+    }
 
     #[test]
     fn runs_once_and_refuses_the_future() {

@@ -2,6 +2,7 @@
 //! Activities, positions, recording and the numbers made from them. No clock, no files, no
 //! network: everything here can be replayed in a test.
 
+pub mod address;
 pub mod filter;
 pub mod geo;
 pub mod recorder;

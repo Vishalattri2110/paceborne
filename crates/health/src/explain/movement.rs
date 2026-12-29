@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: Apache-2.0
+use super::Topic;
+
+pub const TOPICS: &[Topic] = &[
+    Topic {
+        key: "active-minutes",
+        title: "Active minutes",
+        meaning: "Minutes of the day that count for the public advice of 150 a week.",
+        method: "Moderate minutes count once, vigorous ones twice. In exercises the training part of the app decides. In the rest of the day the heart rate decides, but only while you walk, because coffee and worry lift it too. Without a heart rate the number of steps in a minute decides.",
+        formula: "moderate from 40 % and vigorous from 60 % of the heart-rate reserve; by steps: moderate from 100 and vigorous from 130 in a minute",
+        source: "Bull and others 2020, WHO guidelines on physical activity, Br J Sports Med 54:1451-1462. Limits: Garber and others 2011, Med Sci Sports Exerc 43:1334-1359. Steps: Tudor-Locke and others 2018, Br J Sports Med 52:776-788.",
+        limits: "An estimate. Riding, swimming and lifting without a recording are not seen. It is our own count and differs from the zone minutes of your tracker, which its maker does not share.",
+    },
+    Topic {
+        key: "hourly",
+        title: "Hours with movement",
+        meaning: "In how many hours of your day you walked a little.",
+        method: "An hour counts from 250 steps on, about two and a half minutes of walking. You choose the hours of the day that are looked at.",
+        formula: "count of hours with 250 steps or more",
+        source: "Our own limit. That long sitting should be broken up: Bull and others 2020, Br J Sports Med 54:1451-1462.",
+        limits: "Standing and moving without steps are not seen. Nobody knows the best number.",
+    },
+    Topic {
+        key: "step-goal",
+        title: "Suggested step goal",
+        meaning: "A number of steps that is a little above what you do now.",
+        method: "The last nine days are sorted, and the value above six in ten of them is the goal. So it grows when you walk more and falls when life gets in the way. It is never below 2000 or above 12 000.",
+        formula: "goal = 60th percentile of the last 9 days, to the next 250",
+        source: "Adams and others 2013, PLoS ONE 8:e82901. Why more than about 10 000 adds little: Paluch and others 2022, Lancet Public Health 7:e219-e228.",
+        limits: "Steps say nothing about how hard it was. After an illness, or with a painful joint, set your own goal.",
+    },
+    Topic {
+        key: "floors",
+        title: "Floors climbed",
+        meaning: "How many floors you went up on foot. One floor is three metres.",
+        method: "The air pressure falls as you go up. The phone turns it into a height and counts every three metres that you climbed within three minutes with at least seven steps each. Without steps it was a lift or the weather.",
+        formula: "height = 44330 x (1 - (pressure / 1013.25)^0.190263)",
+        source: "International Civil Aviation Organization, Standard Atmosphere, Doc 7488. The rules for steps are our own.",
+        limits: "An estimate. It needs a phone with a pressure sensor that you carry. Doors, wind and air conditioning move the pressure too.",
+    },
+    Topic {
+        key: "resting-energy",
+        title: "Energy at rest",
+        meaning: "What your body uses in a day when you only lie still.",
+        method: "Weight, height, age and sex go into a formula from measurements of 498 people. When you do not give your sex, the middle of both is used.",
+        formula: "10 x kg + 6.25 x cm - 5 x age, + 5 for men, - 161 for women",
+        source: "Mifflin, St Jeor and others 1990, Am J Clin Nutr 51:241-247.",
+        limits: "An estimate that is within 10 % for most people and further off for very muscular, very heavy or ill people.",
+    },
+    Topic {
+        key: "daily-energy",
+        title: "Energy used in a day",
+        meaning: "About how many kilocalories you used, at rest, by moving and for digesting.",
+        method: "Rest, walking outside of exercises, and exercises are added. Digesting takes about a tenth of all. A value of your tracker is shown beside it and not mixed in.",
+        formula: "total = (rest + 0.5 kcal x kg x km walked + exercises above rest) / 0.9; other movement = (MET - 1) x kg x hours",
+        source: "Walking: ACSM's Guidelines for Exercise Testing and Prescription. MET values: Ainsworth and others 2011, Med Sci Sports Exerc 43:1575-1581, and Herrmann and others 2024, J Sport Health Sci 13:6-12. Digesting: Westerterp 2004, Nutr Metab 1:5.",
+        limits: "An estimate that is easily 15 % off. Fidgeting, housework and lifting are mostly missing. Do not eat by it to the last calorie.",
+    },
+    Topic {
+        key: "streak",
+        title: "Days in a row",
+        meaning: "How many days or weeks in a row you reached a goal.",
+        method: "Rest belongs to it: two days in twelve may be free without ending the row. They do not count for it either. For weeks it is one in twelve.",
+        formula: "row ends with the third free day within twelve",
+        source: "Our own rule. One missed day does not harm a habit: Lally and others 2010, Eur J Soc Psychol 40:998-1009.",
+        limits: "It is a game. When you are ill, rest.",
+    },
+];

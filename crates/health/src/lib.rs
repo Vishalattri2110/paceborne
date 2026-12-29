@@ -1,12 +1,27 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Daily health. Every value keeps the name of where it came from, and several sources of the same
-//! thing are joined without counting twice.
+//! thing are joined without counting twice. Every method is public and named in `explain` and in
+//! docs/HEALTH.md. Dates and the length of days come in as arguments.
 
+pub mod active;
+pub mod change;
 pub mod connect;
 pub mod day;
+pub mod energy;
+pub mod explain;
+pub mod figure;
+pub mod floors;
+pub mod history;
 pub mod merge;
+pub mod readiness;
+pub mod sleep;
+pub mod stats;
+pub mod stress;
+pub mod usual;
 
 pub use day::Day;
+pub use figure::{Figure, Missing, Part, Score};
+pub use history::{History, Numbers, Span};
 
 use serde::{Deserialize, Serialize};
 
@@ -66,6 +81,36 @@ kinds! {
 impl Kind {
     pub fn from_key(key: &str) -> Option<Kind> {
         Kind::ALL.iter().copied().find(|k| k.key() == key)
+    }
+
+    /// Values outside of this cannot be true for one reading of a living person, and are left out.
+    pub fn possible(self) -> (f64, f64) {
+        match self {
+            Kind::Steps => (0.0, 100_000.0),
+            Kind::Distance => (0.0, 1_000_000.0),
+            Kind::Floors => (0.0, 2_000.0),
+            Kind::Ascent => (0.0, 20_000.0),
+            Kind::Energy | Kind::ActiveEnergy | Kind::Food => (0.0, 20_000.0),
+            Kind::Heart => (25.0, 240.0),
+            Kind::RestingHeart => (25.0, 130.0),
+            Kind::Hrv => (1.0, 350.0),
+            Kind::Breathing => (4.0, 60.0),
+            Kind::Oxygen => (50.0, 100.0),
+            // A few sources send the change against the usual night and not the temperature.
+            Kind::SkinTemperature => (-15.0, 45.0),
+            Kind::BodyTemperature => (30.0, 44.0),
+            Kind::Vo2Max => (8.0, 100.0),
+            Kind::Weight => (2.0, 500.0),
+            Kind::BodyFat => (2.0, 75.0),
+            Kind::Glucose => (0.5, 56.0),
+            Kind::BloodPressure => (40.0, 300.0),
+            Kind::Water => (0.0, 20.0),
+        }
+    }
+
+    pub fn is_possible(self, value: f64) -> bool {
+        let (low, high) = self.possible();
+        value.is_finite() && (low..=high).contains(&value)
     }
 }
 

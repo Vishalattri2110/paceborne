@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 [package]
 name = "paceborne-health"
-description = "Daily health: values from several sources, joined without counting twice"
+description = "Daily health: values from several sources, personal ranges, sleep, readiness and movement"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,5 +12,7 @@ publish = false
 
 [dependencies]
 paceborne-core.workspace = true
+paceborne-train.workspace = true
+chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true

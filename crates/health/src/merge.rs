@@ -24,7 +24,8 @@ fn rank(order: &[String], origin: &str) -> usize {
 pub fn slots(readings: &[Reading], kind: Kind, from_ms: i64, to_ms: i64, order: &[String]) -> Vec<Slot> {
     let mut all: BTreeMap<i64, BTreeMap<&str, f64>> = BTreeMap::new();
     let mut whole: BTreeMap<&str, f64> = BTreeMap::new();
-    for r in readings.iter().filter(|r| r.kind == kind && r.end_ms >= from_ms && r.start_ms < to_ms) {
+    let here = |r: &&Reading| r.kind == kind && r.end_ms >= from_ms && r.start_ms < to_ms;
+    for r in readings.iter().filter(here).filter(|r| kind.is_possible(r.value)) {
         let length = (r.end_ms - r.start_ms).max(1) as f64;
         let mut at = r.start_ms;
         loop {

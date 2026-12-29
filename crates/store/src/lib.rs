@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Everything that is kept: one SQLite file in the data folder.
 
+mod diary;
 mod health;
 mod migrate;
 pub mod profile;

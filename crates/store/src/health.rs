@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 use crate::{Result, Store};
-use paceborne_health::{connect::Batch, Kind, Reading, Sleep};
-use rusqlite::{params, OptionalExtension as _, Row};
+use paceborne_health::{connect::Batch, History, Kind, Reading, Sleep, Span};
+use rusqlite::{params, Connection, OptionalExtension as _, Row};
 
 fn reading(r: &Row) -> rusqlite::Result<Option<Reading>> {
     let Some(kind) = Kind::from_key(&r.get::<_, String>(0)?) else { return Ok(None) };
@@ -20,6 +20,24 @@ fn reading(r: &Row) -> rusqlite::Result<Option<Reading>> {
 
 const COLUMNS: &str = "kind, start_ms, end_ms, value, value2, source, origin, device, record";
 
+pub(crate) fn insert(db: &Connection, r: &Reading) -> Result {
+    db.prepare_cached(&format!(
+        "INSERT OR REPLACE INTO reading ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
+    ))?
+    .execute(params![
+        r.kind.key(),
+        r.start_ms,
+        r.end_ms,
+        r.value,
+        r.value2,
+        r.source,
+        r.origin,
+        r.device,
+        r.record
+    ])?;
+    Ok(())
+}
+
 impl Store {
     /// Stores what a source sent, all of it or nothing. The same record again replaces the old one.
     pub fn save_batch(&mut self, batch: &Batch) -> Result {
@@ -30,20 +48,7 @@ impl Store {
             tx.execute("UPDATE activity SET deleted = 1 WHERE id = 'hc-' || ?1", [record])?;
         }
         for r in &batch.readings {
-            tx.prepare_cached(&format!(
-                "INSERT OR REPLACE INTO reading ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
-            ))?
-            .execute(params![
-                r.kind.key(),
-                r.start_ms,
-                r.end_ms,
-                r.value,
-                r.value2,
-                r.source,
-                r.origin,
-                r.device,
-                r.record
-            ])?;
+            insert(&tx, r)?;
         }
         for s in &batch.sleeps {
             tx.execute(
@@ -66,22 +71,7 @@ impl Store {
     }
 
     pub fn add_reading(&self, r: &Reading) -> Result {
-        self.db
-            .prepare_cached(&format!(
-                "INSERT OR REPLACE INTO reading ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
-            ))?
-            .execute(params![
-                r.kind.key(),
-                r.start_ms,
-                r.end_ms,
-                r.value,
-                r.value2,
-                r.source,
-                r.origin,
-                r.device,
-                r.record
-            ])?;
-        Ok(())
+        insert(&self.db, r)
     }
 
     pub fn add_sleep(&self, s: &Sleep) -> Result {
@@ -113,6 +103,15 @@ impl Store {
             out.extend(row?);
         }
         Ok(out)
+    }
+
+    /// One value for each of the days, which must be in order.
+    pub fn history(&self, kind: Kind, days: &[Span], order: &[String]) -> Result<History> {
+        let (from, to) = match (days.first(), days.last()) {
+            (Some(a), Some(b)) => (a.from_ms, b.to_ms),
+            _ => (0, 0),
+        };
+        Ok(History::new(&self.readings_of(kind, from, to)?, kind, days, order))
     }
 
     /// Sleeps that ended within the time, oldest first.
