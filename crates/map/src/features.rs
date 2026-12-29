@@ -240,6 +240,7 @@ struct Tags<'a> {
     oneway: i8,
     border: f64,
     sea: bool,
+    tiny: bool,
     link: bool,
     tunnel: bool,
     bridge: bool,
@@ -248,6 +249,9 @@ struct Tags<'a> {
     foot: Access,
     bicycle: Access,
 }
+
+/// Countries that are smaller than their name on a map of the continent. Their rank does not say so.
+const TINY: [&str; 6] = ["AD", "GI", "LI", "MC", "SM", "VA"];
 
 fn access(v: Value) -> Access {
     match v {
@@ -277,6 +281,7 @@ impl<'a> Tags<'a> {
                 "surface" => t.surface = text,
                 "service" => t.service = text,
                 "brunnel" => t.brunnel = text,
+                "iso_a2" => t.tiny = TINY.contains(&text),
                 "rank" | "min_zoom" => t.rank = value.number(),
                 "population" | "population_rank" | "way_area" => t.size = value.number(),
                 "ele" | "elevation" => t.height = value.number(),
@@ -520,10 +525,11 @@ impl Features {
                 self.line(layer, f, t.way(road));
             }
             "waterway" => {
+                // A stream in a pipe is no sight, and its name would stand on a street.
                 if !t.tunnel {
                     self.stream(layer, f, matches!(t.kind, "river" | "canal"));
+                    self.name(layer, f, LineName::Water, t.name(language), "");
                 }
-                self.name(layer, f, LineName::Water, t.name(language), "");
             }
             "water_name" => {
                 self.name(layer, f, LineName::Water, t.name(language), "");
@@ -583,7 +589,7 @@ impl Features {
             }
             "boundary" => self.border(layer, f, t),
             "place" => {
-                let rank = t.rank.unwrap_or(20.0);
+                let rank = if t.tiny { 9.0 } else { t.rank.unwrap_or(20.0) };
                 let spot = match t.kind {
                     "country" => Spot::Country,
                     "state" | "province" => Spot::State,
@@ -944,6 +950,18 @@ mod tests {
             assert_eq!((f.names[0].line, f.names[0].text.as_str()), (LineName::Road(Road::Street), "Mill Lane"));
             assert_eq!((f.places[0].spot, f.places[0].at), (Spot::Tap, (50, 60)));
         }
+    }
+
+    #[test]
+    fn tiny_countries_come_after_the_others() {
+        let mut w = Writer::default();
+        for (name, code) in [("Monaco", "MC"), ("Latvija", "LV")] {
+            let tags =
+                [("class", Text("country")), ("name", Text(name)), ("iso_a2", Text(code)), ("rank", Number(3.0))];
+            w.add("place", Geometry::Points, &tags, &[vec![(1, 1)]]);
+        }
+        let f = Features::read(&w.finish(), "").unwrap();
+        assert_eq!(f.places.iter().map(|p| p.rank).collect::<Vec<_>>(), [9, 3]);
     }
 
     #[test]

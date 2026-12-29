@@ -9,8 +9,10 @@ use crate::{
     tile::{world, Tile},
 };
 use paceborne_core::geo::{simplify, Pos};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// One track in the world square, with the box around it.
+#[derive(Debug)]
 struct Track {
     points: Vec<(f64, f64)>,
     x0: f64,
@@ -19,11 +21,13 @@ struct Track {
     y1: f64,
 }
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct Heat {
     tracks: Vec<Track>,
     /// How many visits get the strongest colour.
     full: f32,
+    /// Another number for each one that is made.
+    id: u64,
 }
 
 /// A jump this long in metres is a gap and not a way.
@@ -46,11 +50,29 @@ impl Heat {
         }
         // The same in all tiles, so that they fit together.
         out.full = (count as f32 * 0.25).clamp(6.0, 60.0);
+        static COUNT: AtomicU64 = AtomicU64::new(1);
+        out.id = COUNT.fetch_add(1, Ordering::Relaxed);
         out
     }
 
     pub fn is_empty(&self) -> bool {
         self.tracks.is_empty()
+    }
+
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+
+    /// False when the tile is empty for sure.
+    pub fn touches(&self, tile: Tile) -> bool {
+        let (left, top, span) = tile.square();
+        let room = span / 32.0;
+        let (x0, y0, x1, y1) = (left - room, top - room, left + span + room, top + span + room);
+        let near = |w: &[(f64, f64)]| {
+            w[0].0.max(w[1].0) >= x0 && w[0].1.max(w[1].1) >= y0 && w[0].0.min(w[1].0) <= x1 && w[0].1.min(w[1].1) <= y1
+        };
+        let boxed = |t: &&Track| t.x1 >= x0 && t.y1 >= y0 && t.x0 <= x1 && t.y0 <= y1;
+        self.tracks.iter().filter(boxed).any(|t| t.points.windows(2).any(near))
     }
 
     /// Nothing for a tile where nobody has been.

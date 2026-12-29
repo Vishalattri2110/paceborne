@@ -8,6 +8,7 @@ pub mod draw;
 pub mod elevation;
 pub mod features;
 pub mod fly;
+pub mod frame;
 pub mod heat;
 pub mod labels;
 pub mod maps;
@@ -23,6 +24,8 @@ pub mod view;
 
 pub use draw::{Look, Picture};
 pub use features::Features;
+pub use frame::{Frame, Overlay, Tone, View};
+pub use heat::Heat;
 pub use maps::{Drawn, Maps, Missing, Settings};
 pub use net::Http;
 pub use source::Source;

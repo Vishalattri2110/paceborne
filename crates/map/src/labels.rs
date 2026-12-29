@@ -5,6 +5,7 @@
 
 use crate::{
     features::{Features, LineName, Place, Pt, Road, Spot, SIDE},
+    maps::Missing,
     style::{css, Theme},
     tile::Tile,
     view::{Camera, TILE_PX},
@@ -58,11 +59,19 @@ pub fn text_width(text: &str) -> f64 {
         .sum()
 }
 
-struct Box {
-    x0: f64,
-    y0: f64,
-    x1: f64,
-    y1: f64,
+/// A part of the screen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Area {
+    pub x0: f64,
+    pub y0: f64,
+    pub x1: f64,
+    pub y1: f64,
+}
+
+impl Area {
+    pub fn around(x: f64, y: f64, r: f64) -> Area {
+        Area { x0: x - r, y0: y - r, x1: x + r, y1: y + r }
+    }
 }
 
 /// What is to be written at a zoom, the first thing first.
@@ -85,8 +94,11 @@ fn font(spot: Spot, rank: u16, zoom: f64) -> Option<Font> {
     let f = |size: f64, weight| Some(Font { size, weight, spacing: 0.0, italic: false });
     let within = |from: f64, to: f64| (from..to).contains(&zoom);
     match spot {
-        Spot::Country if within(2.0, 7.0) => Some(Font { spacing: 0.08, ..f(12.5, 600)? }),
-        Spot::State if within(5.0, 8.5) => Some(Font { spacing: 0.08, ..f(11.0, 500)? }),
+        // The smallest countries have no room for a name on a map of the continent.
+        Spot::Country if within(if rank <= 4 { 2.0 } else { 6.0 }, 7.0) => {
+            Some(Font { spacing: 0.08, ..f(12.5, 600)? })
+        }
+        Spot::State if within(6.0, 8.5) => Some(Font { spacing: 0.08, ..f(11.0, 500)? }),
         Spot::City if within(4.0, 14.5) => {
             f((11.0 + (zoom - 5.0) * 0.8 - f64::from(rank.min(14)) * 0.15).clamp(11.0, 18.0), 650)
         }
@@ -95,14 +107,29 @@ fn font(spot: Spot, rank: u16, zoom: f64) -> Option<Font> {
         Spot::Suburb if within(12.0, 16.5) => Some(Font { spacing: 0.05, ..f(11.0, 600)? }),
         Spot::Hamlet if within(13.0, 17.5) => f(11.0, 500),
         Spot::Island if within(9.0, 15.0) => f(11.0, 500),
-        Spot::Park if within(12.5, 19.0) => f(if rank <= 3 || zoom < 15.0 { 12.0 } else { 11.0 }, 600),
+        // Small gardens and playgrounds come late.
+        Spot::Park
+            if within(
+                if rank <= 3 {
+                    12.5
+                } else if rank <= 12 {
+                    14.6
+                } else {
+                    15.6
+                },
+                19.0,
+            ) =>
+        {
+            f(if rank <= 3 { 12.0 } else { 11.0 }, 600)
+        }
         Spot::Water if rank == 0 && within(2.0, 12.0) || within(12.0, 20.5) => {
             Some(Font { italic: true, ..f(11.5, 500)? })
         }
         Spot::Peak if within(11.5, 20.5) => f(11.0, 600),
         Spot::Station if within(14.5, 20.5) => f(10.5, 500),
         Spot::Viewpoint | Spot::Shelter | Spot::Stadium | Spot::Sight if within(15.0, 20.5) => f(10.5, 500),
-        Spot::Tap | Spot::Toilets if within(14.5, 20.5) => f(10.0, 600),
+        Spot::Tap if within(14.5, 20.5) => f(10.0, 600),
+        Spot::Toilets if within(15.5, 20.5) => f(10.0, 600),
         Spot::Cafe | Spot::BikeShop if within(16.5, 20.5) => f(10.0, 500),
         _ => None,
     }
@@ -147,37 +174,50 @@ fn order(p: &Place) -> f64 {
     class + f64::from(p.rank.min(200)) / 60.0
 }
 
-/// Long names take two lines, split near the middle.
-fn split(name: &str, room: f64) -> Vec<String> {
+/// Long names take two lines, split at a space or after a stroke near the middle.
+pub(crate) fn split(name: &str, room: f64) -> Vec<String> {
     let all = text_width(name);
     if all <= room {
         return vec![name.into()];
     }
-    let best = name.match_indices(' ').map(|(i, _)| i).min_by(|a, b| {
+    let after = |(i, c): (usize, char)| match c {
+        ' ' => Some(i),
+        '/' if i + 1 < name.len() && !name[i + 1..].starts_with(' ') => Some(i + 1),
+        _ => None,
+    };
+    let best = name.char_indices().filter_map(after).min_by(|a, b| {
         let off = |i: usize| (text_width(&name[..i]) - all / 2.0).abs();
         off(*a).total_cmp(&off(*b))
     });
     match best {
-        Some(i) => vec![name[..i].into(), name[i + 1..].into()],
+        Some(i) => vec![name[..i].into(), name[i..].trim_start().into()],
         None => vec![name.into()],
     }
 }
 
 struct Paper {
-    taken: Vec<Box>,
+    taken: Vec<Area>,
     out: Vec<Label>,
 }
 
 impl Paper {
-    fn is_free(&self, b: &Box, room: f64) -> bool {
+    fn is_free(&self, b: &Area, room: f64) -> bool {
         !self.taken.iter().any(|t| b.x0 - room < t.x1 && t.x0 < b.x1 + room && b.y0 - room < t.y1 && t.y0 < b.y1 + room)
     }
 }
 
 /// The text for one view. `data` holds the vector tiles below it; `hide` names kinds of places
-/// that are not wanted. Names within `around` pixels outside of the screen are given as well.
-pub fn place(camera: &Camera, data: &[(Tile, &Features)], theme: Theme, hide: &[Spot], around: f64) -> Vec<Label> {
-    let mut paper = Paper { taken: Vec::new(), out: Vec::new() };
+/// that are not wanted. Names within `around` pixels outside of the screen are given as well, but
+/// none is cut by its edge. They keep out of what is `taken`.
+pub fn place(
+    camera: &Camera,
+    data: &[(Tile, &Features)],
+    theme: Theme,
+    hide: &[Spot],
+    around: f64,
+    taken: &[Area],
+) -> Vec<Label> {
+    let mut paper = Paper { taken: taken.to_vec(), out: Vec::new() };
     let mut wants: Vec<Want> = Vec::new();
     for (tile, features) in data {
         let at = Grid::new(camera, *tile);
@@ -229,9 +269,16 @@ fn spots(paper: &mut Paper, camera: &Camera, wants: &[Want], theme: Theme) {
         // The sign is on the place, and the text below it.
         let (x, y) = (want.x, if sign && !lines.is_empty() { want.y + 9.0 + high / 2.0 } else { want.y });
         let half = if sign { (wide / 2.0).max(7.0) } else { wide / 2.0 };
+        let Some((x, y)) = inside(camera, want, (x, y), (half, high / 2.0), sign) else { continue };
         let top = if sign { want.y - 7.0 } else { y - high / 2.0 };
         let bottom = if lines.is_empty() { want.y + 7.0 } else { y + high / 2.0 };
-        let area = Box { x0: x - half, y0: top, x1: x + half, y1: bottom };
+        let area = Area { x0: x - half, y0: top, x1: x + half, y1: bottom };
+        // Taps and toilets are many: a few that are far apart say enough.
+        let apart = if camera.zoom < 16.0 { 90.0 } else { 45.0 };
+        let same = |o: &Label| o.class == Class::Spot(spot) && (o.x - x).hypot(o.y - y) < apart;
+        if lines.is_empty() && paper.out.iter().any(same) {
+            continue;
+        }
         let room = match spot {
             Spot::Tap | Spot::Toilets => 4.0,
             Spot::Station | Spot::Cafe | Spot::BikeShop | Spot::Sight => 14.0,
@@ -259,6 +306,26 @@ fn spots(paper: &mut Paper, camera: &Camera, wants: &[Want], theme: Theme) {
             sign: sign.then_some((want.x, want.y)),
         });
     }
+}
+
+/// A name that the edge of the screen would cut moves in when its place is on the screen, and is
+/// left out when it is not.
+fn inside(camera: &Camera, want: &Want, at: (f64, f64), half: (f64, f64), sign: bool) -> Option<(f64, f64)> {
+    const EDGE: f64 = 3.0;
+    let on = want.x >= 0.0 && want.y >= 0.0 && want.x <= camera.width && want.y <= camera.height;
+    let (w, h) = (camera.width - EDGE, camera.height - EDGE);
+    if !on {
+        let apart = at.0 + half.0 < 0.0 || at.0 - half.0 > camera.width;
+        let apart = apart || at.1 + half.1 < 0.0 || at.1 - half.1 > camera.height;
+        return apart.then_some(at);
+    }
+    if half.0 * 2.0 > w - EDGE {
+        return None;
+    }
+    let x = at.0.clamp(EDGE + half.0, w - half.0);
+    // The text below a sign cannot go up.
+    let y = if sign { at.1 } else { at.1.clamp(EDGE + half.1, (h - half.1).max(EDGE + half.1)) };
+    (y + half.1 <= camera.height).then_some((x, y))
 }
 
 /// From the units of a vector tile to the screen.
@@ -320,16 +387,32 @@ fn lines(paper: &mut Paper, camera: &Camera, data: &[(Tile, &Features)], theme: 
         let long = text_width(&name.text) * size;
         for part in features.parts(&name.parts) {
             let line: Vec<(f64, f64)> = part.iter().map(|p| grid.screen(*p)).collect();
-            let Some(way) = best_stretch(&line, long + 8.0, camera, around) else { continue };
+            let screen =
+                |p: &(f64, f64)| p.0 > 4.0 && p.1 > 4.0 && p.0 < camera.width - 4.0 && p.1 < camera.height - 4.0;
+            // Beyond the screen, but not over its edge.
+            let beyond = |p: &(f64, f64)| {
+                (p.0 < -6.0 || p.1 < -6.0 || p.0 > camera.width + 6.0 || p.1 > camera.height + 6.0)
+                    && p.0.min(p.1) > -around
+                    && p.0 < camera.width + around
+                    && p.1 < camera.height + around
+            };
+            let way = best_stretch(&line, long + 8.0, screen).or_else(|| {
+                if around > 0.0 {
+                    best_stretch(&line, long + 8.0, beyond)
+                } else {
+                    None
+                }
+            });
+            let Some(way) = way else { continue };
             let (x, y, angle, turn) = middle(&way);
             let near = |o: &Label| (o.x - x).hypot(o.y - y);
             if paper.out.iter().any(|o| o.lines.len() == 1 && o.lines[0] == name.text && near(o) < 280.0) {
                 continue;
             }
             // Boxes along the line, so that a sloping text does not take all of its corner.
-            let boxes: Vec<Box> = steps(&way, size)
+            let boxes: Vec<Area> = steps(&way, size)
                 .into_iter()
-                .map(|(x, y)| Box { x0: x - size * 0.6, y0: y - size * 0.6, x1: x + size * 0.6, y1: y + size * 0.6 })
+                .map(|(x, y)| Area { x0: x - size * 0.6, y0: y - size * 0.6, x1: x + size * 0.6, y1: y + size * 0.6 })
                 .collect();
             if !boxes.iter().all(|b| paper.is_free(b, 3.0)) {
                 continue;
@@ -379,7 +462,7 @@ fn number(
             continue;
         }
         let half = text_width(&name.number) * 4.75 + 4.0;
-        let area = Box { x0: x - half, y0: y - 7.5, x1: x + half, y1: y + 7.5 };
+        let area = Area { x0: x - half, y0: y - 7.5, x1: x + half, y1: y + 7.5 };
         let near = |o: &Label| {
             o.class == Class::Number && (o.x - x).hypot(o.y - y) < if o.lines[0] == name.number { 240.0 } else { 60.0 }
         };
@@ -423,9 +506,9 @@ fn along(line: &[(f64, f64)], way: f64) -> (f64, f64) {
     line.last().copied().unwrap_or_default()
 }
 
-/// The straightest stretch of a line that has the wanted length and is on the screen. It runs from
-/// left to right.
-fn best_stretch(line: &[(f64, f64)], long: f64, camera: &Camera, around: f64) -> Option<Vec<(f64, f64)>> {
+/// The straightest stretch of a line that has the wanted length and is all on good ground. It runs
+/// from left to right.
+fn best_stretch(line: &[(f64, f64)], long: f64, on: impl Fn(&(f64, f64)) -> bool) -> Option<Vec<(f64, f64)>> {
     let all = length(line);
     if all < long || line.iter().any(|p| !p.0.is_finite()) {
         return None;
@@ -437,13 +520,7 @@ fn best_stretch(line: &[(f64, f64)], long: f64, camera: &Camera, around: f64) ->
         // Small steps hide the noise of the line.
         let count = (long / 9.0).ceil().max(3.0) as usize;
         let way: Vec<(f64, f64)> = (0..=count).map(|k| along(line, from + long * k as f64 / count as f64)).collect();
-        let on = |p: &(f64, f64)| {
-            p.0 > 4.0 - around
-                && p.1 > 4.0 - around
-                && p.0 < camera.width - 4.0 + around
-                && p.1 < camera.height - 4.0 + around
-        };
-        if !way.iter().all(on) {
+        if !way.iter().all(&on) {
             continue;
         }
         let (sharp, turn) = bends(&way);
@@ -503,7 +580,7 @@ fn smooth(way: &[(f64, f64)]) -> String {
     out
 }
 
-fn escape(text: &str) -> String {
+pub(crate) fn escape(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
@@ -610,15 +687,33 @@ fn sign(out: &mut String, spot: Spot, x: f64, y: f64, theme: Theme) {
 }
 
 impl crate::Maps {
-    /// The text for a view, from the vector tiles that are here or can be fetched.
-    pub fn labels(&self, camera: &Camera, theme: Theme, hide: &[Spot], around: f64) -> Vec<Label> {
+    /// The text for a view, from the vector tiles that are here or can be fetched, and why some of
+    /// it is missing.
+    pub fn names(
+        &self,
+        camera: &Camera,
+        theme: Theme,
+        hide: &[Spot],
+        around: f64,
+        taken: &[Area],
+    ) -> (Vec<Label>, Option<Missing>) {
         let z = self.data_zoom(camera.level());
         let mut tiles: Vec<Tile> = camera.visible(around).iter().map(|p| p.tile.up_to(z)).collect();
         tiles.sort_unstable();
         tiles.dedup();
-        let data: Vec<_> = tiles.into_iter().filter_map(|t| Some((t, self.features(t).ok()?))).collect();
+        let mut missing = None;
+        let data: Vec<_> = tiles
+            .into_iter()
+            .filter_map(|t| match self.features(t) {
+                Ok(f) => Some((t, f)),
+                Err(why) => {
+                    missing = Some(why);
+                    None
+                }
+            })
+            .collect();
         let data: Vec<(Tile, &Features)> = data.iter().map(|(t, f)| (*t, &**f)).collect();
-        place(camera, &data, theme, hide, around)
+        (place(camera, &data, theme, hide, around, taken), missing)
     }
 }
 
@@ -650,7 +745,7 @@ mod tests {
             w.add("place", Geometry::Points, &tags, &[vec![(1800 + i * 12, 1900 + i * 9)]]);
         }
         let f = read(w);
-        let labels = place(&camera(15.0), &[(T, &f)], Theme::Light, &[], 0.0);
+        let labels = place(&camera(15.0), &[(T, &f)], Theme::Light, &[], 0.0, &[]);
         assert!((2..20).contains(&labels.len()), "{}", labels.len());
         assert_eq!(labels[0].lines, ["Place 0"], "the most important one is there");
         for (i, a) in labels.iter().enumerate() {
@@ -659,8 +754,8 @@ mod tests {
                 assert!((a.x - b.x).abs() >= wide || (a.y - b.y).abs() >= a.size);
             }
         }
-        assert!(place(&camera(9.0), &[(T, &f)], Theme::Light, &[], 0.0).is_empty());
-        assert!(place(&camera(15.0), &[(T, &f)], Theme::Light, &[Spot::Village], 0.0).is_empty());
+        assert!(place(&camera(9.0), &[(T, &f)], Theme::Light, &[], 0.0, &[]).is_empty());
+        assert!(place(&camera(15.0), &[(T, &f)], Theme::Light, &[Spot::Village], 0.0, &[]).is_empty());
     }
 
     #[test]
@@ -686,7 +781,7 @@ mod tests {
             &[vec![(1000, 1000), (1010, 1000)]],
         );
         let f = read(w);
-        let labels = place(&camera(16.0), &[(T, &f)], Theme::Dark, &[], 0.0);
+        let labels = place(&camera(16.0), &[(T, &f)], Theme::Dark, &[], 0.0, &[]);
         assert_eq!(labels.len(), 2, "{labels:?}");
         let mill = labels.iter().find(|l| l.lines[0].starts_with("Mill")).unwrap();
         assert!((mill.angle + 24.4).abs() < 1.0 && mill.path.is_none(), "{}", mill.angle);
@@ -704,7 +799,7 @@ mod tests {
         let tags = [("class", Value::Text("peak")), ("name", Value::Text("High Top")), ("ele", Value::Number(812.4))];
         w.add("mountain_peak", Geometry::Points, &tags, &[vec![(2300, 2300)]]);
         let f = read(w);
-        let labels = place(&camera(16.0), &[(T, &f)], Theme::Light, &[], 0.0);
+        let labels = place(&camera(16.0), &[(T, &f)], Theme::Light, &[], 0.0, &[]);
         assert_eq!(labels.len(), 2);
         assert_eq!(labels[0].lines, ["High Top", "812 m"]);
         assert_eq!((labels[1].lines.len(), labels[1].sign.is_some()), (0, true));
@@ -712,10 +807,41 @@ mod tests {
     }
 
     #[test]
+    fn nothing_is_cut_or_covered() {
+        let mut w = Writer::default();
+        let c = camera(15.0);
+        let grid = Grid::new(&c, T);
+        // A place at the left edge, one beyond it, and one below the credits.
+        let at = |x: f64, y: f64| (((x - grid.left) / grid.scale) as i32, ((y - grid.top) / grid.scale) as i32);
+        for (name, spot) in
+            [("Upper Longname", at(5.0, 100.0)), ("Lower Longname", at(-9.0, 200.0)), ("Foot", at(300.0, 392.0))]
+        {
+            w.add(
+                "place",
+                Geometry::Points,
+                &[("class", Value::Text("village")), ("name", Value::Text(name))],
+                &[vec![spot]],
+            );
+        }
+        let f = read(w);
+        let names = |around, taken: &[Area]| -> Vec<(String, f64)> {
+            let all = place(&c, &[(T, &f)], Theme::Light, &[], around, taken);
+            all.into_iter().map(|l| (l.lines.join(" "), l.x - text_width(&l.lines[0]) * l.size / 2.0)).collect()
+        };
+        let all = names(50.0, &[]);
+        assert_eq!(all.iter().map(|a| a.0.as_str()).collect::<Vec<_>>(), ["Upper Longname", "Foot"]);
+        assert!((0.0..10.0).contains(&all[0].1), "{all:?}");
+        assert_eq!(names(0.0, &[Area { x0: 200.0, y0: 385.0, x1: 400.0, y1: 400.0 }]).len(), 1);
+    }
+
+    #[test]
     fn long_names_take_two_lines() {
         assert_eq!(split("Short", 9.0), ["Short"]);
         assert_eq!(split("The Long Garden of the North", 9.0), ["The Long Garden", "of the North"]);
         assert_eq!(split("Llanfairpwllgwyngyll", 5.0), ["Llanfairpwllgwyngyll"]);
+        assert_eq!(split("Bozen/Bolzano/Bulsan/Balsan", 9.0), ["Bozen/Bolzano/", "Bulsan/Balsan"]);
+        assert_eq!(split("Bozen / Bolzano und Meran", 9.0), ["Bozen / Bolzano", "und Meran"]);
+        assert_eq!(split("Bridge/", 1.0), ["Bridge/"]);
         assert!(text_width("東京") > text_width("il"));
     }
 }

@@ -82,12 +82,12 @@ pub const LIGHT: Palette = Palette {
 
 pub const DARK: Palette = Palette {
     land: 0x10151b,
-    roads: 0x2c3641,
-    large: 0x3a4551,
-    motorway: 0x28313a,
+    roads: 0x35414d,
+    large: 0x485563,
+    motorway: 0x333f4b,
     edge: 0x0b0f14,
     large_edge: 0x0a0e12,
-    path: 0x55c3a2,
+    path: 0x47a68b,
     track: 0xb79a63,
     cycle: 0x8ba0ea,
     steps: 0x8fe0c6,
@@ -160,6 +160,10 @@ const ZOOMS: [f32; 9] = [9.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 19.0];
 
 /// CSS pixels, or 0 where a way is not drawn yet.
 pub fn width(road: Road, zoom: f32) -> f32 {
+    // On a map of a whole country the ferries would hide the sea.
+    if road == Road::Ferry && zoom < 9.0 {
+        return if zoom < 7.5 { 0.0 } else { 0.5 };
+    }
     let w: [f32; 9] = match road {
         Road::Motorway => [0.9, 1.3, 1.7, 2.2, 3.0, 4.2, 6.4, 10.0, 24.0],
         Road::Trunk => [0.7, 1.2, 1.7, 2.2, 3.0, 4.4, 6.8, 10.5, 25.0],
@@ -170,9 +174,9 @@ pub fn width(road: Road, zoom: f32) -> f32 {
         Road::Service => [0.0, 0.0, 0.0, 0.5, 0.9, 1.6, 2.8, 4.6, 12.0],
         Road::Pedestrian => [0.0, 0.0, 0.4, 0.9, 1.5, 2.8, 4.8, 8.0, 20.0],
         Road::Track => [0.0, 0.0, 0.6, 0.9, 1.1, 1.4, 1.8, 2.3, 4.0],
-        Road::Path | Road::Bridleway => [0.0, 0.0, 0.5, 0.8, 1.05, 1.35, 1.8, 2.3, 4.0],
+        Road::Path | Road::Bridleway => [0.0, 0.0, 0.5, 0.75, 0.95, 1.2, 1.6, 2.15, 4.0],
         Road::Cycleway => [0.0, 0.0, 0.6, 0.9, 1.1, 1.4, 1.8, 2.4, 4.4],
-        Road::Footway => [0.0, 0.0, 0.4, 0.7, 1.0, 1.3, 1.7, 2.2, 3.8],
+        Road::Footway => [0.0, 0.0, 0.4, 0.6, 0.8, 1.05, 1.45, 2.0, 3.8],
         Road::Steps => [0.0, 0.0, 0.0, 0.0, 1.0, 1.7, 2.8, 4.0, 8.0],
         Road::Pier => [0.0, 0.0, 0.5, 1.0, 1.4, 2.2, 3.4, 5.0, 10.0],
         Road::Rail => [0.4, 0.6, 0.8, 0.9, 1.0, 1.2, 1.5, 2.0, 3.0],
@@ -202,6 +206,8 @@ mod tests {
             assert!(all[12] > 1.0);
         }
         assert_eq!(width(Road::Footway, 11.0), 0.0);
+        assert_eq!(width(Road::Ferry, 6.0), 0.0);
+        assert!(width(Road::Ferry, 8.0) < width(Road::Ferry, 9.0));
         assert_eq!(css(LIGHT.water_ink), "#2374b8");
     }
 

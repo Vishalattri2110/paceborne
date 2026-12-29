@@ -203,6 +203,10 @@ pub struct Maps {
     pictures: Mutex<Recent<PictureKey, Arc<Vec<u8>>>>,
     requests: AtomicU64,
     received: AtomicU64,
+    /// Part of the path of each tile.
+    version: AtomicU64,
+    /// What the last frame with a heat map showed.
+    pub(crate) heat: Mutex<Option<Arc<crate::heat::Heat>>>,
 }
 
 impl Maps {
@@ -227,6 +231,9 @@ impl Maps {
             pictures: Mutex::new(Recent::new(24 << 20)),
             requests: AtomicU64::new(0),
             received: AtomicU64::new(0),
+            // Paths from an earlier start never come back.
+            version: AtomicU64::new(now().unsigned_abs()),
+            heat: Mutex::default(),
         }
     }
 
@@ -243,7 +250,12 @@ impl Maps {
         lock(&self.features).clear();
         lock(&self.heights).clear();
         lock(&self.pictures).clear();
+        self.version.fetch_add(1, Ordering::Relaxed);
         Ok(())
+    }
+
+    pub(crate) fn version(&self) -> u64 {
+        self.version.load(Ordering::Relaxed)
     }
 
     /// What has to be written on the map, without doubles.
