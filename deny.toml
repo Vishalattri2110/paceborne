@@ -16,6 +16,7 @@ ignore = [
     # The window library pinned by Dioxus 0.7. It crashes when a Linux desktop without Wayland has
     # no reachable X server. The app cannot open a window there anyway. To be dropped with the next Dioxus.
     { id = "RUSTSEC-2026-0717", reason = "Only without any display; no fixed version fits Dioxus 0.7" },
+    { id = "RUSTSEC-2026-0097", reason = "Runs only while building, without a logger" },
 ]
 
 [licenses]
