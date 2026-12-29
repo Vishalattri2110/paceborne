@@ -24,7 +24,7 @@ about Four beds, and she knows who should be in them. She was a heart specialist
 role Cook and keeper of the stores
 voice woman, 47, Irish, loud and warm
 sound Big, round, a little hoarse from shouting over pans. Runs her sentences together and interrupts herself.
-about Feeds everybody and forgets nothing they owe her. She sets one place too many at the table each night. It is for her son Cathal, who went under in the first winter.
+about Feeds everybody and forgets nothing they owe her. She sets one place too many at the table each night. It is for her son Cathal, who was Harrow's first courier and went under last October.
 
 ## roz: Roz Tucker
 role Engineer in the workshop

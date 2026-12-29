@@ -46,6 +46,7 @@ Missions never tell the listener how far or how long in numbers. Somebody may be
 - **The same night**: Harrow Light was dark for forty minutes. The *Margaret Fell* struck the Teeth.
 - **First winter**: Iona Reeve kept Harrow burning alone.
 - **First spring**: people came to the lights. The Line began with two radios, Harrow and Saint Ebb's.
+- **Last October**: Cathal Breen, Harrow's first courier, went under on the road to Low Harrow. Iona was talking to him when his radio went silent. The player is the first courier Harrow has had since.
 - **Second winter**: just over.
 - **3 March**: s01m01.
 - **Late August**: s01m28.
