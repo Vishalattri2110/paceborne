@@ -59,9 +59,9 @@ scene 40%
   sfx radio-off
 
 scene 54%
-  sfx crash
+  sfx bell
   sfx radio-on
-  BEE: What was that? That's the snow, coming off the wood! There's a huge lump!
+  BEE: That's the supper bell! I forgot about the supper bell! It's really loud!
   sfx drift-near
   BEE: They're awake! They're all awake, and it's dark, and I've dropped the candle! It's all right. It's all right, I know what to do! There's the string! I tied it to the gate! You pick it up, and you just follow it, and don't let it go slack! I'm holding on to your belt! You've got to go faster than I would!
   chase string 50

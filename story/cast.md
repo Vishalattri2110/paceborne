@@ -151,3 +151,9 @@ role Radio officer of the Margaret Fell
 voice man, 41, West Country English, calm and level
 sound A warm, round, rural voice that never rises. The worse things are, the more polite he gets. Leaves room after each sentence, out of habit, for the other station to answer.
 about On the Night of the Boats he asked four times whether Harrow was there. He has been given somebody else's place in a lifeboat, and has not yet told anybody whose.
+
+## kit: Kit Bell
+role A sailor from Averay, who is not supposed to be here
+voice woman, 19, Northern Irish, quick and breathless
+sound Light, forward, up and down like a small boat. Questions pile up on each other. When something matters she suddenly has very few words.
+about Has listened to Harrow under a blanket since she was sixteen and knows everybody by voice. Her grandmother is the reason that nobody answers. Her brother Danny stands in the kelp sheds.

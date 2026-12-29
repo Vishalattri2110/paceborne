@@ -839,7 +839,7 @@ Tarn, 34 guests. Feet good. Too many sandwiches. Mill, 1. Pritchard, 65, excelle
 
 Kettle: Robbie, still cannot say no. Suggested to wife that she say it for him. She cried. Must ask why.
 
-Garrow. 41. Day 1, 2 ampoules. Day 2, 2. Day 3, 2. Day 4, 2. Day 5, 2. Day 6, 2. *Correct. Correct. Correct. Correct. Correct. Correct.*
+Garrow. 44. Day 1, 2 ampoules. Day 2, 2. Day 3, 2. Day 4, 2. Day 5, 2. Day 6, 2. *Correct. Correct. Correct. Correct. Correct. Correct.*
 
 *Slept: (this column is empty since the thirtieth of November).*
 
@@ -889,3 +889,178 @@ Asked for: 380. Found: 372, and eight candles in turnips.
 **Controls:** walk, forwards. Stop, stops. There is no third thing.
 
 *On the stern, in white paint, in a clear round hand:* PROBABLY.
+
+## left-tidy: Left on the Shelf at Far Skerry
+To the keepers. I am sorry about the table, two chairs, the bookshelf, and *Wild Flowers of the Coast* (A to M). It was very cold.
+
+I have cleaned the lens. Your horn works. The third step wants scrubbing.
+
+I ate your jam. It was plum, and it was very good, and I thought about each of you by name. The names were on the coat hooks.
+
+*N. Wray, radio officer, no ship.*
+
+## thirteenth: Certificate, Lifeboat No. 2
+S.S. MARGARET FELL. This boat is certified to carry **TWELVE** persons.
+
+*On a page torn from a radio log, in pencil, worn along the folds:*
+
+Goss, Abara, Dunne, Fenn, Hallam, Ives, Keir, Lusk, Marr, Pike, Carney. ~~Nairn.~~ Wray.
+
+*And at the bottom:* I did not ask him to. I did not ask him not to.
+
+## twenty-second: Where Is Doctor Pillai?
+**Kettle:** at the Tarns'. **Tarns:** at the mill. **Mill:** at Harrow, resting. **Harrow:** at the Kettle. **Hester:** Cold Ness. **Crane:** the Kettle. **Pritchard:** the Judge.
+
+*Written out by Iona Reeve, and pinned by the desk, with a line drawn from each to the next until it makes a ring.*
+
+*Underneath:* EVERY NIGHT AT TEN WE SAY WHERE WE ARE. ALL OF US. ESPECIALLY THE ONES WHO ARE FINE.
+
+## who-knows-her: Doctor Vasanthi Pillai
+*From the exercise book of B. Nairn.*
+
+**Coat:** grey. **Bumps into:** nobody. **Age:** 52. **Sisters:** 3 or 4. **Allergic to:** fuss.
+
+**Likes:** *(Nuala)* tea, black. *(Roz)* a sharp pencil. *(T. O.)* being told the time of high water. *(Jem)* being right. *(Hester)* "I am ashamed to say that I do not know." *(Mister Rao)* cricket. He asked her once. She knew all of the scores.
+
+*I am going to leave a big space.*
+
+## seven-pounds: Mill Kitchen, First of January
+**Girl.** 7 lb and a bit. All fingers. Loud.
+
+**Present:** P. Dennis *(mother)*, D. Dennis *(outside)*, M. Kell, J. Thwaite, Sister Dorothy Pocklington, and about thirty others, who behaved very well.
+
+**Name:** they are thinking about it. Dennis would like Joy. Pauline says that Dennis was not there.
+
+*Contractions, timed by J. Thwaite:* one, two, one, two, two, one, a big one, two.
+
+## fifty-three-tickets: Notebook, I. Tull, Personal
+**F. Rourke, offences.** No licence. No lights. Obstruction with a sheep. Selling a map of somewhere else. Impersonating a priest. Impersonating the same priest. Theft of one bell. Return of one bell. Waving.
+
+*Total 53. Paid 0.*
+
+**January:** Ran away. *Came back. There isn't a code for it. I've looked.*
+
+## page-cut-out: Day Seven
+*A page cut from the first ward book. It was in the lining of her bag. She has given it back.*
+
+**P. Garrow, 44, died 05:10.** I have done something wrong and I do not know what it is. I am going to write down everything, in order, and I am going to find it.
+
+*Beneath it, in new ink:*
+
+Found. *V. P.*
+
+*And on a separate sheet, in a beautiful sloping hand, signed, with the date, and a name, and the price of a generator:* the statement of F. Rourke.
+
+## borrowed-doubt: On the Infirmary Door
+**BEFORE THE DOCTOR DOES ANYTHING, SOMEBODY IS TO SAY:**
+
+"Are you sure?" *(anyone)*
+
+"What if it's the other thing?" *(M. Kell, Mondays)*
+
+"What'll it cost him?" *(F. Rourke)*
+
+"Would you look again?" *(I. Parry, by radio)*
+
+Two clicks. *(The courier)*
+
+*She will say yes. Ask it again.*
+
+*Mrs Teague: thumb.*
+
+## please-take: Two Labels
+*Brown card, string, laundry pen:*
+
+**PLEASE TAKE.** Quiet. Clean. Eats anything. Not our fault.
+
+*On the back of the first, added later, in another hand:* His name is Walter. He was a bus inspector. He has asked if he can stay.
+
+*On the back of the second, in a round, young hand:* So has she. **So have I. R. Garside.**
+
+*Circulated to all houses, by order of nobody:* IS EVERYBODY IN YOUR HOUSE TALKING? NOT JUST TO THE GUESTS.
+
+## table-nine: The Wedding of Grace and Tobi Adeleke
+*As told by the guest at table nine, over two hours, in a barn. Taken down by Tobi Adeleke on the back of a feed sack, so as to have it.*
+
+It started late. She came in on her uncle's arm. I was not crying, there was a draught.
+
+I said my part. *She says I got her second name wrong.* The food was late too. The band knew four songs. We had one dance and I stood on her, and she said, "Will it stand up?"
+
+*He did all the voices. I feel as if I had been there. I said so. He said, "Yes. That is what I do."*
+
+## forty-one-bus: 41
+SKELLOW MOTORS. **HARROW, via EVERYWHERE.**
+
+Calling at: Church Bank, The Hedge, The Other Hedge, Shore Field (Request), Mill, Forge, Bus Shelter (occupied), Harrow Gate.
+
+*Passengers are politely reminded that this vehicle is a bedroom.*
+
+*Driver Four does not leave his seat while there is anybody aboard. Mrs Breen has been taking him his dinner through the little window.*
+
+## what-was-said: What Was Said in the Shore Field
+*Collected afterwards by B. Nairn, who went round and asked.*
+
+The traffic regulations, all of them. Every race since he was nine. A horse, sold, eleven pounds. Porridge. The list of lights, north to south. A dog called Captain. The offside rule. How to turn a heel. What she said to him in the car park. The nine times table. Forty minutes on ferrets.
+
+"Nothing. I just hummed." *(P. Dennis)*
+
+*Clicks: about four thousand. (D. P.)*
+
+## pencil: Page 61
+**Man with the Boiler Suit:** Alan Pike. *Not a captain either.*
+
+**Lady Who Hums:** Mrs Beattie Cole.
+
+**Mister Lacey:** Humphrey. Wednesday. *He asks again on the next line.*
+
+**The one who bit Jem:** Mrs Constance Avery, says sorry, says he had it coming.
+
+**Boy, with Dilys:** *(space)*
+
+**Lady with Plaits:** Mrs Peggy Marr. Lost: *being frightened. She says it is very restful, and somebody must hold her coat on the stairs.*
+
+*Underneath, pressed so hard that it has gone through to page 63:* HOW MANY IS ALL.
+
+## this-weeks: Number 155
+*Dear Dad.*
+
+*I know.*
+
+*It is minus two. Tam has a cough. I have learned how to do a bowline with one hand.*
+
+*I am not sending the other ones yet. You can have them if you come and get them. They are in order.*
+
+*From Bee Nairn, at Harrow Light. You know where that is.*
+
+## seed-potatoes: What We Did with the Winter
+*In chalk on the cellar door.*
+
+**In the snow, first morning:** 392.
+
+**Woke:** 214.
+
+**Died:** 31. *There is a row for each.*
+
+**Went back out, and were let:** 6.
+
+**Still with us, and not in any hurry:** 141.
+
+**Seed potatoes:** two tons, less one that Fintan sat on.
+
+## never-mind: Box 12, Reel 3
+*Label, in a very shaky hand:* 19 NOV. CALLING CHANNEL. **DO NOT PLAY.**
+
+*Struck out. Under it, in a better hand:*
+
+19 Nov. N. Wray to Harrow. Five calls, not four. **Play all of it.**
+
+*Shelved under "G", for Good night.*
+
+## kelp-sheds: On the Inside of a Sail
+*Red canvas, laundry marker. She wrote it on the second night, so as to stay awake.*
+
+THINGS I KNOW ABOUT HARROW. There are 172 steps. Tam says "aye" two ways. Dilys cheats. Never eat the biscuits if Jem says they're fine. Say good morning. It is not an instruction, it's only a lamp.
+
+THINGS I DON'T KNOW. If they'll be cross.
+
+*Below, all in one line, thirty-eight first names. The last is* **Danny.**
