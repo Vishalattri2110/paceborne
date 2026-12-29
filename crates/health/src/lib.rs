@@ -4,6 +4,7 @@
 //! docs/HEALTH.md. Dates and the length of days come in as arguments.
 
 pub mod active;
+pub mod apple;
 pub mod change;
 pub mod connect;
 pub mod day;
@@ -192,6 +193,8 @@ pub fn origin_name(origin: &str) -> String {
         "android" | "com.google.android.healthconnect.controller" => "This phone".into(),
         "paceborne" => "Paceborne".into(),
         "sample" => "Sample data".into(),
+        // Followed by a number for each phone and watch.
+        _ if origin.starts_with("com.apple.health") => "Health on the iPhone".into(),
         _ => origin.into(),
     }
 }

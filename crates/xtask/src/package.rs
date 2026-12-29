@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Release packages for everything but Android. Nothing here needs a signing account.
 
-use crate::{assets, copy, dist, fresh, icon::Shape, images, root, target_dir, version, write, Result, ID};
+use crate::{
+    assets, copy, dist, fresh, icon::Shape, images, notices, output, root, target_dir, version, write, Result, ID,
+};
 use std::{
     env::consts::ARCH,
     fs,
@@ -22,9 +24,16 @@ pub fn package(target: &str) -> Result<Vec<PathBuf>> {
     }
 }
 
+/// The kind of machine that this one is, such as `aarch64-unknown-linux-gnu`.
+pub fn rustc_host() -> Result<String> {
+    let text = output(Command::new("rustc").arg("-vV"))?;
+    text.lines().find_map(|l| l.strip_prefix("host: ")).map(String::from).ok_or_else(|| "rustc names no host".into())
+}
+
 /// Builds the program with its voices inside and returns its path.
 pub fn build(triple: Option<&str>) -> Result<PathBuf> {
     assets::fetch()?;
+    notices::gather("paceborne-app", triple)?;
     let mut cargo = Command::new(env!("CARGO"));
     cargo.current_dir(root()).env("PACEBORNE_VERSION", version());
     cargo.args(["build", "--release", "--locked", "-p", "paceborne-app"]);
@@ -156,7 +165,7 @@ pub fn mac_app() -> Result<PathBuf> {
     copy(&root().join("LICENSE"), &app.join("Contents/Resources/LICENSE"))?;
     copy(&root().join("NOTICE"), &app.join("Contents/Resources/NOTICE"))?;
     let info = plist(
-        "<key>CFBundleIconFile</key><string>paceborne</string>\n<key>LSMinimumSystemVersion</key><string>12.0</string>\n<key>LSApplicationCategoryType</key><string>public.app-category.healthcare-fitness</string>\n<key>NSHighResolutionCapable</key><true/>\n<key>NSBluetoothAlwaysUsageDescription</key><string>To read your heart-rate strap, foot pod or bike sensors during an activity.</string>\n",
+        "<key>CFBundleIconFile</key><string>paceborne</string>\n<key>LSMinimumSystemVersion</key><string>12.0</string>\n<key>LSApplicationCategoryType</key><string>public.app-category.healthcare-fitness</string>\n<key>NSHighResolutionCapable</key><true/>\n",
     );
     write(&app.join("Contents/Info.plist"), info.as_bytes())?;
     crate::run(Command::new("codesign").args(["--force", "--deep", "--sign", "-"]).arg(&app))?;
@@ -191,12 +200,18 @@ pub fn ios_app(simulator: bool) -> Result<PathBuf> {
     }
     let platform = if simulator { "iPhoneSimulator" } else { "iPhoneOS" };
     let info = plist(&format!(
-        "<key>LSRequiresIPhoneOS</key><true/>\n<key>MinimumOSVersion</key><string>15.0</string>\n<key>CFBundleSupportedPlatforms</key><array><string>{platform}</string></array>\n<key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\n<key>NSBluetoothAlwaysUsageDescription</key><string>To read your heart-rate strap, foot pod or bike sensors during an activity.</string>\n<key>UILaunchScreen</key><dict/>\n<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>\n<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\n<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon60</string></array></dict></dict>\n<key>CFBundleIcons~ipad</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon60</string><string>Icon76</string><string>Icon83.5</string></array></dict></dict>\n"
+        "<key>LSRequiresIPhoneOS</key><true/>\n<key>UIBackgroundModes</key><array><string>location</string><string>audio</string><string>bluetooth-central</string></array>\n<key>NSLocationWhenInUseUsageDescription</key><string>To measure distance and pace and to draw your route while you record. It never leaves the phone.</string>\n<key>NSMotionUsageDescription</key><string>To count steps while you record. They carry the distance through tunnels and on a treadmill.</string>\n<key>NSHealthShareUsageDescription</key><string>To show your steps, sleep, heart rate and workouts from your watch and other apps. They never leave the phone.</string>\n<key>MinimumOSVersion</key><string>15.0</string>\n<key>CFBundleSupportedPlatforms</key><array><string>{platform}</string></array>\n<key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>\n<key>UILaunchScreen</key><dict/>\n<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>\n<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>\n<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon60</string></array></dict></dict>\n<key>CFBundleIcons~ipad</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon60</string><string>Icon76</string><string>Icon83.5</string></array></dict></dict>\n"
     ));
     write(&app.join("Info.plist"), info.as_bytes())?;
-    if simulator {
-        crate::run(Command::new("codesign").args(["--force", "--sign", "-"]).arg(&app))?;
+    let mut sign = Command::new("codesign");
+    sign.args(["--force", "--sign", "-"]);
+    if !simulator {
+        // Whoever signs the app for a phone finds here which rights it asks for.
+        let rights = dist().join("rights.plist");
+        write(&rights, b"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>com.apple.developer.healthkit</key><true/></dict></plist>\n")?;
+        sign.arg("--entitlements").arg(rights);
     }
+    crate::run(sign.arg(&app))?;
     Ok(app)
 }
 

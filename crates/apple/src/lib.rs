@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Thin glue to the frameworks of an iPhone. What the values mean is decided in other crates, which
+//! run and are tested everywhere. On other systems this crate is empty.
+#![cfg(target_os = "ios")]
+
+pub mod health;
+pub mod place;
+pub mod sheets;
+pub mod sound;
+pub mod steps;
+
+use objc2_foundation::NSDate;
+
+fn ms(date: &NSDate) -> i64 {
+    (date.timeIntervalSince1970() * 1000.0) as i64
+}

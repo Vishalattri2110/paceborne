@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Answers of an iPhone to what the app asks the system for, and its sensors during a recording.
+
+use crate::{
+    model::{midnight, today},
+    system::{self, data_dir, event, share_dir, LOCATION, STEPS},
+};
+use paceborne_apple::{health, place, sheets, sound, steps};
+use paceborne_core::Input;
+use paceborne_store::{profile::OtherSound, Store};
+use paceborne_tracker::{link::now_ms, Host};
+use serde_json::{json, Value};
+use std::{
+    path::Path,
+    sync::{Arc, Mutex, PoisonError},
+};
+
+const DAY: i64 = 86_400_000;
+/// When the last read was, in the profile part of the store.
+const LAST: &str = crate::screens::connect::LAST;
+
+pub fn ask(what: &Value) -> Option<Value> {
+    let text = |name: &str| what[name].as_str().unwrap_or_default();
+    Some(match text("do") {
+        "phone" => json!({
+            "gps": true, "location_on": place::is_on(), "steps": steps::is_there(), "battery_free": true,
+            "notifications": true, "bluetooth": true, "bluetooth_on": true,
+        }),
+        "permissions" => {
+            what["names"].as_array()?.iter().filter_map(Value::as_str).map(|n| (n.into(), may(n).into())).collect()
+        }
+        "request" => {
+            let names = what["names"].as_array()?.iter().filter_map(|n| Some(n.as_str()?.to_string())).collect();
+            request(names, Vec::new(), Vec::new());
+            Value::Null
+        }
+        "pick" => {
+            sheets::pick(|files| {
+                if !files.is_empty() {
+                    event(&json!({ "picked": files }).to_string());
+                }
+            });
+            Value::Null
+        }
+        // The sheet of the system does both: it has a line "Save to Files".
+        "share" | "save" => Value::Bool(sheets::share_file(&share_dir().join(Path::new(text("name")).file_name()?))),
+        "share-text" => Value::Bool(sheets::share_text(text("text"))),
+        "app-settings" | "location-settings" | "bluetooth-settings" => {
+            sheets::settings();
+            Value::Null
+        }
+        "awake" => {
+            sheets::stay_awake(what["on"].as_bool().unwrap_or(false));
+            Value::Null
+        }
+        "health-state" => json!({ "state": if health::is_there() { "ready" } else { "none" } }),
+        "health-ask" => {
+            health::ask(|result| match result {
+                Ok(()) => read(),
+                Err(why) => failed(&why),
+            });
+            Value::Null
+        }
+        "health-read" => {
+            read();
+            Value::Null
+        }
+        _ => return None,
+    })
+}
+
+fn may(permission: &str) -> bool {
+    match permission {
+        LOCATION => place::allowed() == Some(true),
+        STEPS => steps::allowed() == Some(true),
+        _ => false,
+    }
+}
+
+/// One question after the other, and one event at the end.
+fn request(mut left: Vec<String>, granted: Vec<String>, refused: Vec<String>) {
+    let Some(name) = left.pop() else {
+        event(&json!({ "permissions": { "granted": granted, "refused": refused } }).to_string());
+        return;
+    };
+    let next = {
+        let name = name.clone();
+        move |good: bool| {
+            let (mut granted, mut refused) = (granted.clone(), refused.clone());
+            if good { &mut granted } else { &mut refused }.push(name.clone());
+            request(left.clone(), granted, refused);
+        }
+    };
+    match name.as_str() {
+        LOCATION => place::ask(next),
+        STEPS => steps::ask(next),
+        _ => next(false),
+    }
+}
+
+fn failed(why: &str) {
+    event(&json!({ "health_read": { "count": 0, "failed": [{ "kind": "all", "why": why }] } }).to_string());
+}
+
+/// Two years the first time, and then a week more than what is new: a watch may hand in old values late.
+fn read() {
+    let work = || {
+        let Ok(mut store) = Store::open(&data_dir()) else { return failed("the data could not be opened") };
+        let last = store.get::<i64>(LAST).ok();
+        let now = now_ms();
+        let days = last.filter(|l| *l > 0).map_or(730, |l| (now - l) / DAY + 7).clamp(7, 730);
+        // From noon to noon, so that no night is cut in two.
+        let since = midnight(today()) - days * DAY + DAY / 2;
+        let read = health::read(since, |batch| store.save_batch(&batch).is_ok());
+        if read.count > 0 {
+            let _ = store.put(LAST, &now);
+        }
+        let failed: Vec<Value> = read.failed.iter().map(|(kind, why)| json!({ "kind": kind, "why": why })).collect();
+        event(&json!({ "health_read": { "count": read.count, "failed": failed } }).to_string());
+    };
+    let _ = std::thread::Builder::new().name("health".into()).spawn(work);
+}
+
+static OTHERS: Mutex<sound::Others> = Mutex::new(sound::Others::Lower);
+
+/// What music does while a voice speaks.
+pub fn others(choice: OtherSound) {
+    *OTHERS.lock().unwrap_or_else(PoisonError::into_inner) = match choice {
+        OtherSound::Lower => sound::Others::Lower,
+        OtherSound::Pause => sound::Others::Pause,
+        OtherSound::Mix => sound::Others::Mix,
+    };
+}
+
+/// Called each second with whether there is something to hear.
+pub fn sound(before: &mut bool, on: bool) {
+    if on && !*before {
+        sound::begin(*OTHERS.lock().unwrap_or_else(PoisonError::into_inner));
+    } else if !on && *before {
+        sound::end();
+    }
+    *before = on;
+}
+
+/// Position and steps of a recording. They stop when this is dropped.
+pub struct Sensors {
+    outdoor: bool,
+    _steps: Option<steps::Steps>,
+}
+
+/// Has to be called on the main thread.
+pub fn sensors(host: &Arc<Host>) -> Sensors {
+    let sport = host.status().state.live.sport;
+    if sport.is_outdoor() {
+        let host = host.clone();
+        place::start(move |ms, fix| {
+            host.sensor(ms, Input::Fix(fix));
+        });
+    }
+    let counts = sport.has_steps() && steps::is_there() && system::has(STEPS);
+    let host = host.clone();
+    let steps = counts.then(|| {
+        steps::Steps::start(move |n| {
+            host.sensor(now_ms(), Input::Steps(n));
+        })
+    });
+    Sensors { outdoor: sport.is_outdoor(), _steps: steps }
+}
+
+impl Drop for Sensors {
+    fn drop(&mut self) {
+        if self.outdoor {
+            place::stop();
+        }
+    }
+}

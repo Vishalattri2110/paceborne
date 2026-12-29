@@ -13,6 +13,7 @@ repository = "https://github.com/ericcurtin/paceborne"
 
 [workspace.dependencies]
 paceborne-app = { path = "crates/app" }
+paceborne-apple = { path = "crates/apple" }
 paceborne-audio = { path = "crates/audio" }
 paceborne-coach = { path = "crates/coach" }
 paceborne-core = { path = "crates/core" }
