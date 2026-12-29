@@ -15,9 +15,9 @@ This page lists what Paceborne does or will do, part by part, and how far each p
 
 | State | Features |
 |---|---|
-| done | 133 |
+| done | 134 |
 | partial | 50 |
-| planned | 327 |
+| planned | 326 |
 | needs a sensor | 4 |
 | needs other people | 10 |
 | not possible | 26 |
@@ -483,7 +483,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
 | Badges for steps, floors, distance and firsts | Drawn by code, many levels | done |  |
-| Badges for finished challenges | Trophy page | planned |  |
+| Badges for finished challenges | Trophy page | done |  |
 | Trophies and finds from missions | In base and codex | planned |  |
 | Weekly streak of activities | With a rest week that does not break it | done |  |
 | Daily streaks for goals | With days off | done |  |
