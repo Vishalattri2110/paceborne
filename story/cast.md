@@ -116,8 +116,32 @@ voice woman, 61, RP English, crisp and dry
 sound Light, narrow, exact, each word filed where it belongs. At first very faint, as if from another room. Later with an edge on it.
 about Joan Aldridge typed the order on the Night of the Boats and then went out in the rain without an umbrella. She has walked ever since. She was never once asked what she thought.
 
+## moira: Moira Kell
+role Late of the choir, Low Harrow
+voice woman, 52, northern English, sardonic and clear
+sound A strong middle voice with an edge, very awake. Leaves a small gap before the rude part. Used to being heard at the back of a church.
+about Went down in the grey week with the washing up half done. She sang in the choir for thirty years, with her own words. She does not like it when things are moved.
+
+## cathal: Cathal Breen
+role Harrow's first courier
+voice man, 22, Irish, low and quiet
+sound Soft, slow, close. Gives each question some thought, and often leaves it at that. There is humour in it, a long way down.
+about Nuala's son. He carried the first letters on the Line, and used to wait for Jem at the tunnel. He has a theory of cheese.
+
+## grace: Grace Adeleke
+role Engineer, and a bride
+voice woman, 28, Nigerian English, deep and thoughtful
+sound Contralto, warm, unhurried, a pause before the important word. Laughs rarely and all the way. Easily told from Femi, who fills every gap that she leaves.
+about Builds bridges. She put Femi at table nine. She was married at the Belvedere Hotel on a Saturday in November, with a temperature.
+
+## rao: Anand Rao
+role Superintendent of the Harbour Board, after Vane
+voice man, 36, Indian English, quick and cheerful
+sound Tenor, light on his feet, always walking somewhere. Numbers come easily, and he makes them sound like good news. Remembers everybody's name.
+about Ran warehouses for a shipping line, and can put a thousand of anything under a roof by Friday. Nobody in his care has ever gone cold. He came for his cousin's engagement party and stayed to do the inventory.
+
 ## lowrie: Lowrie Hale
 role Somebody at Quern
 voice boy, 16, Scottish, hoarse and hesitant
-sound A voice that has not been used for a long time. Few words, each one tried out first.
+sound A voice that has not been used for a long time. Few words, each one tried out first. In season 2 there are more of them, and the gaps grow shorter, but they never quite go.
 about He has a room full of voices and is shy of his own.
