@@ -17,6 +17,7 @@ paceborne-audio = { path = "crates/audio" }
 paceborne-coach = { path = "crates/coach" }
 paceborne-core = { path = "crates/core" }
 paceborne-drive = { path = "crates/drive" }
+paceborne-files = { path = "crates/files" }
 paceborne-food = { path = "crates/food" }
 paceborne-formats = { path = "crates/formats" }
 paceborne-diary = { path = "crates/diary" }
@@ -30,6 +31,7 @@ paceborne-report = { path = "crates/report" }
 paceborne-route = { path = "crates/route" }
 paceborne-sample = { path = "crates/sample" }
 paceborne-session = { path = "crates/session" }
+paceborne-social = { path = "crates/social" }
 paceborne-setup = { path = "crates/setup" }
 paceborne-store = { path = "crates/store" }
 paceborne-story = { path = "crates/story" }

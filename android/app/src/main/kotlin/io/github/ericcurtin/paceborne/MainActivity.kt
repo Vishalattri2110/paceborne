@@ -5,10 +5,12 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.os.Process
 import android.webkit.WebView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -30,13 +32,23 @@ class MainActivity : WryActivity() {
         Bridge.picked(this, uris)
     }
 
+    private var saving: String? = null
+
+    private val place = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val to = result.data?.data
+        saving?.let { name -> if (to != null) Bridge.save(this, name, to) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         App.unpackVoices(this)
         Bridge.activity = this
         Native.attach(filesDir.path, Bridge::class.java)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         super.onCreate(savedInstanceState)
-        open(intent)
+        saving = savedInstanceState?.getString("saving")
+        // A start from the list of recent apps, or after the system ended the app, brings the old request again.
+        val old = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !old) open(intent)
     }
 
     override fun onWebViewCreate(webView: WebView) {
@@ -62,12 +74,35 @@ class MainActivity : WryActivity() {
         open(intent)
     }
 
+    override fun onSaveInstanceState(state: Bundle) {
+        super.onSaveInstanceState(state)
+        state.putString("saving", saving)
+    }
+
     private fun open(intent: Intent?) {
+        val files = intent?.let { files(it) }.orEmpty()
+        if (files.isNotEmpty()) {
+            Native.event("{\"open\":\"data\"}")
+            return Bridge.picked(this, files)
+        }
         val screen = intent?.getStringExtra("open") ?: when (intent?.action) {
             "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE", Intent.ACTION_VIEW_PERMISSION_USAGE -> "health-privacy"
             else -> return
         }
         Native.event(JSONObject().put("open", screen).toString())
+    }
+
+    /** Files that another app opens with this one or sends to it. */
+    private fun files(intent: Intent): List<Uri> {
+        val all = when (intent.action) {
+            Intent.ACTION_VIEW -> listOfNotNull(intent.data)
+            Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+            Intent.ACTION_SEND_MULTIPLE ->
+                IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            else -> emptyList()
+        }
+        // Another app must not make this one read its own private files.
+        return all.filter { it.scheme == "content" && it.authority != "$packageName.files" }
     }
 
     override fun onResume() {
@@ -94,6 +129,15 @@ class MainActivity : WryActivity() {
     }
 
     fun ask(names: Array<String>) = permissions.launch(names)
+
+    /** Asks where a file of the share folder is to be kept. */
+    fun save(name: String, type: String) {
+        saving = name
+        place.launch(
+            Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type)
+                .putExtra(Intent.EXTRA_TITLE, name),
+        )
+    }
 
     fun pick(types: Array<String>) = picker.launch(types)
 

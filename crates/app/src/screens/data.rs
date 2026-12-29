@@ -1,0 +1,478 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Your data: files of other programs come in, everything goes out, and backups.
+
+use crate::{
+    model::{App, Screen},
+    system,
+    ui::{
+        icons::{Glyph, Icon},
+        parts::{Head, Row, Sheet},
+    },
+};
+use dioxus::core::spawn_forever;
+use dioxus::prelude::*;
+use paceborne_files::{
+    backup, give,
+    take::{take, Report},
+    Error,
+};
+use paceborne_store::{Store, Take};
+use paceborne_tracker::link::now_ms;
+use serde_json::json;
+use std::{
+    fs::File,
+    io::{BufReader, BufWriter},
+    path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+};
+use tokio::sync::mpsc::unbounded_channel;
+
+/// The name of what a backup file is.
+const BACKUP: &str = "application/octet-stream";
+
+#[derive(Clone, Debug, Default, PartialEq)]
+enum Doing {
+    #[default]
+    Nothing,
+    /// What is done, and how far it is from 0 to 1 where that is known.
+    Busy(String, Option<f64>),
+    Taken(Box<Report>),
+    /// A file is written and waits for its place.
+    Ready {
+        name: String,
+        media: &'static str,
+        text: String,
+    },
+    Done(String),
+    Failed(String),
+}
+
+/// Lives as long as the app: leaving the page does not stop the work.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Data {
+    app: App,
+    doing: Signal<Doing>,
+    stop: Signal<Arc<AtomicBool>>,
+    /// A backup that waits for its password.
+    locked: Signal<Option<PathBuf>>,
+}
+
+enum News {
+    Step(Doing),
+    End(Doing),
+}
+
+type Tell<'a> = &'a dyn Fn(Doing) -> bool;
+
+pub fn provide(app: App) -> Data {
+    use_context_provider(|| Data {
+        app,
+        doing: Signal::new(Doing::Nothing),
+        stop: Signal::new(Arc::default()),
+        locked: Signal::new(None),
+    })
+}
+
+fn plain(e: Error) -> Doing {
+    Doing::Failed(match e {
+        Error::Stopped => "Stopped. What was already brought in stays.".into(),
+        Error::Locked => "The password is not right, or the file is damaged. Nothing was changed.".into(),
+        Error::NotABackup => "This is not a backup of Paceborne.".into(),
+        Error::Store(paceborne_store::StoreError::Newer) => {
+            "This backup comes from a newer version. Update Paceborne first.".into()
+        }
+        other => format!("It did not work: {other}."),
+    })
+}
+
+fn count(n: usize, one: &str, many: &str) -> String {
+    if n == 1 {
+        format!("1 {one}")
+    } else {
+        format!("{n} {many}")
+    }
+}
+
+/// The name without the number that Android puts before it.
+fn name_of(path: &Path) -> String {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    match name.split_once('-') {
+        Some((n, rest)) if system::IS_ANDROID && n.parse::<u32>().is_ok() => rest.into(),
+        _ => name.into(),
+    }
+}
+
+impl Data {
+    pub fn is_busy(self) -> bool {
+        matches!(*self.doing.read(), Doing::Busy(..))
+    }
+
+    /// Does the work on a thread with its own connection to the data.
+    fn run(mut self, title: &str, work: impl FnOnce(&mut Store, Tell) -> Result<Doing, Error> + Send + 'static) {
+        if matches!(*self.doing.peek(), Doing::Busy(..)) {
+            return;
+        }
+        if *self.app.sample.peek() {
+            // The made-up person lives in memory only.
+            let store = self.app.store();
+            let end = work(&mut store.borrow_mut(), &|_| true).unwrap_or_else(plain);
+            self.doing.set(end);
+            return self.app.reload();
+        }
+        let stop = Arc::new(AtomicBool::new(false));
+        self.stop.set(stop.clone());
+        self.doing.set(Doing::Busy(title.into(), None));
+        let (sender, mut news) = unbounded_channel();
+        let dir = self.app.dir();
+        std::thread::spawn(move || {
+            let tell = |step: Doing| {
+                let _ = sender.send(News::Step(step));
+                !stop.load(Ordering::Relaxed)
+            };
+            let end = Store::open(&dir).map_err(Error::from).and_then(|mut store| work(&mut store, &tell));
+            let _ = sender.send(News::End(end.unwrap_or_else(plain)));
+        });
+        spawn_forever(async move {
+            while let Some(one) = news.recv().await {
+                match one {
+                    News::Step(step) => self.doing.set(step),
+                    News::End(end) => {
+                        self.doing.set(end);
+                        self.app.reload();
+                    }
+                }
+            }
+            // A thread that broke off sends no end.
+            if matches!(*self.doing.peek(), Doing::Busy(..)) {
+                self.doing.set(Doing::Failed("It broke off. What was already brought in stays.".into()));
+            }
+        });
+    }
+
+    /// Files that were chosen here or opened with Paceborne.
+    pub fn files(mut self, files: Vec<Option<String>>) {
+        let all = files.len();
+        let files: Vec<PathBuf> = files.into_iter().flatten().map(PathBuf::from).collect();
+        if all == 0 {
+            return;
+        }
+        if files.len() < all && files.is_empty() {
+            return self.app.warn("The file could not be opened. Is it still there?");
+        }
+        if let [one] = files.as_slice() {
+            if backup::is_one(one) {
+                return self.locked.set(Some(one.clone()));
+            }
+        }
+        self.run("Reading", move |store, tell| {
+            let mut sum = Report::default();
+            let of = files.len();
+            for (i, path) in files.iter().enumerate() {
+                let name = name_of(path);
+                let progress = |r: &Report| {
+                    let part = if r.of > 0 { r.done as f64 / r.of as f64 } else { 0.0 };
+                    let known = (of > 1 || r.of > 0).then_some((i as f64 + part) / of as f64);
+                    let found = sum.activities + r.activities;
+                    let text = match (found, r.readings) {
+                        (0, 0) => format!("Reading {name}"),
+                        (n, 0) => format!("Reading {name}: {}", count(n, "activity", "activities")),
+                        (n, v) => format!("Reading {name}: {}, {v} values", count(n, "activity", "activities")),
+                    };
+                    tell(Doing::Busy(text, known))
+                };
+                let mut progress = progress;
+                progress(&Report::default());
+                let zone = |ms: i64| {
+                    use chrono::TimeZone as _;
+                    let at = chrono::Local.timestamp_millis_opt(ms).earliest();
+                    at.map_or(0, |t| t.offset().local_minus_utc() / 60)
+                };
+                let got = File::open(path)
+                    .map_err(Error::from)
+                    .and_then(|f| take(store, &name, BufReader::new(f), &zone, &mut progress));
+                if system::IS_ANDROID {
+                    // It is a copy.
+                    let _ = std::fs::remove_file(path);
+                }
+                match got {
+                    Ok(r) => sum.add(r),
+                    Err(e @ (Error::Stopped | Error::Store(_))) => return Err(e),
+                    Err(e) => sum.problems.push(format!("{name}: {e}")),
+                }
+            }
+            Ok(Doing::Taken(Box::new(sum)))
+        });
+    }
+
+    /// The system has put a file where the user wants it, or could not.
+    pub fn saved(self, saved: bool) {
+        if saved {
+            self.app.say("Saved.");
+        } else {
+            self.app.warn("The file could not be saved there. Is there enough room?");
+        }
+    }
+
+    /// Nothing of an export stays behind in the folder of the app.
+    fn close(mut self) {
+        if let Doing::Ready { name, .. } = &*self.doing.peek() {
+            let _ = std::fs::remove_file(system::share_dir().join(name));
+        }
+        self.doing.set(Doing::Nothing);
+    }
+
+    fn give_all(self) {
+        self.run("Writing", move |store, tell| {
+            let name = format!("paceborne-{}.zip", chrono::Local::now().format("%Y-%m-%d"));
+            let to = system::share_dir().join(&name);
+            let file = BufWriter::new(File::create(&to)?);
+            let written = give::everything(store, file, &mut |i, of| {
+                tell(Doing::Busy(format!("Writing activity {} of {of}", i + 1), Some(i as f64 / of.max(1) as f64)))
+            });
+            if written.is_err() {
+                let _ = std::fs::remove_file(&to);
+            }
+            written?;
+            Ok(Doing::Ready {
+                name,
+                media: "application/zip",
+                text: "Everything is in one archive. It is not encrypted: whoever has it can read it.".into(),
+            })
+        });
+    }
+
+    fn back_up(self, password: String) {
+        let work = self.app.dir();
+        self.run("Encrypting", move |store, _| {
+            let name = format!("paceborne-{}.{}", chrono::Local::now().format("%Y-%m-%d"), backup::ENDING);
+            backup::save(store, &work, &system::share_dir().join(&name), &password)?;
+            store.put("backed-up", &now_ms())?;
+            Ok(Doing::Ready { name, media: BACKUP, text: "The backup is encrypted. Without the password nobody can open it, and nobody can help if it is lost.".into() })
+        });
+    }
+
+    fn restore(mut self, file: PathBuf, password: String, how: Take) {
+        self.locked.set(None);
+        let work = self.app.dir();
+        self.run("Opening the backup", move |store, _| {
+            backup::restore(store, &work, &file, &password, how)?;
+            Ok(Doing::Done(match how {
+                Take::Replace => "Everything is as it was in the backup.".into(),
+                Take::Add => "What was missing is back.".into(),
+            }))
+        });
+    }
+}
+
+#[component]
+pub fn YourData() -> Element {
+    let data = use_context::<Data>();
+    let app = use_context::<App>();
+    let mut backing = use_signal(|| false);
+    let busy = data.is_busy();
+    // A recording writes to the same data, and a restore would pull it away.
+    let running = app.live.read().is_some();
+    let last = {
+        data.doing.read();
+        app.store().borrow().get::<Option<i64>>("backed-up").ok().flatten()
+    };
+    let choose = move |_| {
+        system::ask(json!({ "do": "pick" }));
+    };
+    rsx! {
+        Head { title: "Your data" }
+        Progress {}
+        div { class: "columns",
+            div {
+                section { class: "card data",
+                    h2 { "Bring files in" }
+                    p { "GPX, TCX and FIT files, and the archives that other services give you when you ask for your data. A file can come in twice: nothing is counted twice." }
+                    button { class: "button", disabled: busy, onclick: choose, Glyph { icon: Icon::Plus, size: 20 } "Choose files" }
+                    p { class: "fine", "The files are read on this device. Nothing is sent." }
+                }
+                section { class: "card data",
+                    h2 { "Take everything out" }
+                    p { "An archive with your activities as FIT files, and tables of your measured values, your nights and your diary." }
+                    button { class: "button second", disabled: busy, onclick: move |_| data.give_all(), Glyph { icon: Icon::Share, size: 20 } "Make an archive" }
+                }
+            }
+            div {
+                section { class: "card data",
+                    h2 { "Backup" }
+                    p { "One encrypted file with everything. Keep it somewhere else than on this device: it is the only copy when the device is lost." }
+                    if let Some(ms) = last { p { class: "fine", "Last backup: {crate::model::ago(ms)}." } }
+                    button { class: "button", disabled: busy, onclick: move |_| backing.set(true), Glyph { icon: Icon::Lock, size: 20 } "Make a backup" }
+                    button { class: "button second", disabled: busy || running, onclick: choose, "Bring a backup back" }
+                    if running { p { class: "fine", "A backup can be brought back when the recording is finished." } }
+                }
+                div { class: "rows",
+                    Row { icon: Icon::Trash, title: "Deleted activities", text: "Kept for 30 days", onclick: move |()| app.open(Screen::Bin) }
+                }
+            }
+        }
+        if *backing.read() { NewPassword { onclose: move |()| backing.set(false) } }
+        if let Some(file) = data.locked.read().clone() { Unlock { file, running } }
+    }
+}
+
+/// What is going on, and how it ended.
+#[component]
+fn Progress() -> Element {
+    let data = use_context::<Data>();
+    let doing = data.doing.read().clone();
+    let close = rsx! { button { class: "button second", onclick: move |_| data.close(), "Close" } };
+    match doing {
+        Doing::Nothing => rsx! {},
+        Doing::Busy(text, part) => rsx! {
+            section { class: "card data", role: "status",
+                p { "{text}" }
+                div { class: if part.is_some() { "meter" } else { "meter unsure" }, i { style: "width:{part.unwrap_or(0.3) * 100.0:.0}%" } }
+                button { class: "button second", onclick: move |_| data.stop.peek().store(true, Ordering::Relaxed), "Stop" }
+            }
+        },
+        Doing::Taken(report) => rsx! { Taken { report: *report } },
+        Doing::Ready { name, media, text } => {
+            let file = name.clone();
+            rsx! {
+                section { class: "card data", role: "status",
+                    h2 { "{name}" }
+                    p { "{text}" }
+                    button { class: "button", onclick: move |_| { system::ask(json!({ "do": "save", "name": file, "type": media })); }, "Save the file" }
+                    if system::IS_ANDROID {
+                        button { class: "button second", onclick: move |_| { system::ask(json!({ "do": "share", "name": name, "type": media })); }, "Send it to another app" }
+                    }
+                    {close}
+                }
+            }
+        }
+        Doing::Done(text) => rsx! { section { class: "card data good", role: "status", p { "{text}" } {close} } },
+        Doing::Failed(text) => rsx! { section { class: "card data bad", role: "alert", p { "{text}" } {close} } },
+    }
+}
+
+#[component]
+fn Taken(report: Report) -> Element {
+    let data = use_context::<Data>();
+    let day = |ms: Option<i64>| {
+        ms.map(|ms| crate::model::day_name(crate::model::local(ms, system::offset_min()).date_naive()))
+    };
+    let mut lines = Vec::new();
+    if report.activities > 0 {
+        lines.push(format!("{} added", count(report.activities, "activity", "activities")));
+    }
+    if report.fuller > 0 {
+        lines.push(format!("{} got more details", count(report.fuller, "activity", "activities")));
+    }
+    if report.known > 0 {
+        lines.push(format!("{} were here already", count(report.known, "activity", "activities")));
+    }
+    if report.readings > 0 {
+        lines.push(count(report.readings, "measured value", "measured values"));
+    }
+    if report.nights > 0 {
+        lines.push(count(report.nights, "night", "nights"));
+    }
+    if !report.courses.is_empty() {
+        lines.push(count(report.courses.len(), "route", "routes"));
+    }
+    let span = day(report.first_ms).zip(day(report.last_ms));
+    rsx! {
+        section { class: "card data", role: "status",
+            h2 { if report.is_empty() { "Nothing found" } else { "Brought in" } }
+            if report.is_empty() && report.problems.is_empty() {
+                p { "There was nothing in it that Paceborne can use." }
+            }
+            ul { class: "data-list", for line in lines { li { key: "{line}", "{line}" } } }
+            if let Some((from, to)) = span { p { class: "fine", if from == to { "From {from}." } else { "From {from} to {to}." } } }
+            if !report.left_out.is_empty() {
+                details {
+                    summary { "Left out" }
+                    ul { class: "data-list", for (what, n) in &report.left_out { li { key: "{what}", "{n} \u{d7} {what}" } } }
+                }
+            }
+            if !report.problems.is_empty() {
+                details { open: report.is_empty(),
+                    summary { {count(report.problems.len(), "file with a problem", "problems")} }
+                    ul { class: "data-list", for (i, p) in report.problems.iter().enumerate() { li { key: "{i}", "{p}" } } }
+                }
+            }
+            button { class: "button second", onclick: move |_| data.close(), "Close" }
+        }
+    }
+}
+
+#[component]
+fn NewPassword(onclose: EventHandler<()>) -> Element {
+    let data = use_context::<Data>();
+    let mut first = use_signal(String::new);
+    let mut second = use_signal(String::new);
+    let long = first.read().chars().count() >= backup::SHORTEST;
+    let same = *first.read() == *second.read();
+    rsx! {
+        Sheet { title: "A password for the backup", onclose,
+            form { class: "form", onsubmit: move |e| {
+                    e.prevent_default();
+                    if first.peek().chars().count() >= backup::SHORTEST && *first.peek() == *second.peek() {
+                        data.back_up(first.peek().clone());
+                        onclose.call(());
+                    }
+                },
+                p { "Four or five words that do not belong together are good and easy to keep. Write them down: without them the backup is worthless." }
+                label { class: "field", span { "Password" }
+                    input { r#type: "password", autocomplete: "new-password", value: "{first}", oninput: move |e| first.set(e.value()) }
+                }
+                label { class: "field", span { "Once more" }
+                    input { r#type: "password", autocomplete: "new-password", value: "{second}", oninput: move |e| second.set(e.value()) }
+                }
+                p { class: "fine", role: "status",
+                    if !long { "At least {backup::SHORTEST} characters." } else if !same { "The two are not the same yet." } else { "Good." }
+                }
+                button { class: "button", r#type: "submit", disabled: !long || !same, "Make the backup" }
+            }
+        }
+    }
+}
+
+#[component]
+fn Unlock(file: PathBuf, running: bool) -> Element {
+    let mut data = use_context::<Data>();
+    let mut password = use_signal(String::new);
+    let mut sure = use_signal(|| false);
+    let empty = password.read().is_empty();
+    let (add, replace) = (file.clone(), file.clone());
+    rsx! {
+        Sheet { title: "Bring a backup back", onclose: move |()| data.locked.set(None),
+            div { class: "form",
+                p { "{name_of(&file)}" }
+                if running {
+                    p { "Finish the recording first." }
+                } else {
+                    label { class: "field", span { "Password of the backup" }
+                        input { r#type: "password", autocomplete: "current-password", value: "{password}", oninput: move |e| password.set(e.value()) }
+                    }
+                    button { class: "button", disabled: empty, onclick: move |_| data.restore(add.clone(), password.peek().clone(), Take::Add), "Add what is missing here" }
+                    if *sure.read() {
+                        p { class: "fine", "Everything that is on this device now goes, and cannot come back." }
+                        button { class: "button bad", disabled: empty, onclick: move |_| data.restore(replace.clone(), password.peek().clone(), Take::Replace), "Yes, replace everything" }
+                    } else {
+                        button { class: "button second", disabled: empty, onclick: move |_| sure.set(true), "Replace everything here" }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_have_their_words() {
+        assert_eq!((count(1, "night", "nights"), count(2, "night", "nights")), ("1 night".into(), "2 nights".into()));
+        assert_eq!(name_of(Path::new("/x/2026-run.fit")), "2026-run.fit");
+    }
+}

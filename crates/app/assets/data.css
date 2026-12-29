@@ -1,0 +1,10 @@
+/* Your data */
+.data { display: grid; gap: .875rem; justify-items: start; }
+.data > .button { width: 100%; }
+.data > :is(p, .meter, details, ul) { width: 100%; }
+.data.bad { background: var(--bad-wash); }
+.data-list { margin: 0; padding-left: 1.125rem; display: grid; gap: .25rem; overflow-wrap: anywhere; }
+.data summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 580; cursor: pointer; }
+.meter.unsure i { animation: unsure 1.6s ease-in-out infinite alternate; }
+@keyframes unsure { from { margin-left: 0; } to { margin-left: 70%; } }
+@media (prefers-reduced-motion: reduce) { .meter.unsure i { animation: none; } }

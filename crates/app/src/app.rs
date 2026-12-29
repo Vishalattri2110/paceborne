@@ -116,8 +116,9 @@ fn Main(app: App) -> Element {
     use_context_provider(|| app);
     screens::training::provide(app);
     let atlas = atlas::use_atlas(app);
-    use_future(move || listen(app, atlas));
     screens::daily::provide(app);
+    let data = screens::data::provide(app);
+    use_future(move || listen(app, atlas, data));
     use_future(move || run::follow(app));
     use_effect(move || {
         let theme = app.profile.read().theme;
@@ -171,6 +172,7 @@ fn Main(app: App) -> Element {
                         Screen::Connect => rsx! { screens::connect::Connect {} },
                         Screen::HealthPrivacy => rsx! { screens::connect::Privacy {} },
                         Screen::Change(id) => rsx! { screens::edit::change::Change { key: "{id}", id } },
+                        Screen::Data => rsx! { screens::data::YourData {} },
                         Screen::NewActivity => rsx! { screens::edit::manual::Manual {} },
                         Screen::Bin => rsx! { screens::edit::Bin {} },
                         Screen::Gear => rsx! { screens::edit::gear::GearPage {} },
@@ -188,7 +190,7 @@ fn Main(app: App) -> Element {
 }
 
 /// Events from the system.
-async fn listen(mut app: App, atlas: crate::atlas::Atlas) {
+async fn listen(mut app: App, atlas: crate::atlas::Atlas, data: screens::data::Data) {
     let Some(mut events) = system::events() else { return };
     while let Some(event) = events.recv().await {
         if let Some(insets) = event.insets {
@@ -235,6 +237,12 @@ async fn listen(mut app: App, atlas: crate::atlas::Atlas) {
                 Some(old) => *old = found,
                 None => all.push(found),
             }
+        }
+        if let Some(files) = event.picked {
+            data.files(files);
+        }
+        if let Some(saved) = event.saved {
+            data.saved(saved);
         }
         if event.scan_failed.is_some() {
             app.warn(if system::IS_ANDROID {

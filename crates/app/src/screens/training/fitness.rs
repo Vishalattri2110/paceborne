@@ -67,7 +67,8 @@ pub fn Fitness() -> Element {
     };
     let names: Vec<String> = days.iter().map(|d| d.day.format("%-d %B").to_string()).collect();
     let marks = date_marks(from, days.len());
-    let form = vec![series("Form", "one", |d| d.form)];
+    let form =
+        vec![Series { texts: days.iter().map(|d| signed(d.form)).collect(), ..series("Form", "one", |d| d.form) }];
     let lines = vec![series("Fitness", "one", |d| d.fitness), series("Fatigue", "two", |d| d.fatigue)];
     let (deep, tall) = days.iter().fold((0.0f64, 0.0f64), |(a, b), d| (a.min(d.form), b.max(d.form)));
     let form_grid = ticks(deep.min(-5.0), tall.max(5.0)).into_iter().map(|v| (v, signed(v))).collect::<Vec<_>>();

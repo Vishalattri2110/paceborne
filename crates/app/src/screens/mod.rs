@@ -2,6 +2,7 @@
 pub mod activity;
 pub mod connect;
 pub mod daily;
+pub mod data;
 pub mod edit;
 pub mod fly;
 pub mod health;

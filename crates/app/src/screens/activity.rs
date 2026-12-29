@@ -17,6 +17,7 @@ use paceborne_core::{
     Activity, Point,
 };
 use paceborne_diary::gear::Gear;
+use paceborne_files::give::{file_name, Format};
 use paceborne_story::{base::item_name, director::Outcome, library::library};
 
 /// A mean for each of about 120 parts of the time.
@@ -222,34 +223,38 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
                 if changed {
                     button { class: "button second", onclick: move |_| { onclose.call(()); app.undo(&undone); }, "Bring back the original" }
                 }
-                button { class: "button second", onclick: move |_| { share(app, &shared, *leave_out.read()); onclose.call(()); }, Glyph { icon: Icon::Share, size: 20 } "Share as GPX" }
+                div { class: "field", span { if system::IS_PHONE { "Send as a file" } else { "Save as a file" } }
+                    div { class: "chips",
+                        for format in Format::ALL {
+                            {
+                                let shared = shared.clone();
+                                rsx! { button { key: "{format.key()}", class: "chip", style: "padding-left:1rem", onclick: move |_| { share(app, &shared, format, *leave_out.read()); onclose.call(()); }, {format.key().to_uppercase()} } }
+                            }
+                        }
+                    }
+                }
                 button { class: "button bad", onclick: move |_| { app.delete_activity(&removed); onclose.call(()); app.back(); }, Glyph { icon: Icon::Trash, size: 20 } "Delete" }
             }
         }
     }
 }
 
-fn share(app: App, activity: &Activity, private: bool) {
+fn share(app: App, activity: &Activity, format: Format, private: bool) {
     let points = app.store().borrow().points(&activity.id).unwrap_or_default();
-    if !points.iter().any(|p| p.pos.is_some()) {
-        return app.warn("This activity has no route to share.");
+    if format == Format::Gpx && !points.iter().any(|p| p.pos.is_some()) {
+        return app.warn("This activity has no route, and GPX is only for routes. Take FIT or TCX.");
     }
     let Some(zones) = private::to_leave_out(app, private) else { return };
     let Some((activity, points)) = private::shown(activity, &points, &zones) else {
         return app.warn("All of this activity lies in your private places.");
     };
-    let day = local(activity.start_ms, activity.offset_min).format("%Y-%m-%d-%H%M");
-    let name = format!("paceborne-{day}.gpx");
-    let recording = paceborne_formats::Recording { activity, points };
-    let dir = system::share_dir();
-    let written =
-        paceborne_formats::gpx::write(&recording).is_ok_and(|text| std::fs::write(dir.join(&name), text).is_ok());
+    let name = file_name(&activity, format);
+    let written = format
+        .write(&paceborne_formats::Recording { activity, points })
+        .is_ok_and(|data| std::fs::write(system::share_dir().join(&name), data).is_ok());
     if !written {
         return app.warn("The file could not be written. Is the storage full?");
     }
-    if system::IS_ANDROID {
-        system::ask(serde_json::json!({ "do": "share", "name": name, "type": "application/gpx+xml" }));
-    } else {
-        app.say(format!("Saved as {}", dir.join(&name).display()));
-    }
+    let what = if system::IS_PHONE { "share" } else { "save" };
+    system::ask(serde_json::json!({ "do": what, "name": name, "type": format.media() }));
 }

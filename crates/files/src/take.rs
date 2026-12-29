@@ -1,0 +1,399 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Import. A file that is brought in twice changes nothing the second time, and an outing that is
+//! there already gets only what it lacked.
+
+use crate::Result;
+use paceborne_core::{edit::made_from, track::Activity};
+use paceborne_formats::{
+    export::{self, Item, Zone},
+    reading::{Kind as From, StageKind as FromStage},
+    twin, Course, Reading as FromReading, Recording, Sleep as FromSleep,
+};
+use paceborne_health::{connect::Batch, Kind, Reading, Sleep, Stage, StageKind};
+use paceborne_store::{new_id, Store, StoreError};
+use std::{
+    collections::BTreeMap,
+    io::{Read, Seek},
+};
+
+/// `source` of what came from a file.
+pub const SOURCE: &str = "file";
+const AT_ONCE: usize = 4000;
+/// More of these help nobody.
+const MOST_PROBLEMS: usize = 200;
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Report {
+    /// Files done and files in all, for archives.
+    pub done: usize,
+    pub of: usize,
+    pub activities: usize,
+    /// Were there already.
+    pub known: usize,
+    /// Were there already and gained something, such as a route or the heart rate.
+    pub fuller: usize,
+    pub readings: usize,
+    pub nights: usize,
+    pub courses: Vec<Course>,
+    pub first_ms: Option<i64>,
+    pub last_ms: Option<i64>,
+    pub problems: Vec<String>,
+    /// Values that Paceborne does not keep, with their number.
+    pub left_out: BTreeMap<&'static str, usize>,
+}
+
+impl Report {
+    pub fn is_empty(&self) -> bool {
+        self.activities + self.known + self.fuller + self.readings + self.nights + self.courses.len() == 0
+    }
+
+    /// Puts the report of the next file to this one.
+    pub fn add(&mut self, r: Report) {
+        self.activities += r.activities;
+        self.known += r.known;
+        self.fuller += r.fuller;
+        self.readings += r.readings;
+        self.nights += r.nights;
+        self.courses.extend(r.courses);
+        if let (Some(from), Some(to)) = (r.first_ms, r.last_ms) {
+            self.span(from, to);
+        }
+        self.problems.extend(r.problems);
+        for (what, n) in r.left_out {
+            *self.left_out.entry(what).or_default() += n;
+        }
+    }
+
+    fn span(&mut self, from: i64, to: i64) {
+        self.first_ms = Some(self.first_ms.map_or(from, |f| f.min(from)));
+        self.last_ms = Some(self.last_ms.map_or(to, |l| l.max(to)));
+    }
+}
+
+/// The kind here, and the factor from the unit of the file. The error says why it is left out.
+fn kind(from: From) -> std::result::Result<(Kind, f64), &'static str> {
+    Ok(match from {
+        From::Steps => (Kind::Steps, 1.0),
+        From::Distance => (Kind::Distance, 1.0),
+        From::Floors => (Kind::Floors, 1.0),
+        From::ActiveEnergy => (Kind::ActiveEnergy, 1.0),
+        From::TotalEnergy => (Kind::Energy, 1.0),
+        From::HeartRate => (Kind::Heart, 1.0),
+        From::RestingHeart => (Kind::RestingHeart, 1.0),
+        From::HeartVariability => (Kind::Hrv, 1.0),
+        From::Oxygen => (Kind::Oxygen, 1.0),
+        From::Breathing => (Kind::Breathing, 1.0),
+        From::SkinTemperatureChange => (Kind::SkinTemperature, 1.0),
+        From::BodyTemperature => (Kind::BodyTemperature, 1.0),
+        From::Weight => (Kind::Weight, 1.0),
+        From::BodyFat => (Kind::BodyFat, 1.0),
+        From::Water => (Kind::Water, 0.001),
+        From::Food => (Kind::Food, 1.0),
+        From::Glucose => (Kind::Glucose, 1.0),
+        From::BloodPressure => (Kind::BloodPressure, 1.0),
+        From::Vo2Max => (Kind::Vo2Max, 1.0),
+        From::HeartVariabilitySdnn => {
+            return Err("heart-rate variability as SDNN, which cannot be compared with the RMSSD used here")
+        }
+        From::LeanMass => return Err("lean mass"),
+        From::Height => return Err("height, which is in your settings"),
+        From::Stress => return Err("stress numbers of the maker, whose method is not public"),
+        From::Mindful => return Err("minutes of calm exercises"),
+        From::ActiveMinutes => return Err("active minutes of the maker; Paceborne counts its own"),
+    })
+}
+
+fn reading(r: &FromReading) -> std::result::Result<Option<Reading>, &'static str> {
+    let (kind, factor) = kind(r.kind)?;
+    let value = r.value * factor;
+    Ok(kind.is_possible(value).then(|| Reading {
+        kind,
+        start_ms: r.start_ms,
+        end_ms: r.end_ms,
+        value,
+        value2: r.second,
+        source: SOURCE.into(),
+        origin: if r.origin.is_empty() { r.source.clone() } else { r.origin.clone() },
+        device: String::new(),
+        // The same value from the same file has the same name each time.
+        record: format!("file-{}-{:x}", kind.key(), r.start_ms),
+    }))
+}
+
+fn night(s: &FromSleep, zone: &Zone) -> Sleep {
+    let origin = if s.origin.is_empty() { s.source.clone() } else { s.origin.clone() };
+    Sleep {
+        record: format!("file-{origin}-{:x}", s.start_ms),
+        start_ms: s.start_ms,
+        end_ms: s.end_ms,
+        offset_min: s.offset_min.unwrap_or_else(|| zone(s.start_ms)),
+        stages: s
+            .stages
+            .iter()
+            .map(|t| Stage {
+                from_ms: t.start_ms,
+                to_ms: t.end_ms,
+                kind: match t.kind {
+                    FromStage::Awake | FromStage::Restless => StageKind::Awake,
+                    FromStage::Asleep => StageKind::Asleep,
+                    FromStage::Light => StageKind::Light,
+                    FromStage::Deep => StageKind::Deep,
+                    FromStage::Rem => StageKind::Rem,
+                },
+            })
+            .collect(),
+        source: SOURCE.into(),
+        origin,
+        device: String::new(),
+    }
+}
+
+struct Taking<'a> {
+    store: &'a mut Store,
+    zone: &'a Zone<'a>,
+    /// All activities in the order of their start, to find the same outing quickly.
+    known: BTreeMap<(i64, String), Activity>,
+    batch: Batch,
+    report: Report,
+    failed: Option<StoreError>,
+}
+
+impl Taking<'_> {
+    fn item(&mut self, item: Item) -> std::result::Result<(), StoreError> {
+        match item {
+            Item::Recording(r) => self.recording(*r)?,
+            Item::Course(c) => self.report.courses.push(*c),
+            Item::Reading(r) => match reading(&r) {
+                Ok(Some(r)) => {
+                    self.report.span(r.start_ms, r.end_ms);
+                    self.report.readings += 1;
+                    self.batch.readings.push(r);
+                }
+                Ok(None) => *self.report.left_out.entry("values that cannot be true").or_default() += 1,
+                Err(why) => *self.report.left_out.entry(why).or_default() += 1,
+            },
+            Item::Sleep(s) => {
+                self.report.span(s.start_ms, s.end_ms);
+                self.report.nights += 1;
+                self.batch.sleeps.push(night(&s, self.zone));
+            }
+            Item::Problem(p) if self.report.problems.len() < MOST_PROBLEMS => self.report.problems.push(p),
+            Item::Problem(_) => {}
+            Item::Progress(done, of) => (self.report.done, self.report.of) = (done, of),
+        }
+        if self.batch.readings.len() + self.batch.sleeps.len() >= AT_ONCE {
+            self.write()?;
+        }
+        Ok(())
+    }
+
+    fn write(&mut self) -> std::result::Result<(), StoreError> {
+        let batch = std::mem::take(&mut self.batch);
+        self.store.save_batch(&batch)
+    }
+
+    /// The outing that is the same as this one. Nothing on foot or on wheels lasts longer than four days.
+    fn same(&self, a: &Activity) -> Option<Activity> {
+        const LONG: i64 = 4 * 86_400_000;
+        let near = (a.start_ms - LONG, String::new())..=(a.end_ms() + 120_000, String::from("\u{10ffff}"));
+        self.known.range(near).map(|(_, b)| b).find(|b| twin::is_same(b, a)).cloned()
+    }
+
+    fn recording(&mut self, mut new: Recording) -> std::result::Result<(), StoreError> {
+        self.report.span(new.activity.start_ms, new.activity.end_ms());
+        let Some(old) = self.same(&new.activity) else {
+            new.activity.id = new_id(new.activity.start_ms.wrapping_add(self.report.activities as i64));
+            if new.activity.source.is_empty() {
+                new.activity.source = SOURCE.into();
+            }
+            self.store.save(&new.activity, Some(&new.points))?;
+            self.report.activities += 1;
+            self.known.insert((new.activity.start_ms, new.activity.id.clone()), new.activity);
+            return Ok(());
+        };
+        // What the person has cut or joined stays the way they made it.
+        let mut full = (!made_from(&old).is_empty()).then_some(old.clone());
+        if full.is_none() {
+            let points = self.store.points(&old.id)?;
+            let had = (richness(&points), old.summary.clone());
+            let mut both = twin::merge(Recording { activity: old.clone(), points }, new);
+            let more = richness(&both.points) > had.0 || lacks(&had.1) > lacks(&both.activity.summary);
+            // The name and the words of the person come first.
+            both.activity = Activity {
+                id: old.id.clone(),
+                name: first(&old.name, &both.activity.name),
+                note: first(&old.note, &both.activity.note),
+                source: old.source.clone(),
+                origin: old.origin.clone(),
+                gear: old.gear.clone().or(both.activity.gear),
+                felt: old.felt.or(both.activity.felt),
+                commute: old.commute || both.activity.commute,
+                race: old.race || both.activity.race,
+                hidden: old.hidden,
+                ..both.activity
+            };
+            if more {
+                self.store.save(&both.activity, Some(&both.points))?;
+                self.known.remove(&(old.start_ms, old.id.clone()));
+                self.known.insert((both.activity.start_ms, old.id.clone()), both.activity);
+                self.report.fuller += 1;
+                return Ok(());
+            }
+            full = Some(old);
+        }
+        self.report.known += usize::from(full.is_some());
+        Ok(())
+    }
+}
+
+fn first(a: &str, b: &str) -> String {
+    if a.is_empty() { b } else { a }.into()
+}
+
+/// How many kinds of values the points have.
+fn richness(points: &[paceborne_core::track::Point]) -> u32 {
+    let has = |f: fn(&paceborne_core::track::Point) -> bool| u32::from(points.iter().any(f));
+    has(|p| p.pos.is_some())
+        + has(|p| p.heart.is_some())
+        + has(|p| p.cadence.is_some())
+        + has(|p| p.power.is_some())
+        + has(|p| p.alt.is_some())
+        + u32::from(!points.is_empty())
+}
+
+fn lacks(s: &paceborne_core::track::Summary) -> u32 {
+    u32::from(s.avg_heart.is_none())
+        + u32::from(s.avg_power.is_none())
+        + u32::from(s.avg_cadence.is_none())
+        + u32::from(s.ascent.is_none())
+        + u32::from(s.meters <= 0.0)
+}
+
+/// Brings one file in, or a whole archive. `tell` hears about the progress and ends the work with
+/// `false`; what is in by then stays.
+pub fn take(
+    store: &mut Store,
+    name: &str,
+    from: impl Read + Seek,
+    zone: &Zone,
+    tell: &mut dyn FnMut(&Report) -> bool,
+) -> Result<Report> {
+    let known = store.activities()?.into_iter().map(|a| ((a.start_ms, a.id.clone()), a)).collect();
+    let mut taking = Taking { store, zone, known, batch: Batch::default(), report: Report::default(), failed: None };
+    let mut on = true;
+    let mut count = 0u32;
+    let read = export::read(name, from, zone, &mut |item| {
+        if !on || taking.failed.is_some() {
+            return;
+        }
+        count += 1;
+        let progress = matches!(item, Item::Progress(..));
+        if let Err(e) = taking.item(item) {
+            taking.failed = Some(e);
+        } else if progress || count % 500 == 0 {
+            on = tell(&taking.report);
+        }
+    });
+    taking.write()?;
+    if let Some(e) = taking.failed {
+        return Err(e.into());
+    }
+    if on {
+        read?;
+        Ok(taking.report)
+    } else {
+        Err(crate::Error::Stopped)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use paceborne_core::{geo::Pos, track::Point, Sport};
+    use paceborne_formats::{gpx, tcx, zip::ZipWriter};
+    use std::io::Cursor;
+
+    fn bring(store: &mut Store, name: &str, data: &[u8]) -> Result<Report> {
+        take(store, name, Cursor::new(data.to_vec()), &|_| 60, &mut |_| true)
+    }
+
+    fn run() -> Recording {
+        let points = (0..600u32)
+            .map(|i| Point {
+                t: i * 1000,
+                pos: Some(Pos::new(-48.9, -12.3).moved(90.0, f64::from(i) * 3.0)),
+                dist: f64::from(i) * 3.0,
+                speed: Some(3.0),
+                heart: Some(140),
+                moving: true,
+                ..Point::default()
+            })
+            .collect::<Vec<_>>();
+        let activity = Activity {
+            sport: Sport::Run,
+            start_ms: 1_777_622_400_000,
+            summary: paceborne_core::track::summarize(&points),
+            ..Activity::default()
+        };
+        Recording { activity, points }
+    }
+
+    #[test]
+    fn a_file_twice_is_there_once() {
+        let mut store = Store::in_memory().unwrap();
+        let file = tcx::write(&run());
+        let r = bring(&mut store, "a.tcx", file.as_bytes()).unwrap();
+        assert_eq!((r.activities, r.known, r.fuller), (1, 0, 0));
+        let r = bring(&mut store, "a.tcx", file.as_bytes()).unwrap();
+        assert_eq!((r.activities, r.known, r.fuller), (0, 1, 0));
+        let r = bring(&mut store, "a.gpx", gpx::write(&run()).unwrap().as_bytes()).unwrap();
+        assert_eq!((r.activities, r.known), (0, 1));
+        assert_eq!(store.activities().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_file_adds_what_was_missing_and_keeps_the_words_of_the_person() {
+        let mut store = Store::in_memory().unwrap();
+        let mut poor = run();
+        poor.points.iter_mut().for_each(|p| (p.pos, p.heart) = (None, None));
+        poor.activity.summary = paceborne_core::track::summarize(&poor.points);
+        poor.activity.id = "mine".into();
+        poor.activity.name = "With Sam".into();
+        store.save(&poor.activity, Some(&poor.points)).unwrap();
+        let mut rich = run();
+        rich.activity.name = "Morning run".into();
+        let r = bring(&mut store, "a.tcx", tcx::write(&rich).as_bytes()).unwrap();
+        assert_eq!((r.activities, r.known, r.fuller), (0, 0, 1));
+        let all = store.activities().unwrap();
+        assert_eq!((all.len(), all[0].id.as_str(), all[0].name.as_str()), (1, "mine", "With Sam"));
+        assert_eq!(all[0].summary.avg_heart, Some(140.0));
+        assert!(store.points("mine").unwrap().iter().any(|p| p.pos.is_some()));
+    }
+
+    #[test]
+    fn an_archive_can_be_stopped_and_problems_are_told() {
+        let mut store = Store::in_memory().unwrap();
+        let mut w = ZipWriter::new();
+        w.add("activities/1.tcx", tcx::write(&run()).as_bytes()).unwrap();
+        w.add("activities/2.gpx", b"<gpx><trk><trkseg><trkpt").unwrap();
+        let zip = w.finish();
+        let r = bring(&mut store, "all.zip", &zip).unwrap();
+        assert_eq!(r.activities, 1, "{r:?}");
+        assert!(!r.problems.is_empty());
+        let stopped = take(&mut store, "all.zip", Cursor::new(zip), &|_| 0, &mut |_| false);
+        assert!(matches!(stopped, Err(crate::Error::Stopped)));
+        assert!(bring(&mut store, "x.txt", b"hello").is_err());
+    }
+
+    #[test]
+    fn values_get_the_units_of_the_app() {
+        let r = |kind, value| {
+            let r = FromReading::new(kind, 1_777_622_400_000, 1_777_622_400_000, value, "x").unwrap();
+            reading(&r).map(|r| r.map(|r| (r.kind, r.value)))
+        };
+        assert_eq!(r(From::Water, 250.0), Ok(Some((Kind::Water, 0.25))));
+        assert_eq!(r(From::Weight, 70.0), Ok(Some((Kind::Weight, 70.0))));
+        assert_eq!(r(From::RestingHeart, 200.0), Ok(None));
+        assert!(r(From::HeartVariabilitySdnn, 50.0).is_err());
+    }
+}

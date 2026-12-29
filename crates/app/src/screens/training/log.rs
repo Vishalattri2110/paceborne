@@ -70,7 +70,7 @@ pub fn Log() -> Element {
             p { class: "muted", "This year" }
             dl { class: "stats",
                 Stat { name: "Distance", value: units.distance(year.meters), unit: units.long_name() }
-                Stat { name: "Time", value: duration(year.moving_s) }
+                Stat { name: "Time", value: if year.moving_s < 36_000.0 { duration(year.moving_s) } else { format!("{:.0} h", year.moving_s / 3600.0) } }
                 Stat { name: "Activities", value: "{year.count}" }
                 Stat { name: "Weeks in a row", value: "{streak.now}" }
                 Stat { name: "Longest row", value: "{streak.longest}" }

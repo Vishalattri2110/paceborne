@@ -66,6 +66,7 @@ pub struct Event {
     pub device: Option<Found>,
     pub scan_failed: Option<i32>,
     pub picked: Option<Vec<Option<String>>>,
+    pub saved: Option<bool>,
     pub health_read: Option<HealthRead>,
     pub health_written: Option<Value>,
 }

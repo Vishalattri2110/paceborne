@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Everything that is kept: one SQLite file in the data folder.
 
+mod copy;
 mod diary;
 mod edits;
 mod health;
@@ -8,6 +9,7 @@ mod migrate;
 pub mod profile;
 pub mod progress;
 
+pub use copy::Take;
 pub use profile::Profile;
 pub use progress::{MissionDone as MissionProgress, StoryProgress};
 

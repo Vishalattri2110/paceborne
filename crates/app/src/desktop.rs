@@ -16,7 +16,45 @@ pub fn ask(what: &Value) -> Value {
             scan(what["on"].as_bool().unwrap_or(false));
             Value::Null
         }
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        Some("pick") => {
+            dialogs::pick();
+            Value::Null
+        }
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        Some("save") => {
+            dialogs::save(what["name"].as_str().unwrap_or("paceborne").into());
+            Value::Null
+        }
         _ => Value::Null,
+    }
+}
+
+/// The file dialogs of the system.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod dialogs {
+    use super::{json, system};
+    use dioxus::core::spawn_forever;
+    use rfd::AsyncFileDialog;
+
+    pub fn pick() {
+        let dialog = AsyncFileDialog::new().set_title("Choose files for Paceborne").pick_files();
+        spawn_forever(async move {
+            if let Some(files) = dialog.await {
+                let files: Vec<_> = files.iter().map(|f| f.path().to_string_lossy().into_owned()).collect();
+                system::event(&json!({ "picked": files }).to_string());
+            }
+        });
+    }
+
+    pub fn save(name: String) {
+        let dialog = AsyncFileDialog::new().set_file_name(&name).save_file();
+        spawn_forever(async move {
+            if let Some(to) = dialog.await {
+                let saved = std::fs::copy(system::share_dir().join(name), to.path()).is_ok();
+                system::event(&json!({ "saved": saved }).to_string());
+            }
+        });
     }
 }
 

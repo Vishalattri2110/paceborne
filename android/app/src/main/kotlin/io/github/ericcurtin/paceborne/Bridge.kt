@@ -79,6 +79,10 @@ object Bridge {
             }
             "share" -> share(activity, ask.getString("name"), ask.getString("type"))
             "print" -> print(activity, ask.getString("name"))
+            "save" -> {
+                val (name, type) = ask.getString("name") to ask.getString("type")
+                activity.runOnUiThread { activity.save(name, type) }
+            }
             "pick" -> activity.runOnUiThread { activity.pick(arrayOf("*/*")) }
             "scan" -> scan(activity, ask.getBoolean("on"))
             "bars" -> bars(ask.getBoolean("dark"))
@@ -222,6 +226,20 @@ object Bridge {
         }
         page.loadDataWithBaseURL(null, File(File(activity.cacheDir, "share"), name).readText(), "text/html", "utf-8", null)
         paper = page
+    }
+
+    /** Copies a file of the share folder to the place that was chosen. */
+    fun save(context: Context, name: String, to: Uri) {
+        Thread {
+            val saved = try {
+                val out = context.contentResolver.openOutputStream(to, "wt") ?: error("no such place")
+                out.use { File(File(context.cacheDir, "share"), name).inputStream().use { from -> from.copyTo(it) } }
+                true
+            } catch (_: Exception) {
+                false
+            }
+            Native.event(JSONObject().put("saved", saved).toString())
+        }.start()
     }
 
     /** Copies picked files to the cache, where Rust reads them. */

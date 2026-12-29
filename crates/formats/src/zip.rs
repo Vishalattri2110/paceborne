@@ -171,10 +171,11 @@ fn large(extra: &[u8], size: &mut u64, packed: &mut u64, at: &mut u64) -> Result
     Ok(())
 }
 
-/// Writes an archive in memory. For exports and tests.
+/// Writes an archive, into memory or a file. One file of it at a time is in memory.
 #[derive(Default)]
-pub struct ZipWriter {
-    out: Vec<u8>,
+pub struct ZipWriter<W = Vec<u8>> {
+    out: W,
+    at: u64,
     list: Vec<u8>,
     count: u16,
 }
@@ -184,13 +185,30 @@ impl ZipWriter {
         ZipWriter::default()
     }
 
+    /// The archive, when it is in memory.
+    pub fn finish(self) -> Vec<u8> {
+        self.close().unwrap_or_default()
+    }
+}
+
+impl<W: Write> ZipWriter<W> {
+    pub fn to(out: W) -> ZipWriter<W> {
+        ZipWriter { out, at: 0, list: Vec::new(), count: 0 }
+    }
+
+    fn put(&mut self, data: &[u8]) -> Result<()> {
+        self.out.write_all(data)?;
+        self.at += data.len() as u64;
+        Ok(())
+    }
+
     pub fn add(&mut self, name: &str, data: &[u8]) -> Result<()> {
         let mut crc = Crc::new();
         crc.update(data);
         let mut packer = DeflateEncoder::new(Vec::new(), Compression::default());
         packer.write_all(data)?;
         let packed = packer.finish()?;
-        let at = self.out.len();
+        let at = self.at as usize;
         let fits = |n: usize| u32::try_from(n).map_err(|_| damaged("the archive is too large"));
         // Version, names in UTF-8, deflate, no time.
         let mut head = Vec::new();
@@ -202,10 +220,10 @@ impl ZipWriter {
         }
         head.extend((name.len() as u16).to_le_bytes());
         head.extend([0, 0]);
-        self.out.extend(LOCAL.to_le_bytes());
-        self.out.extend(&head);
-        self.out.extend(name.as_bytes());
-        self.out.extend(packed);
+        self.put(&LOCAL.to_le_bytes())?;
+        self.put(&head)?;
+        self.put(name.as_bytes())?;
+        self.put(&packed)?;
         self.list.extend(CENTRAL.to_le_bytes());
         self.list.extend([20, 0]);
         self.list.extend(&head);
@@ -216,17 +234,20 @@ impl ZipWriter {
         Ok(())
     }
 
-    pub fn finish(mut self) -> Vec<u8> {
-        let at = self.out.len() as u32;
-        self.out.extend(&self.list);
-        self.out.extend(END.to_le_bytes());
-        self.out.extend([0; 4]);
-        self.out.extend(self.count.to_le_bytes());
-        self.out.extend(self.count.to_le_bytes());
-        self.out.extend((self.list.len() as u32).to_le_bytes());
-        self.out.extend(at.to_le_bytes());
-        self.out.extend([0; 2]);
-        self.out
+    pub fn close(mut self) -> Result<W> {
+        let at = u32::try_from(self.at).map_err(|_| damaged("the archive is too large"))?;
+        let mut end = std::mem::take(&mut self.list);
+        let size = end.len() as u32;
+        end.extend(END.to_le_bytes());
+        end.extend([0; 4]);
+        end.extend(self.count.to_le_bytes());
+        end.extend(self.count.to_le_bytes());
+        end.extend(size.to_le_bytes());
+        end.extend(at.to_le_bytes());
+        end.extend([0; 2]);
+        self.put(&end)?;
+        self.out.flush()?;
+        Ok(self.out)
     }
 }
 
