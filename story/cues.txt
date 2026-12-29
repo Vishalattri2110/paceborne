@@ -1,0 +1,260 @@
+# Short clips of the coach, joined while running. Each line is `id: text`; the clip is named cue-<id>.
+# Lines after "# level" are spoken with an open end, because something follows. Lines after "# end" close a sentence.
+# Example: distance, n-5, point, n-2, kilometres.
+
+# level
+n-0: zero
+n-1: one
+n-2: two
+n-3: three
+n-4: four
+n-5: five
+n-6: six
+n-7: seven
+n-8: eight
+n-9: nine
+n-10: ten
+n-11: eleven
+n-12: twelve
+n-13: thirteen
+n-14: fourteen
+n-15: fifteen
+n-16: sixteen
+n-17: seventeen
+n-18: eighteen
+n-19: nineteen
+n-20: twenty
+n-21: twenty-one
+n-22: twenty-two
+n-23: twenty-three
+n-24: twenty-four
+n-25: twenty-five
+n-26: twenty-six
+n-27: twenty-seven
+n-28: twenty-eight
+n-29: twenty-nine
+n-30: thirty
+n-31: thirty-one
+n-32: thirty-two
+n-33: thirty-three
+n-34: thirty-four
+n-35: thirty-five
+n-36: thirty-six
+n-37: thirty-seven
+n-38: thirty-eight
+n-39: thirty-nine
+n-40: forty
+n-41: forty-one
+n-42: forty-two
+n-43: forty-three
+n-44: forty-four
+n-45: forty-five
+n-46: forty-six
+n-47: forty-seven
+n-48: forty-eight
+n-49: forty-nine
+n-50: fifty
+n-51: fifty-one
+n-52: fifty-two
+n-53: fifty-three
+n-54: fifty-four
+n-55: fifty-five
+n-56: fifty-six
+n-57: fifty-seven
+n-58: fifty-eight
+n-59: fifty-nine
+n-60: sixty
+n-61: sixty-one
+n-62: sixty-two
+n-63: sixty-three
+n-64: sixty-four
+n-65: sixty-five
+n-66: sixty-six
+n-67: sixty-seven
+n-68: sixty-eight
+n-69: sixty-nine
+n-70: seventy
+n-71: seventy-one
+n-72: seventy-two
+n-73: seventy-three
+n-74: seventy-four
+n-75: seventy-five
+n-76: seventy-six
+n-77: seventy-seven
+n-78: seventy-eight
+n-79: seventy-nine
+n-80: eighty
+n-81: eighty-one
+n-82: eighty-two
+n-83: eighty-three
+n-84: eighty-four
+n-85: eighty-five
+n-86: eighty-six
+n-87: eighty-seven
+n-88: eighty-eight
+n-89: eighty-nine
+n-90: ninety
+n-91: ninety-one
+n-92: ninety-two
+n-93: ninety-three
+n-94: ninety-four
+n-95: ninety-five
+n-96: ninety-six
+n-97: ninety-seven
+n-98: ninety-eight
+n-99: ninety-nine
+hundred: hundred
+thousand: thousand
+point: point
+oh: oh
+and: and
+half: half
+minus: minus
+in: In
+hour-mid: hour
+hours-mid: hours
+minute-mid: minute
+minutes-mid: minutes
+kilometres-mid: kilometres
+miles-mid: miles
+metres-mid: metres
+distance: Distance
+time: Time
+total-time: Total time
+average-pace: Average pace
+current-pace: Current pace
+target-pace: Target pace
+average-speed: Average speed
+speed: Speed
+heart-rate: Heart rate
+average-heart-rate: Average heart rate
+cadence: Cadence
+power: Power
+calories: Calories
+climb: Climb
+lap: Lap
+split: Split
+lap-time: Lap time
+last-lap: Last lap
+last-kilometre: Last kilometre
+last-mile: Last mile
+kilometre-number: Kilometre
+mile-number: Mile
+zone: Zone
+interval: Interval
+round: Round
+set: Set
+next: Next
+ahead-by: Ahead by
+behind-by: Behind by
+warm-up-for: Warm up for
+run-for: Run for
+walk-for: Walk for
+hard-for: Hard for
+easy-for: Easy for
+rest-for: Rest for
+
+# end
+hour: hour
+hours: hours
+minute: minute
+minutes: minutes
+second: second
+seconds: seconds
+kilometre: kilometre
+kilometres: kilometres
+mile: mile
+miles: miles
+metre: metre
+metres: metres
+foot: foot
+feet: feet
+yards: yards
+watts: watts
+beats: beats
+kilocalories: kilocalories
+percent: percent
+per-kilometre: per kilometre
+per-mile: per mile
+per-hour: per hour
+kilometres-per-hour: kilometres per hour
+miles-per-hour: miles per hour
+beats-per-minute: beats per minute
+steps-per-minute: steps per minute
+per-hundred-metres: per hundred metres
+remaining: remaining
+to-go: to go
+ahead: ahead
+behind: behind
+faster: faster
+slower: slower
+on-target: On target
+run-started: Run started
+run-finished: Run finished
+walk-started: Walk started
+walk-finished: Walk finished
+ride-started: Ride started
+ride-finished: Ride finished
+workout-started: Workout started
+workout-finished: Workout finished
+paused: Paused
+resumed: Resumed
+halfway: Halfway
+almost-there: Almost there
+last-one: Last one
+last-minute: Last minute
+goal-reached: Goal reached
+personal-best: Personal best
+well-done: Well done
+keep-going: Keep going
+good-pace: Good pace
+speed-up: Speed up
+slow-down: Slow down
+warm-up: Warm up
+cool-down: Cool down
+walk-now: Walk now
+run-now: Run now
+hard-now: Hard now
+easy-now: Easy now
+rest-now: Rest now
+get-ready: Get ready
+switch-sides: Switch sides
+ten-seconds: Ten seconds
+thirty-seconds: Thirty seconds
+one-minute: One minute
+count-five: Five
+count-four: Four
+count-three: Three
+count-two: Two
+count-one: One
+go: Go
+stop: Stop
+turn-left: Turn left
+turn-right: Turn right
+turn-sharp-left: Turn sharp left
+turn-sharp-right: Turn sharp right
+keep-left: Keep left
+keep-right: Keep right
+straight-on: Go straight on
+turn-around: Turn around
+arrived: You have arrived
+off-route: Off route
+back-on-route: Back on route
+gps-lost: Satellite signal lost
+gps-found: Satellite signal found
+heart-rate-lost: Heart rate lost
+heart-rate-connected: Heart rate connected
+sensor-lost: Sensor lost
+sensor-connected: Sensor connected
+battery-low: Battery low
+heart-rate-high: Heart rate too high
+heart-rate-low: Heart rate too low
+too-fast: Too fast
+too-slow: Too slow
+time-to-move: Time to move
+drink: Time to drink
+breathe-in: Breathe in
+breathe-out: Breathe out
+hold: Hold
+relax: Relax
+watch-traffic: Watch out for traffic
