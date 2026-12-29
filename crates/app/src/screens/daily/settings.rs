@@ -34,6 +34,8 @@ pub struct Settings {
     pub leave_out: Vec<paceborne_food::ideas::Holds>,
     pub goals: Vec<Goal>,
     pub challenges: Vec<challenges::Taken>,
+    /// Finished challenges that were taken off the list, each with the day on which it was done.
+    pub won: Vec<challenges::Taken>,
     pub journey: Option<challenges::Taken>,
     pub muted: paceborne_coach::advice::Muted,
     pub chat: paceborne_coach::chat::Settings,
@@ -71,6 +73,7 @@ impl Default for Settings {
             leave_out: Vec::new(),
             goals: Vec::new(),
             challenges: Vec::new(),
+            won: Vec::new(),
             journey: None,
             muted: paceborne_coach::advice::Muted::new(),
             chat: paceborne_coach::chat::Settings::default(),

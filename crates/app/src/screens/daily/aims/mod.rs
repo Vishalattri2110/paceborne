@@ -204,11 +204,16 @@ pub fn GoalRow(goal: Goal, onclick: EventHandler<()>) -> Element {
     let Some(k) = known.as_ref() else { return rsx! {} };
     let p = goal.progress(&k.facts, WEEK, k.today);
     let s = goal.streak(&k.facts, WEEK, k.today);
+    let text = if goal.is_blind(&k.facts) {
+        "No such value has arrived yet from a tracker or another app.".to_string()
+    } else {
+        goal.text(&p, units)
+    };
     rsx! {
         button { class: "row goal", onclick: move |_| onclick.call(()),
             span { class: "row-text",
                 b { "{goal.what.text(goal.target, units)} {goal.every.name()}" }
-                span { "{goal.what.name()}. {goal.text(&p, units)}" }
+                span { "{goal.what.name()}. {text}" }
                 span { class: "meter", "aria-hidden": "true", i { class: if p.is_reached() { "full" }, style: "width:{p.share * 100.0:.0}%" } }
                 if s.now > 1 { span { "{row_text(s.now, goal.every)}" if s.longest > s.now { ", {s.longest} at most" } } }
             }

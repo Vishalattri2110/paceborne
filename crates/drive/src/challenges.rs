@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Challenges for one person, for some days. Nobody is compared with anybody else.
 
-use crate::{Facts, What};
+use crate::{
+    badges::{Badge, Scope},
+    Facts, What,
+};
 use chrono::{Days, NaiveDate};
 use paceborne_core::{Sport, Units};
 use paceborne_train::totals::Entry;
@@ -134,6 +137,25 @@ pub struct Standing {
 }
 
 impl Challenge {
+    /// What somebody gets for it.
+    pub fn badge(&self, day: NaiveDate) -> Badge {
+        let (what, needs) = match self.rule {
+            Rule::Sum(what, needs) => (what, needs),
+            Rule::Days(what, _, days) => (what, f64::from(days)),
+        };
+        // The golden rim.
+        Badge {
+            key: self.key,
+            level: 3,
+            name: self.name,
+            what,
+            scope: Scope::Ever,
+            needs,
+            has: needs,
+            earned: Some(day),
+        }
+    }
+
     pub fn standing(&self, facts: &Facts, from: NaiveDate, today: NaiveDate) -> Standing {
         let last = from + Days::new(u64::from(self.days.max(1)) - 1);
         let days = from.iter_days().take_while(|d| *d <= today.min(last));
@@ -175,6 +197,18 @@ impl Challenge {
             Rule::Days(..) => format!("{} of {} days", s.done, s.target),
         }
     }
+}
+
+/// The finished challenges with the day of each, the newest first. `kept` holds the ones that were taken off the
+/// list, with the day on which they were done.
+pub fn won(kept: &[Taken], running: &[Taken], facts: &Facts, today: NaiveDate) -> Vec<(&'static Challenge, NaiveDate)> {
+    let now = running.iter().filter_map(|t| {
+        let c = find(&t.key)?;
+        Some((c, c.standing(facts, t.from, today).reached?))
+    });
+    let mut out: Vec<_> = kept.iter().filter_map(|t| Some((find(&t.key)?, t.from))).chain(now).collect();
+    out.sort_by_key(|(_, day)| std::cmp::Reverse(*day));
+    out
 }
 
 /// The own best over a distance, as something to beat.
@@ -227,6 +261,18 @@ mod tests {
         assert_eq!((s.done, s.lost), (2.0, false));
         assert!(stairs.standing(&f, date("2026-03-01"), date("2026-03-06")).lost);
         assert!(steps.standing(&f, date("2026-04-01"), date("2026-04-08")).lost);
+    }
+
+    #[test]
+    fn finished_ones_stay() {
+        let f = Facts::new(vec![]).with(What::Steps, even("2026-03-01", 6, 9000.0));
+        let taken = |key: &str, day: &str| Taken { key: key.into(), from: date(day) };
+        let kept = [taken("water", "2026-02-10"), taken("gone", "2026-02-11")];
+        let running = [taken("week-steps", "2026-03-01"), taken("stairs", "2026-03-01")];
+        let won = won(&kept, &running, &f, date("2026-03-20"));
+        let names: Vec<_> = won.iter().map(|(c, day)| (c.key, *day)).collect();
+        assert_eq!(names, [("week-steps", date("2026-03-06")), ("water", date("2026-02-10"))]);
+        assert_eq!(won[0].0.badge(won[0].1).earned, Some(date("2026-03-06")));
     }
 
     #[test]

@@ -78,12 +78,17 @@ impl What {
         }
     }
 
-    /// The amount with its unit.
+    /// Values that come from a phone, a tracker or another app. Without any of them, zero would be a guess.
+    pub fn is_measured(self) -> bool {
+        matches!(self, What::Steps | What::Distance | What::Floors | What::Energy | What::Active | What::Sleep)
+    }
+
     /// Things that only come whole.
     pub fn is_counted(self) -> bool {
         matches!(self, What::Activities | What::Missions | What::Sets | What::Floors | What::Hours)
     }
 
+    /// The amount with its unit.
     pub fn text(self, value: f64, units: Units) -> String {
         let many = |one: &str, more: &str| {
             let n = value.round() as i64;

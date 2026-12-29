@@ -113,6 +113,11 @@ impl Goal {
         now.then(|| format!("Goal reached: {} {}.", self.what.text(self.target, units), self.every.name()))
     }
 
+    /// Nothing has ever arrived that could count for it.
+    pub fn is_blind(&self, facts: &Facts) -> bool {
+        self.what.is_measured() && facts.numbers(self.what).is_empty()
+    }
+
     /// What is left, in words.
     pub fn text(&self, p: &Progress, units: Units) -> String {
         if p.is_reached() {
@@ -227,6 +232,10 @@ mod tests {
         assert_eq!(goal.text(&p, Units::default()), "8.00 km to go in 5 days, 1.60 km each day.");
         assert_eq!(goal.celebrate(19_000.0, 20_500.0, Units::default()).unwrap(), "Goal reached: 20.00 km a week.");
         assert_eq!(goal.celebrate(20_500.0, 21_000.0, Units::default()), None);
+        // Nothing sent is not the same as nothing done.
+        let energy = Goal { what: What::Energy, ..goal.clone() };
+        assert!(energy.is_blind(&f) && !goal.is_blind(&f));
+        assert!(!Goal { what: What::Water, ..goal }.is_blind(&f));
     }
 
     #[test]

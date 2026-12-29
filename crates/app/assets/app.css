@@ -65,7 +65,7 @@ small { font-size: .8125em; }
 @keyframes rise { from { transform: translateY(6px); } }
 .nav { flex: none; display: grid; grid-template-columns: 1fr 1fr 4.75rem 1fr 1fr; align-items: center; background: var(--card); border-top: 1px solid var(--line); padding: 0 .375rem var(--bottom); }
 .brand { display: none; }
-.tab { min-height: var(--nav); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1875rem; font-size: .75rem; font-weight: 550; color: var(--soft); border-radius: 14px; }
+.tab { min-height: var(--nav); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1875rem; font-size: min(.75rem, 3.75vw); font-weight: 550; color: var(--soft); border-radius: 14px; }
 .tab[aria-current] { color: var(--ink); }
 .tab[aria-current] .glyph { stroke-width: 2.3; }
 .tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -81,7 +81,7 @@ small { font-size: .8125em; }
 .head { display: flex; align-items: center; gap: .5rem; min-height: 3rem; }
 .head > .icon-button { margin-left: -.625rem; }
 .head-text { flex: 1; min-width: 0; }
-.head h1 { font-size: 1.25rem; overflow-wrap: anywhere; }
+.head h1 { font-size: min(1.25rem, 8vw); overflow-wrap: anywhere; hyphens: auto; }
 .head p { color: var(--soft); font-size: .875rem; }
 .head-actions { display: flex; }
 .tab-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; padding-top: .25rem; }

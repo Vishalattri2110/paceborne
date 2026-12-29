@@ -110,7 +110,9 @@ pub fn Health() -> Element {
             }
         }
         section {
-            div { class: "section-head sub", h2 { "Write down" } }
+            div { class: "section-head sub", h2 { "Write down" }
+                button { class: "text-button", onclick: move |_| daily::open(app, Page::Diary), "Diary" }
+            }
             daily::diary::Quick {}
         }
         section {

@@ -266,7 +266,7 @@ pub fn RemindersPage() -> Element {
                 }
                 section {
                     div { class: "section-head sub", h2 { "What is planned" } }
-                    if none { div { class: "card", Empty { icon: Icon::Clock, title: "Nothing is planned", text: "What is done already is left out." } } }
+                    if none { div { class: "card", Empty { icon: Icon::Clock, title: "Nothing is planned", text: if settings.on.is_empty() { "All reminders are off." } else { "What is done already is left out." } } } }
                     else {
                         div { class: "rows",
                             for (day, list) in days {

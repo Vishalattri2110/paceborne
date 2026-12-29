@@ -102,7 +102,8 @@ fn daily(store: &mut Store) -> Result<(), StoreError> {
             goal(What::Calm, Every::Week, 30.0),
         ],
         challenges: vec![taken("month-distance", 12), taken("push-up:12", 5)],
-        journey: Some(taken("shore", 9)),
+        won: vec![taken("water", 40)],
+        journey: Some(taken("pass", 9)),
         cycle: paceborne_diary::cycle::Mode::Natural,
         ..Settings::default()
     };

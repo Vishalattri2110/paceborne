@@ -359,5 +359,7 @@ label.pick { display: flex; align-items: center; justify-content: center; cursor
   .rows .row { flex-wrap: wrap; }
   .rows .row > .badge { display: none; }
   .rows .row > .row-text { flex-basis: 6rem; }
+  .rows .gym-open { flex: 1 1 100%; flex-wrap: wrap; }
+  .rows .gym-open .row-text { flex-basis: 6rem; }
 }
 .card { overflow-wrap: break-word; }

@@ -48,6 +48,7 @@ pub fn readings(d: &Today) -> Vec<Reading> {
         let long = ((n / 95.0).ceil() as i64).clamp(1, 50) * MINUTE;
         out.push(reading(Kind::Steps, hour + 4 * MINUTE, hour + 4 * MINUTE + long, n));
         out.push(reading(Kind::Distance, hour + 4 * MINUTE, hour + 4 * MINUTE + long, (n * 0.72).round()));
+        out.push(reading(Kind::ActiveEnergy, hour + 4 * MINUTE, hour + 4 * MINUTE + long, (n * 0.03).round()));
     }
     let floors = (6.0 + 4.0 * wave(d.n, 3)).max(0.0) * (1.0 - d.ill);
     out.push(reading(Kind::Floors, d.at(8.0), d.at(8.2), floors.round()));
@@ -55,6 +56,7 @@ pub fn readings(d: &Today) -> Vec<Reading> {
         let end = run.start + (run.seconds * 1000.0) as i64;
         out.push(reading(Kind::Steps, run.start, end, (run.seconds / 60.0 * 166.0).round()));
         out.push(reading(Kind::Distance, run.start, end, run.meters.round()));
+        out.push(reading(Kind::ActiveEnergy, run.start, end, (run.meters / 1000.0 * 68.0).round()));
     }
     if d.bare {
         return out;

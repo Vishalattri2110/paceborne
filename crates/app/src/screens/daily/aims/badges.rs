@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Badges, drawn from shapes.
 
+use super::challenges::Won;
 use crate::{
     model::{day_name, App},
     screens::daily::{data::Daily, parts::Wait},
@@ -11,6 +12,7 @@ use paceborne_core::Units;
 use paceborne_drive::{
     art::{rim, Shape, Tone},
     badges::{self, Badge, Scope},
+    challenges,
 };
 
 fn points(p: &[[f32; 2]]) -> String {
@@ -76,6 +78,8 @@ pub fn BadgesPage() -> Element {
     let Some(k) = known.as_ref() else {
         return rsx! { Head { title: "Badges" } Wait {} };
     };
+    let settings = daily.settings.read();
+    let won = challenges::won(&settings.won, &settings.challenges, &k.facts, k.today);
     let all = badges::all(&k.facts, k.today);
     let have = all.iter().filter(|b| b.earned.is_some()).count();
     let mut groups: Vec<(String, Vec<Badge>)> = Vec::new();
@@ -87,6 +91,12 @@ pub fn BadgesPage() -> Element {
         Head { title: "Badges", sub: "{have} of {all.len()}" }
         p { class: "muted", "They count what is on this device. Nobody else sees them." }
         div { class: "record-groups",
+            if !won.is_empty() {
+                section { class: "card",
+                    h2 { "Challenges" }
+                    div { class: "medals", for (i, (c, day)) in won.iter().enumerate() { Won { key: "{i}", task: c.key.to_string(), day: *day } } }
+                }
+            }
             for (name, list) in groups {
                 section { key: "{name}", class: "card",
                     h2 { "{name}" }

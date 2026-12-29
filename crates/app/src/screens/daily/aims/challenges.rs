@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Challenges to take on, and journeys through made-up country.
 
+use super::badges::Art;
 use crate::{
-    model::{today, App},
+    model::{day_name, today, App},
     screens::daily::{
         data::{day_inside, Daily},
         known::Known,
@@ -92,7 +93,19 @@ pub fn ChallengesPage() -> Element {
     };
     let mine = running(&settings.challenges, k);
     let journey = settings.journey.clone();
-    let drop_it = move |key: &'static str| daily.set(|s| s.challenges.retain(|t| t.key != key));
+    // A finished one stays as a badge.
+    let drop_it = move |key: &'static str, done: Option<NaiveDate>| {
+        daily.set(|s| {
+            s.challenges.retain(|t| t.key != key);
+            s.won.extend(done.map(|from| Taken { key: key.into(), from }));
+        })
+    };
+    let won = challenges::won(&settings.won, &settings.challenges, &k.facts, k.today);
+    let far = |j: &Journey| match journey.as_ref().filter(|t| t.key == j.key) {
+        Some(t) if j.standing(&k.facts, t.from, k.today).finished.is_some() => "Arrived".to_string(),
+        Some(_) => "On the way".to_string(),
+        None => units.distance_named(j.length() * 1000.0),
+    };
     rsx! {
         Head { title: "Challenges" }
         div { class: "columns",
@@ -106,9 +119,15 @@ pub fn ChallengesPage() -> Element {
                                 p { class: "muted", "{r.task.text}" }
                                 div { class: "meter", "aria-hidden": "true", i { class: if r.state.reached.is_some() { "full" }, style: "width:{(r.state.done / r.state.target * 100.0).min(100.0):.0}%" } }
                                 p { "{r.text(units)}" }
-                                button { class: "button small second", onclick: { let key = r.task.key; move |_| drop_it(key) }, if r.state.reached.is_some() || r.state.lost { "Take off the list" } else { "Give up" } }
+                                button { class: "button small second", onclick: { let (key, done) = (r.task.key, r.state.reached); move |_| drop_it(key, done) }, if r.state.reached.is_some() || r.state.lost { "Take off the list" } else { "Give up" } }
                             }
                         }
+                    }
+                }
+                if !won.is_empty() {
+                    section { class: "card",
+                        h2 { "Finished" }
+                        div { class: "medals", for (i, (c, day)) in won.iter().enumerate() { Won { key: "{i}", task: c.key.to_string(), day: *day } } }
                     }
                 }
                 section {
@@ -126,7 +145,7 @@ pub fn ChallengesPage() -> Element {
                     div { class: "rows",
                         for j in JOURNEYS {
                             Row { key: "{j.key}", icon: Icon::Route, tone: "move", title: j.name, text: j.text,
-                                value: if journey.as_ref().is_some_and(|t| t.key == j.key) { "On the way".to_string() } else { units.distance_named(j.length() * 1000.0) },
+                                value: far(j),
                                 onclick: move |()| open(app, Page::Journey(j.key.into())) }
                         }
                     }
@@ -145,6 +164,19 @@ pub fn ChallengesPage() -> Element {
                 p { class: "muted", "It runs for {c.days} days from today. Only you see it." }
                 button { class: "button lamp full", onclick: move |_| { daily.set(|s| s.challenges.push(Taken { key: c.key.into(), from: today() })); ask.set(None); }, "Start today" }
             }
+        }
+    }
+}
+
+/// The badge of a finished challenge.
+#[component]
+pub fn Won(task: String, day: NaiveDate) -> Element {
+    let Some(c) = challenges::find(&task) else { return rsx! {} };
+    rsx! {
+        div { class: "medal",
+            Art { badge: c.badge(day) }
+            b { "{c.name}" }
+            span { "{day_name(day)}" }
         }
     }
 }
