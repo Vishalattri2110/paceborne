@@ -1,0 +1,253 @@
+// SPDX-License-Identifier: Apache-2.0
+//! A picture of an activity to send to others: a name, some values and the shape of the way. It has
+//! no map and no names of places, so it does not say where it was.
+
+use paceborne_core::geo::Pos;
+use std::fmt::Write as _;
+
+pub const WIDE: u32 = 1080;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Ground {
+    #[default]
+    Dark,
+    Light,
+    /// Nothing behind it, to lay over something else.
+    Clear,
+    /// A photo is drawn below it.
+    Photo,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Value {
+    pub name: String,
+    pub text: String,
+    pub unit: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Card {
+    pub title: String,
+    pub sub: String,
+    /// At most six are drawn.
+    pub values: Vec<Value>,
+    /// Pieces, because a private place can lie in the middle.
+    pub way: Vec<Vec<Pos>>,
+    pub ground: Ground,
+    /// For the full height of a phone.
+    pub tall: bool,
+}
+
+fn escape(text: &str) -> String {
+    let mut out = String::new();
+    for c in text.chars().filter(|c| !c.is_control()) {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// Lines of at most `most` letters. What does not fit in the last one ends with dots.
+fn wrap(text: &str, most: usize, lines: usize) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for word in text.split_whitespace() {
+        match out.last_mut() {
+            Some(line) if line.chars().count() + 1 + word.chars().count() <= most => {
+                line.push(' ');
+                line.push_str(word);
+            }
+            _ => out.push(word.into()),
+        }
+    }
+    let more = out.len() > lines;
+    out.truncate(lines);
+    let last = out.len().saturating_sub(1);
+    for (i, line) in out.iter_mut().enumerate() {
+        if line.chars().count() > most || (more && i == last) {
+            *line = line.chars().take(most - 1).collect::<String>().trim_end().to_string() + "\u{2026}";
+        }
+    }
+    out
+}
+
+/// The way inside a box, north up, as large as it goes.
+fn shape(way: &[Vec<Pos>], (left, top, wide, high): (f64, f64, f64, f64)) -> Vec<Vec<(f64, f64)>> {
+    let all = || way.iter().flatten();
+    let Some(first) = all().next() else { return Vec::new() };
+    // Around the world on the short side.
+    let east = |p: &Pos| (p.lon - first.lon + 540.0).rem_euclid(360.0) - 180.0;
+    let narrow = first.lat.to_radians().cos().max(0.01);
+    let flat = |p: &Pos| (east(p) * narrow, first.lat - p.lat);
+    let (mut a, mut b) = ((0.0f64, 0.0f64), (0.0f64, 0.0f64));
+    for (x, y) in all().map(flat) {
+        (a, b) = ((a.0.min(x), a.1.min(y)), (b.0.max(x), b.1.max(y)));
+    }
+    let scale = (wide / (b.0 - a.0).max(1e-7)).min(high / (b.1 - a.1).max(1e-7));
+    let (dx, dy) = (left + (wide - (b.0 - a.0) * scale) / 2.0, top + (high - (b.1 - a.1) * scale) / 2.0);
+    way.iter()
+        .map(|piece| {
+            let mut out: Vec<(f64, f64)> = Vec::new();
+            for (x, y) in piece.iter().map(flat) {
+                let at = (dx + (x - a.0) * scale, dy + (y - a.1) * scale);
+                if out.last().is_none_or(|l| (l.0 - at.0).hypot(l.1 - at.1) > 1.5) {
+                    out.push(at);
+                }
+            }
+            out
+        })
+        .filter(|piece| piece.len() > 1)
+        .collect()
+}
+
+impl Card {
+    pub fn high(&self) -> u32 {
+        if self.tall {
+            1920
+        } else {
+            1350
+        }
+    }
+
+    pub fn svg(&self) -> String {
+        let (wide, high) = (f64::from(WIDE), f64::from(self.high()));
+        let (ink, soft, line) = match self.ground {
+            Ground::Light => ("#171c23", "#545c66", "#c26a00"),
+            _ => ("#ffffff", "#d5dbe1", "#f5ad4b"),
+        };
+        let over = matches!(self.ground, Ground::Clear | Ground::Photo);
+        // Readable on anything.
+        let edge = if over {
+            " stroke=\"#0e1217\" stroke-opacity=\".55\" stroke-width=\"8\" paint-order=\"stroke\" stroke-linejoin=\"round\""
+        } else {
+            ""
+        };
+        let mut out = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{WIDE}\" height=\"{}\" viewBox=\"0 0 {WIDE} {}\" \
+             font-family=\"Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif\">",
+            self.high(),
+            self.high()
+        );
+        match self.ground {
+            Ground::Dark => out += "<rect width=\"100%\" height=\"100%\" fill=\"#0e1217\"/>",
+            Ground::Light => out += "<rect width=\"100%\" height=\"100%\" fill=\"#f6f5f2\"/>",
+            Ground::Photo => {
+                out += "<defs><linearGradient id=\"g\" x2=\"0\" y2=\"1\"><stop stop-color=\"#0e1217\" stop-opacity=\".6\"/>\
+                        <stop offset=\".3\" stop-color=\"#0e1217\" stop-opacity=\".1\"/><stop offset=\".6\" stop-color=\"#0e1217\" stop-opacity=\".1\"/>\
+                        <stop offset=\"1\" stop-color=\"#0e1217\" stop-opacity=\".75\"/></linearGradient></defs>\
+                        <rect width=\"100%\" height=\"100%\" fill=\"url(#g)\"/>";
+            }
+            Ground::Clear => {}
+        }
+        // Room for the bars that apps lay over a full-height picture.
+        let (margin, rim) = (80.0, if self.tall { 230.0 } else { 80.0 });
+        let mut text = |x: f64, y: f64, size: f64, weight: u16, color: &str, words: &str| {
+            let _ = write!(
+                out,
+                "<text x=\"{x:.0}\" y=\"{y:.0}\" font-size=\"{size:.0}\" font-weight=\"{weight}\" fill=\"{color}\"{edge}>{words}</text>"
+            );
+        };
+        let mut y = rim;
+        for part in wrap(&self.title, 26, 2) {
+            y += 68.0;
+            text(margin, y, 64.0, 700, ink, &escape(&part));
+        }
+        if !self.sub.is_empty() {
+            y += 54.0;
+            text(margin, y, 36.0, 400, soft, &escape(&self.sub));
+        }
+        let foot = high - rim;
+        text(margin, foot, 32.0, 600, soft, "Paceborne");
+        let values = &self.values[..self.values.len().min(6)];
+        let rows = values.len().div_ceil(2);
+        let first = foot - 90.0 - (rows as f64) * 170.0;
+        for (i, v) in values.iter().enumerate() {
+            let (x, y) = (margin + (i % 2) as f64 * 480.0, first + (i / 2) as f64 * 170.0 + 40.0);
+            text(x, y, 34.0, 500, soft, &escape(&v.name));
+            let unit = if v.unit.is_empty() {
+                String::new()
+            } else {
+                format!("<tspan font-size=\"40\" font-weight=\"500\" dx=\"10\">{}</tspan>", escape(&v.unit))
+            };
+            text(x, y + 94.0, 96.0, 700, ink, &format!("{}{unit}", escape(&v.text)));
+        }
+        let (top, bottom) = (y + 70.0, first - 40.0);
+        if bottom - top > 150.0 {
+            let pieces = shape(&self.way, (margin + 20.0, top + 20.0, wide - 2.0 * margin - 40.0, bottom - top - 40.0));
+            let mut d = String::new();
+            for piece in &pieces {
+                for (i, (x, y)) in piece.iter().enumerate() {
+                    let _ = write!(d, "{}{x:.1} {y:.1}", if i == 0 { 'M' } else { 'L' });
+                }
+            }
+            if !d.is_empty() {
+                let draw = |color: &str, width: u8, more: &str| {
+                    format!("<path d=\"{d}\" fill=\"none\" stroke=\"{color}\" stroke-width=\"{width}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"{more}/>")
+                };
+                if over {
+                    out += &draw("#0e1217", 22, " stroke-opacity=\".55\"");
+                }
+                out += &draw(line, 12, "");
+            }
+        }
+        out + "</svg>"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn card() -> Card {
+        let value =
+            |name: &str, text: &str, unit: &str| Value { name: name.into(), text: text.into(), unit: unit.into() };
+        Card {
+            title: "Hills & <wind> along the old harbour road before breakfast on Sunday".into(),
+            sub: "29 December 2026".into(),
+            values: vec![value("Distance", "12.40", "km"), value("Time", "1:04:10", ""), value("Pace", "5:10", "/km")],
+            way: vec![vec![
+                Pos { lat: -48.9, lon: 179.99 },
+                Pos { lat: -48.91, lon: -179.99 },
+                Pos { lat: -48.92, lon: 179.99 },
+            ]],
+            ..Card::default()
+        }
+    }
+
+    #[test]
+    fn draws_a_card() {
+        for ground in [Ground::Dark, Ground::Light, Ground::Clear, Ground::Photo] {
+            for tall in [false, true] {
+                let svg = Card { ground, tall, ..card() }.svg();
+                assert!(svg.starts_with("<svg") && svg.ends_with("</svg>") && svg.contains("<path"));
+                assert!(svg.contains("12.40") && svg.contains("Hills &amp; &lt;wind&gt;") && !svg.contains("<wind>"));
+                assert_eq!(svg.matches("<text").count(), svg.matches("</text>").count());
+                assert_eq!(svg.contains("<rect"), ground != Ground::Clear);
+            }
+        }
+        let bare = Card { title: "Yoga".into(), ..Card::default() }.svg();
+        assert!(!bare.contains("<path") && bare.contains("Yoga"));
+    }
+
+    #[test]
+    fn the_way_stays_in_its_box_and_says_no_place() {
+        let card = card();
+        let line = &shape(&card.way, (100.0, 200.0, 800.0, 400.0))[0];
+        assert!(line.iter().all(|(x, y)| (99.9..=900.1).contains(x) && (199.9..=600.1).contains(y)), "{line:?}");
+        // Over the date line it is short, and north is up.
+        assert!(line[0].1 < line[2].1 && (line[0].0 - line[2].0).abs() < 1.0);
+        let svg = card.svg();
+        assert!(!svg.contains("48.9") && !svg.contains("179"));
+    }
+
+    #[test]
+    fn long_names_are_cut() {
+        assert_eq!(wrap("One two three four", 9, 2), ["One two", "three\u{2026}"].map(String::from));
+        assert_eq!(wrap("Donaudampfschifffahrt", 9, 2), ["Donaudam\u{2026}".to_string()]);
+        assert!(wrap("", 9, 2).is_empty());
+    }
+}

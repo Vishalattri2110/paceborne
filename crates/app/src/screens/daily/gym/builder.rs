@@ -89,7 +89,7 @@ pub fn BuilderPage(id: String) -> Element {
                                 button { class: "icon-button", "aria-label": "Remove {e.name}", onclick: move |_| { w.write().blocks[b].steps.remove(i); }, Glyph { icon: Icon::Trash, size: 20 } }
                             }
                             div { class: "build-amount",
-                                Stepper { label: "How much of {e.name}", text: match s.amount { Amount::Reps(n) => format!("{n} times"), Amount::Seconds(n) => format!("{n} s") },
+                                Stepper { label: "How much of {e.name}", text: match s.amount { Amount::Reps(n) => crate::ui::counted(n as usize, "time", "times"), Amount::Seconds(n) => format!("{n} s") },
                                     onstep: move |d: i32| { let a = &mut w.write().blocks[b].steps[i].amount; *a = match *a { Amount::Reps(n) => Amount::Reps(step(n, d, 1, 200)), Amount::Seconds(n) => Amount::Seconds(step(n, d * 5, 5, 3600)) }; } }
                                 button { class: "text-button", onclick: move |_| { let a = &mut w.write().blocks[b].steps[i].amount; *a = match *a { Amount::Reps(_) => Amount::Seconds(30), Amount::Seconds(_) => Amount::Reps(10) }; }, if matches!(s.amount, Amount::Reps(_)) { "By time" } else { "By number" } }
                                 if e.gear == Some(Gear::Dumbbells) {

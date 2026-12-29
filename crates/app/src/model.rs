@@ -26,7 +26,12 @@ pub enum Screen {
     Codex,
     Settings,
     About,
+    Licences,
     Sensors,
+    /// Scales, cuffs and meters.
+    Meters,
+    /// What the screen shows during a recording.
+    Values,
     KeepAlive,
     Connect,
     HealthPrivacy,
@@ -34,6 +39,8 @@ pub enum Screen {
     Sleep,
     Training(crate::screens::training::Page),
     Change(String),
+    /// A picture of an activity, to send.
+    Picture(String),
     /// Files in and out, and backups.
     Data,
     NewActivity,
@@ -64,7 +71,10 @@ impl Screen {
             Screen::Codex => "Codex",
             Screen::Settings => "Settings",
             Screen::About => "About",
+            Screen::Licences => "Licences",
             Screen::Sensors => "Sensors",
+            Screen::Meters => "Measure with a device",
+            Screen::Values => "Values during a run",
             Screen::KeepAlive => "Keep recording",
             Screen::Connect => "Trackers and watches",
             Screen::HealthPrivacy => "Your health data",
@@ -72,6 +82,7 @@ impl Screen {
             Screen::Sleep => "Sleep",
             Screen::Training(page) => page.name(),
             Screen::Change(_) => "change",
+            Screen::Picture(_) => "picture",
             Screen::Data => "data",
             Screen::NewActivity => "add",
             Screen::Bin => "deleted",
@@ -97,7 +108,10 @@ impl Screen {
             "codex" => Screen::Codex,
             "settings" => Screen::Settings,
             "about" => Screen::About,
+            "licences" => Screen::Licences,
             "sensors" => Screen::Sensors,
+            "meters" => Screen::Meters,
+            "values" => Screen::Values,
             "keep-alive" => Screen::KeepAlive,
             "connect" => Screen::Connect,
             "health-privacy" => Screen::HealthPrivacy,
@@ -113,6 +127,9 @@ impl Screen {
                 }
                 if let Some(id) = name.strip_prefix("activity:") {
                     return Some(Screen::Activity(id.into()));
+                }
+                if let Some(id) = name.strip_prefix("picture:") {
+                    return Some(Screen::Picture(id.into()));
                 }
                 if let Some(id) = name.strip_prefix("change:") {
                     return Some(Screen::Change(id.into()));
@@ -172,6 +189,9 @@ pub struct App {
     /// Answers of the system to the last request for permissions.
     pub asked: Signal<system::Asked>,
     pub found: Signal<Vec<system::Found>>,
+    /// Which scales, cuffs and meters are connected.
+    pub linked: Signal<Vec<String>>,
+    pub measured: Signal<paceborne_device::Results>,
     /// Health Connect is being read.
     pub reading: Signal<bool>,
     store: Signal<Rc<RefCell<Store>>>,
@@ -279,6 +299,8 @@ impl App {
             origins: Signal::new(store.origins().unwrap_or_default()),
             asked: Signal::new(system::Asked::default()),
             found: Signal::new(Vec::new()),
+            linked: Signal::new(Vec::new()),
+            measured: Signal::new(paceborne_device::Results::default()),
             reading: Signal::new(false),
             store: Signal::new(Rc::new(RefCell::new(store))),
             dir: Signal::new(dir),

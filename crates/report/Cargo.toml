@@ -11,6 +11,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+paceborne-core.workspace = true
 chrono.workspace = true
 paceborne-diary.workspace = true
 paceborne-health.workspace = true

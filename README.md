@@ -18,6 +18,7 @@ Paceborne is not a medical device.
 - [Features](docs/FEATURES.md), one by one, with their state
 - [Devices](docs/DEVICES.md): trackers, watches, straps and scales
 - [What the training numbers mean](docs/TRAINING.md)
+- [What leaves your device](docs/PRIVACY.md), and when
 - [Files that can be imported and exported](docs/IMPORT.md)
 - [Backups](docs/BACKUP.md) and [your own server](docs/SERVER.md)
 - [Write your own mission](docs/MISSIONS.md)

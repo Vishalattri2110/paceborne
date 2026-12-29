@@ -15,8 +15,16 @@ fn main() {
     let out = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
     fs::write(out.join("icon.rgba"), icon::draw(128, icon::Shape::Rounded)).unwrap();
     fs::write(out.join("packs.rs"), packs()).unwrap();
+    fs::write(out.join("licences.txt"), licences()).unwrap();
     #[cfg(windows)]
     windows_icon(&out);
+}
+
+/// What `cargo xtask licences` has gathered, beside the packs. A build for development does without.
+fn licences() -> String {
+    let file =
+        PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("../../generated/assets/licences.txt");
+    fs::read_to_string(file).unwrap_or_default()
 }
 
 /// The packs that `cargo xtask assets` has fetched. Android carries them beside the program.

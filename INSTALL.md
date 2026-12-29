@@ -42,7 +42,9 @@ You need a system from 2022 or newer (glibc 2.35) with WebKitGTK 4.1.
 
 ## iPhone and iPad with iOS 15 or newer
 
-Apple lets nobody install an app outside its store without a signature, and this project has no paid Apple account. So the `.ipa` file is **not signed** and cannot be opened on the phone directly. With a free Apple account and a computer you can sign it yourself with a sideloading tool. Such a signature ends after 7 days and has to be renewed, and some abilities, such as Apple Health, may be refused to free accounts.
+Apple lets nobody install an app outside its store without a signature, and this project has no paid Apple account. So the `.ipa` file is **not signed** and cannot be opened on the phone directly. With a free Apple account and a computer you can sign it yourself with a sideloading tool. Such a signature ends after 7 days and has to be renewed, and some abilities may be refused. Apple Health works only if the signing tool gives the app the HealthKit right.
+
+On the iPhone there are no widgets, reminders, app lock and printing yet.
 
 The file `ios-simulator-aarch64.zip` is for developers: unpack it and run `xcrun simctl install booted Paceborne.app`.
 

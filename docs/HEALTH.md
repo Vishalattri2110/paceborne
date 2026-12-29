@@ -9,6 +9,8 @@ These rules hold for all of them:
 - Every number names the app or device that it came from.
 - When there is too little history for a score, there is no score.
 
+On an iPhone, heart-rate variability from Apple Health is another measure (SDNN) than the one most trackers give on Android (RMSSD). The two are not compared with each other.
+
 Paceborne is not a medical device. It does not find illnesses, and a number in its usual range does not mean that you are healthy. If you feel unwell, or a value worries you, talk to a doctor. In an emergency call the emergency number of your country.
 
 <!-- made by explain::page(), do not edit below -->

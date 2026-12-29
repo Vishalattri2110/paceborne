@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 use super::{
+    daily::Daily,
     story::{next_mission, Coast},
     train::ActivityRow,
 };
@@ -16,6 +17,15 @@ use chrono::{Days, Local, Timelike as _};
 use dioxus::prelude::*;
 use paceborne_core::units::{count, duration};
 use paceborne_health::Kind;
+
+/// The active minutes of this week. Hard ones count twice, as on their own page, once the figures are worked out.
+pub fn active_week(app: App, daily: Daily) -> f64 {
+    let week = week_of(today());
+    match daily.known.read().as_ref() {
+        Some(k) => k.active.range(week..).filter_map(|(_, a)| a.figure.value).sum(),
+        None => app.activities.read().iter().filter(|a| date_of(a) >= week).map(|a| a.summary.moving_s / 60.0).sum(),
+    }
+}
 
 fn greeting(name: &str) -> String {
     let part = match Local::now().hour() {
@@ -55,7 +65,7 @@ pub fn Today() -> Element {
             div {
                 NextMission {}
                 super::daily::aims::Strip {}
-                if !app.has_health() && crate::system::IS_ANDROID {
+                if !app.has_health() && crate::system::IS_PHONE {
                     button { class: "card press", onclick: move |_| app.open(Screen::Connect),
                         div { class: "hero",
                             span { class: "badge heart", Glyph { icon: Icon::Pulse, size: 22 } }
@@ -108,9 +118,7 @@ fn DayCard() -> Element {
     let meters: f64 = mine.iter().map(|a| a.summary.meters).sum();
     let night = day.sleep.as_ref().map(|s| s.asleep() * 60.0);
     // Without a source of steps, the day is about the week's goal of active minutes.
-    let week = week_of(today());
-    let minutes: f64 =
-        app.activities.read().iter().filter(|a| date_of(a) >= week).map(|a| a.summary.moving_s / 60.0).sum();
+    let minutes = active_week(app, use_context::<Daily>());
     let goal = f64::from(profile.goals.active_minutes_week);
     rsx! {
         section { class: "card",

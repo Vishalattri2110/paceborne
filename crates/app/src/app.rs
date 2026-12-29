@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 use crate::{
     atlas, circle,
+    folder::Watch,
+    glance,
+    lock::{self, Lock},
     model::{App, Screen},
     options::Options,
-    run, screens, system,
+    run, screens, system, tour,
     ui::{
         icons::{Glyph, Icon},
         CSS,
@@ -115,15 +118,26 @@ fn Main(app: App) -> Element {
     use_hook(crate::pulse::start);
     use_context_provider(|| app);
     screens::training::provide(app);
+    let training = use_context::<screens::training::Training>();
     let friends = screens::friends::Friends::provide(app);
     let options = use_context::<Options>();
+    let tour = options.tour && options.sample;
     use_future(move || circle::join(friends, options.clone()));
     let atlas = atlas::use_atlas(app);
     screens::daily::provide(app);
     let data = screens::data::provide(app, atlas);
-    use_future(move || listen(app, atlas, data));
     crate::voices::provide();
+    let watch = Watch::provide(app);
+    watch.follow(data);
+    glance::follow(app, use_context::<screens::daily::Daily>(), use_context::<screens::training::Training>());
+    let lock = Lock::provide(app);
+    use_future(move || listen(app, atlas, data, watch, lock));
     use_future(move || run::follow(app));
+    use_future(move || async move {
+        if tour {
+            tour::play(app, training).await;
+        }
+    });
     use_effect(move || {
         let theme = app.profile.read().theme;
         document::eval(&format!("document.documentElement.dataset.theme = '{}';", theme_name(theme)));
@@ -145,17 +159,28 @@ fn Main(app: App) -> Element {
     }
     let screen = app.screen();
     let live = screen == Screen::Live;
+    if *lock.closed.read() {
+        // Whoever holds the phone can stop a recording, and sees nothing else.
+        if !live || !run::is_on(&app.live.read()) {
+            return rsx! { lock::Closed {} };
+        }
+    }
     if !app.profile.read().welcomed {
         return rsx! {
             main { class: "page welcome", screens::welcome::Welcome {} }
         };
     }
+    let shell = match screen {
+        _ if live => "shell is-live",
+        Screen::Start(_) => "shell is-start",
+        _ => "shell",
+    };
     rsx! {
-        div { class: if live { "shell is-live" } else { "shell" }, onkeydown: move |e| keys(app, &e), tabindex: "-1",
+        div { class: "{shell}", onkeydown: move |e| keys(app, &e), tabindex: "-1",
             if !live { Nav {} }
             main { class: "page", id: "page",
                 if *app.sample.read() && !live {
-                    p { class: "sample", "Sample data. Robin and all numbers are made up." }
+                    p { class: "sample", "Sample data: everything here is made up." }
                 }
                 div { key: "{screen:?}", class: "screen",
                     match screen {
@@ -171,10 +196,14 @@ fn Main(app: App) -> Element {
                         Screen::Codex => rsx! { screens::story::CodexPage {} },
                         Screen::Settings => rsx! { screens::settings::SettingsPage {} },
                         Screen::About => rsx! { screens::settings::About {} },
+                        Screen::Licences => rsx! { screens::settings::Licences {} },
                         Screen::Sensors => rsx! { screens::sensors::SensorsPage {} },
+                        Screen::Values => rsx! { screens::values::Values {} },
+                        Screen::Meters => rsx! { screens::meters::MetersPage {} },
                         Screen::KeepAlive => rsx! { screens::settings::KeepAlive {} },
                         Screen::Connect => rsx! { screens::connect::Connect {} },
                         Screen::HealthPrivacy => rsx! { screens::connect::Privacy {} },
+                        Screen::Picture(id) => rsx! { screens::picture::Picture { key: "{id}", id } },
                         Screen::Change(id) => rsx! { screens::edit::change::Change { key: "{id}", id } },
                         Screen::Data => rsx! { screens::data::YourData {} },
                         Screen::NewActivity => rsx! { screens::edit::manual::Manual {} },
@@ -198,7 +227,7 @@ fn Main(app: App) -> Element {
 }
 
 /// Events from the system.
-async fn listen(mut app: App, atlas: crate::atlas::Atlas, data: screens::data::Data) {
+async fn listen(mut app: App, atlas: crate::atlas::Atlas, data: screens::data::Data, watch: Watch, lock: Lock) {
     let Some(mut events) = system::events() else { return };
     while let Some(event) = events.recv().await {
         if let Some(insets) = event.insets {
@@ -209,10 +238,12 @@ async fn listen(mut app: App, atlas: crate::atlas::Atlas, data: screens::data::D
             app.phone.set(system::phone());
         }
         if let Some(resumed) = event.resumed {
+            lock.seen(resumed);
             app.awake.set(resumed);
             if resumed {
                 app.phone.set(system::phone());
                 app.reload();
+                data.daily.reload();
                 screens::connect::refresh(app);
             }
         }
@@ -256,6 +287,22 @@ async fn listen(mut app: App, atlas: crate::atlas::Atlas, data: screens::data::D
                 None => all.push(found),
             }
         }
+        if let Some(meter) = event.meter {
+            let mut linked = app.linked.write();
+            linked.retain(|a| *a != meter.address);
+            if meter.state == 1 {
+                linked.push(meter.address);
+            }
+        }
+        if let Some(sent) = event.sent {
+            screens::meters::take(app, &sent);
+        }
+        if let Some(good) = event.unlocked {
+            lock.answered(good);
+        }
+        if let Some(folder) = event.folder {
+            watch.choose(folder);
+        }
         if let Some(saved) = event.saved {
             data.saved(saved);
         }
@@ -270,7 +317,11 @@ async fn listen(mut app: App, atlas: crate::atlas::Atlas, data: screens::data::D
             app.reading.set(false);
             app.reload();
             if !read.failed.is_empty() && read.count == 0 {
-                app.warn("Health Connect did not answer. Paceborne tries again later.");
+                app.warn(if system::IS_IPHONE {
+                    "The iPhone gave no health data. A copy of Paceborne that was signed without the right to read it cannot do so."
+                } else {
+                    "Health Connect did not answer. Paceborne tries again later."
+                });
             }
         }
     }

@@ -124,7 +124,7 @@ pub fn ChallengesPage() -> Element {
                 for c in all {
                     {
                         let id = c.id.clone();
-                        rsx! { Row { key: "{c.id}", icon: Icon::Flame, tone: if c.joined { "lamp" } else { "" }, title: c.title.clone(), text: "{aim_name(c.aim)} \u{b7} {span(&c)}", value: left(&c), onclick: move |()| open(app, Page::Challenge(id.clone())) } }
+                        rsx! { Row { key: "{c.id}", icon: Icon::Flame, tone: if c.joined { "lamp" } else { "" }, title: c.title.clone(), text: "{aim_name(c.aim)} \u{b7} {span(&c)} \u{b7} {left(&c)}", onclick: move |()| open(app, Page::Challenge(id.clone())) } }
                     }
                 }
             }

@@ -112,7 +112,7 @@ pub fn CyclePage() -> Element {
                                 for (i, p) in periods.iter().enumerate().rev().take(12) {
                                     tr { key: "{p.start}",
                                         td { "{p.start.format(\"%-d %b %Y\")}" }
-                                        td { "{p.days()} days" }
+                                        td { {crate::ui::counted(p.days() as usize, "day", "days")} }
                                         td { if let Some(next) = periods.get(i + 1) { "{(next.start - p.start).num_days()} days" } else { "now" } }
                                     }
                                 }

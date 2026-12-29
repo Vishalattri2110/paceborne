@@ -286,6 +286,14 @@ Somebody who already does more keeps that amount and adds up to a tenth.
 
 **How fast.** With a recent race or best effort, easy running is set to about 58 to 72 % of the maximal oxygen uptake, tempo to 84 to 90 %, and intervals to 95 to 101 % (Daniels and Gilbert 1979). With threshold power, rides use shares of it (Allen and Coggan). With heart rate alone, only easy parts get a goal, because the heart follows too slowly for short hard ones. With none of these, the words of the session say how it should feel.
 
+## A plan for a race
+
+A route has a button for a plan with a time for every kilometre or mile. The time you choose is shared out by the energy that running or walking costs on each slope (Minetti and others 2002), so that the effort stays even. Downhill gives back at most 12 % of the time, because the legs have to brake: that limit is our own judgement. The proposed time comes from the race predictions, or else from your last activity of that sport. Heat, wind and the ground are not in it.
+
+## Commutes
+
+For activities tagged as a commute, on foot or by bike, the training log estimates the CO2 that a car would have given off: 167 g for every kilometre, an average car in the factors of the UK government for 2024. Nobody knows whether you would have taken a car.
+
 ## Where the general ideas come from
 
 - Mostly easy training with few hard sessions: Seiler 2010, Int J Sports Physiol Perform 5:276-291.

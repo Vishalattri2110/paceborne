@@ -313,10 +313,10 @@ fn Last(run: Run) -> Element {
     };
     rsx! {
         details { class: "more last-set",
-            summary { "Before: {e.name}, " match set.amount { Amount::Reps(n) => format!("{n} times"), Amount::Seconds(n) => format!("{n} s") } if kg > 0.0 { " with {kg} kg" } }
+            summary { "Before: {e.name}, " match set.amount { Amount::Reps(n) => crate::ui::counted(n as usize, "time", "times"), Amount::Seconds(n) => format!("{n} s") } if kg > 0.0 { " with {kg} kg" } }
             div { class: "form",
                 if let Amount::Reps(n) = set.amount {
-                    Stepper { label: "How often", text: "{n} times", onstep: move |d: i32| change(&|s| s.amount = Amount::Reps((n as i32 + d).clamp(0, 200) as u32)) }
+                    Stepper { label: "How often", text: crate::ui::counted(n as usize, "time", "times"), onstep: move |d: i32| change(&|s| s.amount = Amount::Reps((n as i32 + d).clamp(0, 200) as u32)) }
                 }
                 if e.gear == Some(Gear::Dumbbells) {
                     Stepper { label: "Weight", text: if kg > 0.0 { "{kg} kg" } else { "No weight" }, onstep: move |d: i32| {

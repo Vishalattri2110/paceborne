@@ -218,6 +218,14 @@ impl Daily {
         }
     }
 
+    /// Reads again what a widget or a deletion has changed.
+    pub fn reload(mut self) {
+        let now = Diary::read(&self.app.store().borrow(), today());
+        if *self.diary.peek() != now {
+            self.diary.set(now);
+        }
+    }
+
     fn done(mut self, good: bool) -> bool {
         if !good {
             self.app.warn(FULL);

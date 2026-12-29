@@ -102,8 +102,8 @@ pub fn Health() -> Element {
         } else {
             div { class: "card",
                 Empty { icon: Icon::Pulse, title: "No tracker connected",
-                    text: if crate::system::IS_ANDROID { "Watches, bands, rings and scales write to Health Connect on your phone. Paceborne reads it from there and keeps it on this device." } else { "On an Android phone Paceborne reads watches, bands, rings and scales from Health Connect. Here you can write values down yourself." },
-                    if crate::system::IS_ANDROID {
+                    text: if crate::system::IS_ANDROID { "Watches, bands, rings and scales write to Health Connect on your phone. Paceborne reads it from there and keeps it on this device." } else if crate::system::IS_IPHONE { "Watches, bands, rings and scales write to the health data of the iPhone. Paceborne reads it from there and keeps it on this device." } else { "On an Android phone Paceborne reads watches, bands, rings and scales from Health Connect. Here you can write values down yourself." },
+                    if crate::system::IS_PHONE {
                         button { class: "button lamp", onclick: move |_| app.open(Screen::Connect), "Connect a tracker" }
                     }
                 }

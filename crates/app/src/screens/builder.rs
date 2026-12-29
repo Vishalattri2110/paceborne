@@ -194,7 +194,7 @@ fn List() -> Element {
         } else {
             div { class: "rows",
                 for m in mine {
-                    Row { key: "{m.id}", icon: Icon::Story, title: m.title.clone(), text: "{m.minutes} min \u{b7} {m.scenes.len()} parts", onclick: move |()| app.open(Screen::Mission(m.id.clone())) }
+                    Row { key: "{m.id}", icon: Icon::Story, title: m.title.clone(), text: "{m.minutes} min \u{b7} {crate::ui::counted(m.scenes.len(), \"part\", \"parts\")}", onclick: move |()| app.open(Screen::Mission(m.id.clone())) }
                 }
             }
         }
@@ -335,7 +335,7 @@ fn Editor(old: Option<String>, first: String) -> Element {
                 let (words, minutes) = talk(mission);
                 rsx! {
                     p { class: "plan-note", role: "status", Glyph { icon: Icon::Check, size: 18 }
-                        span { "Ready to run. {mission.scenes.len()} parts and {words} words, at most about {minutes} min of talk in {mission.minutes} min." }
+                        span { "Ready to run. {crate::ui::counted(mission.scenes.len(), \"part\", \"parts\")} and {words} words, at most about {minutes} min of talk in {mission.minutes} min." }
                     }
                     if *view.read() == 1 { Script { mission: mission.clone(), open: true } }
                 }

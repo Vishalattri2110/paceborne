@@ -69,6 +69,7 @@ pub fn rhythm_text(m: &Medicine) -> String {
     let when = match &m.rhythm {
         Rhythm::Daily => "Every day".to_string(),
         Rhythm::Weekdays(days) => days.iter().map(|d| d.to_string()).collect::<Vec<_>>().join(", "),
+        Rhythm::Every(1) => "Every day".into(),
         Rhythm::Every(n) => format!("Every {n} days"),
         Rhythm::Cycle { on, off } => format!("{on} days with it, {off} days without"),
         Rhythm::AsNeeded => return "When needed".into(),

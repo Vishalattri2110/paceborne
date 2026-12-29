@@ -2,6 +2,7 @@
 //! A report as one HTML page without scripts and without anything from the network. The system's own
 //! print window makes paper or a PDF of it.
 
+pub mod card;
 mod chart;
 mod diary;
 mod sections;

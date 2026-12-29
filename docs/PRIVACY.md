@@ -1,0 +1,20 @@
+# What leaves your device
+
+Paceborne has no account, no telemetry, no ads and no server of its own. Everything you record stays in the folder of the app on your device.
+
+These parts use the network. Each is off until you switch it on, except where the table says that you press a button each time.
+
+| Part | Asks | Gets to know | How it starts |
+|---|---|---|---|
+| Maps and heights | the map source you choose, see [MAPS.md](MAPS.md) | which area you look at | a switch |
+| Weather of an activity | api.open-meteo.com and archive-api.open-meteo.com | the day, and the place of the start rounded to 0.1 degrees, about 10 km | a switch |
+| More voices for the story | github.com | which pack you load | a button |
+| Packaged food by bar code or name | world.openfoodfacts.org | the bar code or the words | a button |
+| An assistant for the coach | the address you enter | your question and the values you allow | you connect it |
+| Friends, clubs and boards | the server you choose, see [SERVER.md](SERVER.md) | what you share, value by value | you sign in |
+
+As with every website, each of them also sees your internet address and that the request comes from Paceborne.
+
+Weather data comes from [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It is the value of a weather model for the area and the hour, not a measurement at your place.
+
+Other apps on the phone get data in two ways only: through Health Connect or Apple Health when you allow writing there, and when you send a file or a picture yourself. Notifications can be set to say nothing about your values. Private places cut the ends off a route before it is shared.

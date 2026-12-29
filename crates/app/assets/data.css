@@ -17,3 +17,7 @@
 .meter.unsure i { animation: unsure 1.6s ease-in-out infinite alternate; }
 @keyframes unsure { from { margin-left: 0; } to { margin-left: 70%; } }
 @media (prefers-reduced-motion: reduce) { .meter.unsure i { animation: none; } }
+.forget { width: 100%; }
+.forget .row { padding-inline: 0; }
+.forget .row:disabled { opacity: .5; }
+.data .path { font-size: .875rem; overflow-wrap: anywhere; padding: .625rem .875rem; border-radius: 12px; background: var(--sunk); }

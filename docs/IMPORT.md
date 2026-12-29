@@ -21,6 +21,7 @@ The folders above these can have any name.
 
 ## Good to know
 
+- On computers the app can watch a folder: every activity file that appears there is imported once. Switch it on under Settings, Your data.
 - `activities.csv` can have the names of its columns in the language of the account. Set it to English before you ask for the archive.
 - The older form of the tracker archive has weight in pounds and most times in UTC. Sleep and weight have the time on the wall, so the time zone of your device is used for them.
 - Heart rate from trackers is joined to one value a minute, counts to sums of 15 minutes.

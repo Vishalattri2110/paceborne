@@ -76,7 +76,7 @@ pub fn ReportPage() -> Element {
         if !write() {
             return;
         }
-        if system::IS_ANDROID {
+        if system::IS_PHONE {
             system::ask(json!({ "do": "share", "name": name(), "type": "text/html" }));
         } else {
             app.say(format!("Saved as {}", system::share_dir().join(name()).display()));
@@ -102,7 +102,7 @@ pub fn ReportPage() -> Element {
                     }
                 }
                 div { class: "actions",
-                    button { class: "button second", disabled: empty, onclick: save, Glyph { icon: Icon::Share, size: 20 } if system::IS_ANDROID { "Share" } else { "Save" } }
+                    button { class: "button second", disabled: empty, onclick: save, Glyph { icon: Icon::Share, size: 20 } if system::IS_PHONE { "Share" } else { "Save" } }
                     button { class: "button lamp", disabled: empty, onclick: print, "Print" }
                 }
             }

@@ -36,10 +36,17 @@ fn is_open(mission: &Mission, story: &StoryProgress) -> bool {
 #[component]
 pub fn Coast() -> Element {
     rsx! {
-        svg { class: "view", view_box: "0 0 400 280", preserve_aspect_ratio: "xMaxYMax slice", "aria-hidden": "true",
-            path { d: "M318 92 40 20v64z", fill: "#ffd694", opacity: ".2" }
+        svg { class: "view", view_box: "0 0 400 280", preserve_aspect_ratio: "xMaxYMax meet", "aria-hidden": "true",
+            defs {
+                // The light grows weaker with the distance.
+                linearGradient { id: "beam", gradient_units: "userSpaceOnUse", x1: "318", y1: "0", x2: "40", y2: "0",
+                    stop { offset: "0", stop_color: "#ffd694", stop_opacity: ".42" }
+                    stop { offset: "1", stop_color: "#ffd694", stop_opacity: "0" }
+                }
+            }
+            path { d: "M318 92 40 20v64z", fill: "url(#beam)" }
             path { d: "M318 92 400 62v44z", fill: "#ffd694", opacity: ".22" }
-            path { d: "M0 236c60-8 120 4 190-2s140-10 210 2v44H0z", fill: "#16222f", opacity: ".85" }
+            path { d: "M-2000 236H0c60-8 120 4 190-2s140-10 210 2v44H-2000z", fill: "#16222f", opacity: ".85" }
             path { d: "M226 238c22-6 34-28 58-36s50-6 70-2 34 8 46 6v74H214z", fill: "#0d1620" }
             path { d: "M311 104h14l5 98h-24z", fill: "#e9e4da" }
             path { d: "M309.500 132h17l1.200 22h-19.400zM307.500 176h21l1.200 22h-23.400z", fill: "#a5452f" }
@@ -48,8 +55,8 @@ pub fn Coast() -> Element {
             path { d: "M311 86l7-7 7 7z", fill: "#0d1620" }
             path { d: "M340 206v-14l9-6 9 6v14zM356 206v-10h16v10z", fill: "#23303d" }
             path { d: "M345 198h3v4h-3zM361 200h3v3h-3zM366 200h3v3h-3z", fill: "#ffc35c" }
-            path { d: "M0 252c40 3 80-3 130 0s90 5 140 0 90-3 130 1", stroke: "#5f7488", stroke_width: "1.2", fill: "none", opacity: ".5" }
-            path { d: "M20 264c50 3 70-3 120 0s70 4 120 0", stroke: "#5f7488", stroke_width: "1.2", fill: "none", opacity: ".4" }
+            path { d: "M-2000 252H0c40 3 80-3 130 0s90 5 140 0 90-3 130 1", stroke: "#5f7488", stroke_width: "1.2", fill: "none", opacity: ".5" }
+            path { d: "M-2000 264H20c50 3 70-3 120 0s70 4 120 0", stroke: "#5f7488", stroke_width: "1.2", fill: "none", opacity: ".4" }
         }
     }
 }
@@ -171,11 +178,30 @@ pub fn MissionPage(id: String) -> Element {
         mission.walk(&mut |b| n += usize::from(matches!(b, Beat::Choice { .. })));
         n
     };
+    let mut voices: Vec<String> = Vec::new();
+    mission.walk(&mut |b| {
+        if let Beat::Say { who, .. } = b {
+            let name = library().person(who).map_or_else(|| who.clone(), |p| p.name.clone());
+            if !voices.contains(&name) {
+                voices.push(name);
+            }
+        }
+    });
     let start = id.clone();
     rsx! {
         Head { title: mission.title.clone(), sub: if mission.season > 0 { format!("Season {}, mission {}", mission.season, mission.number) } else { String::new() } }
-        section { class: "card",
+        section { class: "scene",
+            Coast {}
             p { "{mission.summary}" }
+            if open {
+                div { class: "actions",
+                    button { class: "button lamp", onclick: move |_| app.open(Screen::Start(Some(start.clone()))), Glyph { icon: Icon::Go, size: 20 } if done { "Run it again" } else { "Start" } }
+                }
+            } else {
+                p { class: "over", "First finish \u{201c}{before}\u{201d}." }
+            }
+        }
+        section { class: "card",
             dl { class: "stats",
                 Stat { name: "Planned", value: "{mission.minutes}", unit: "min" }
                 Stat { name: "Parts", value: "{mission.scenes.len()}" }
@@ -185,11 +211,7 @@ pub fn MissionPage(id: String) -> Element {
             if !mission.want.is_empty() {
                 p { class: "muted", "Worth looking for: {mission.want.iter().map(|w| item_name(w).to_lowercase()).collect::<Vec<_>>().join(\", \")}." }
             }
-            if open {
-                button { class: "button lamp full", onclick: move |_| app.open(Screen::Start(Some(start.clone()))), Glyph { icon: Icon::Go, size: 20 } if done { "Run it again" } else { "Start" } }
-            } else {
-                p { class: "muted", "First finish \u{201c}{before}\u{201d}." }
-            }
+            if !voices.is_empty() { p { class: "muted", "With {voices.join(\", \")}." } }
         }
         if !builder::is_own(&id) { super::voices::Unvoiced { mission: id.clone() } }
         if builder::is_own(&id) { builder::OwnActions { id: id.clone() } }
@@ -208,7 +230,7 @@ pub fn Script(mission: Mission, #[props(default)] open: bool) -> Element {
         }
     });
     rsx! {
-        details { class: "card", open,
+        details { class: "card fold", open,
             summary { b { "Read it" } }
             p { class: "fine", "Both ways of every choice and chase are here." }
             div { class: "prose",

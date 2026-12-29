@@ -304,7 +304,7 @@ fn Editor(first: Own) -> Element {
                     Part::Once(step) => rsx! { StepButton { step, sport: now.sport, onclick: move |()| open.set(Some((i, None))) } },
                     Part::Repeat { times, steps } => rsx! {
                         div { class: "workout-repeat",
-                            Stepper { label: "Repeats", text: "{times} times", onstep: move |d: i32| {
+                            Stepper { label: "Repeats", text: if times == 1 { "once".to_string() } else { format!("{times} times") }, onstep: move |d: i32| {
                                 if let Some(Part::Repeat { times, .. }) = draft.write().workout.parts.get_mut(i) {
                                     *times = times.saturating_add_signed(d).clamp(1, 99);
                                 }

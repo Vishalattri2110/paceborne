@@ -50,7 +50,7 @@ pub fn SleepPage() -> Element {
             DayPick { day: daily.day }
             section { class: "card",
                 Empty { icon: Icon::Moon, title: "No nights yet", text: "A tracker that you wear in bed sends them. You can also write down when you slept.",
-                    if crate::system::IS_ANDROID { button { class: "button lamp", onclick: move |_| app.open(Screen::Connect), "Connect a tracker" } }
+                    if crate::system::IS_PHONE { button { class: "button lamp", onclick: move |_| app.open(Screen::Connect), "Connect a tracker" } }
                     button { class: "button second", onclick: move |_| writing.set(Some(None)), "Write it down" }
                 }
             }

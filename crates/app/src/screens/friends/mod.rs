@@ -131,6 +131,15 @@ pub fn private_places(app: App) {
 pub fn FriendsPage(page: Page) -> Element {
     let app = use_context::<App>();
     let friends = use_context::<Friends>();
+    // Somebody who has an account already can still take everything out of it and close it.
+    if app.profile.read().is_young(crate::model::year()) && page != Page::Account {
+        return rsx! {
+            Head { title: page.name() }
+            Empty { icon: Icon::People, title: "From sixteen on", text: "Friends, clubs and messages are off for younger people. Everything else in Paceborne works without them.",
+                if friends.is_in() { button { class: "button second", onclick: move |_| open(app, Page::Account), "Your account" } }
+            }
+        };
+    }
     if !friends.is_in() && !matches!(page, Page::Home | Page::Join) {
         return rsx! {
             Head { title: page.name() }

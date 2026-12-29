@@ -13,6 +13,11 @@ pub const CSS: &str = concat!(
     include_str!("../../assets/friends.css")
 );
 
+/// A number with its word: "1 day", "3 days".
+pub fn counted(n: usize, one: &str, more: &str) -> String {
+    format!("{n} {}", if n == 1 { one } else { more })
+}
+
 /// Writes into a text input. Its own value belongs to the person who types: drawing it again after
 /// every letter loses some of them on a busy device.
 pub fn put(id: &str, text: &str) {

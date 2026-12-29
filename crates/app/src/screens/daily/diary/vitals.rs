@@ -88,7 +88,7 @@ pub fn PressurePage() -> Element {
                     h2 { "Average of the last seven days" }
                     if let Some(w) = week {
                         p { class: "big mid", "{w.upper:.0}/{w.lower:.0} " small { "mmHg" } }
-                        p { class: "muted", "{w.readings} readings on {w.days} days" }
+                        p { class: "muted", {format!("{} on {}", crate::ui::counted(w.readings, "reading", "readings"), crate::ui::counted(w.days, "day", "days"))} }
                         match w.class {
                             Some(c) => rsx! { h3 { "{c.name()}" } p { class: if c == Class::High { "care" }, "{c.text()}" } },
                             None => rsx! { p { class: "muted", "Too few readings to say more. Two or more on at least three days are needed." } },
