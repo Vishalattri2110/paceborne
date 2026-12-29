@@ -15,7 +15,9 @@ Each cell has exactly one of these states:
 
 A dash means that the route does not exist for this device, or that we know of none.
 
-Nothing has been tested yet, so every state is `planned`.
+Nothing has been tested with a real device yet.
+
+The simulator for Bluetooth is a second program that acts as the sensor, with the open service of its kind. Android connected to it over its own Bluetooth, once also with the screen off and the sensor out of reach for a while. On computers and the iPhone the same code reads the values, but the connection itself has not been tried there.
 
 ## Routes
 
@@ -33,25 +35,25 @@ There is also an optional online connection, for a maker who offers one. It is d
 
 | Device family | Bluetooth | Health Connect | Apple Health | File | Watch app | Note |
 |---|---|---|---|---|---|---|
-| Wrist tracker with heart-rate broadcast, started on the tracker | planned | planned | planned | planned | - | Reference device, see below |
-| Wrist tracker with heart-rate broadcast, started in the maker's app or during a workout | planned | planned | planned | planned | - | |
-| Wrist tracker without broadcast, whose app shares with Health Connect | - | planned | planned | planned | - | It does not send live heart rate |
+| Wrist tracker with heart-rate broadcast, started on the tracker | tested with a simulator | should work by the standard | should work by the standard | should work by the standard | - | Reference device, see below |
+| Wrist tracker with heart-rate broadcast, started in the maker's app or during a workout | tested with a simulator | should work by the standard | should work by the standard | should work by the standard | - | |
+| Wrist tracker without broadcast, whose app shares with Health Connect | - | should work by the standard | should work by the standard | should work by the standard | - | It does not send live heart rate |
 | Trackers for children | - | - | - | - | - | No open route known |
-| Wear OS watch with heart-rate broadcast | planned | planned | - | planned | planned | Live heart rate is started on the watch |
-| Wear OS watch without broadcast | - | planned | - | planned | planned | |
-| Samsung Galaxy Watch with Wear OS | - | planned | - | planned | planned | All-day values come through the maker's app |
-| Other Wear OS 3 watches | - | planned | - | planned | planned | |
-| Apple Watch | - | - | planned | planned | planned | Our watch app cannot be installed without own signing |
-| Garmin watches | planned | planned | planned | planned | - | Live only on models that can broadcast heart rate over Bluetooth |
-| Polar watches | planned | planned | planned | planned | - | Live only on models with a heart-rate sensor mode |
-| COROS watches | planned | planned | planned | planned | - | Live only when the model offers heart-rate broadcast |
-| Suunto watches | - | planned | planned | planned | - | |
-| Amazfit watches and bands | planned | planned | planned | planned | - | Live only when the model offers heart-rate sharing |
-| Xiaomi and Redmi watches and bands | planned | planned | planned | planned | - | Live only when the model offers heart-rate broadcast |
-| Huawei and Honor watches and bands | planned | - | planned | planned | - | Live only when the model offers heart-rate broadcast |
-| Withings watches and sleep mats | - | planned | planned | planned | - | |
-| WHOOP bands | planned | planned | planned | planned | - | Live only with heart-rate broadcast switched on |
-| Oura and other rings | - | planned | planned | planned | - | |
+| Wear OS watch with heart-rate broadcast | should work by the standard | should work by the standard | - | should work by the standard | planned | Live heart rate is started on the watch |
+| Wear OS watch without broadcast | - | should work by the standard | - | should work by the standard | planned | |
+| Samsung Galaxy Watch with Wear OS | - | should work by the standard | - | should work by the standard | planned | All-day values come through the maker's app |
+| Other Wear OS 3 watches | - | should work by the standard | - | should work by the standard | planned | |
+| Apple Watch | - | - | should work by the standard | should work by the standard | planned | Our watch app cannot be installed without own signing |
+| Garmin watches | should work by the standard | should work by the standard | should work by the standard | should work by the standard | - | Live only on models that can broadcast heart rate over Bluetooth |
+| Polar watches | should work by the standard | should work by the standard | should work by the standard | should work by the standard | - | Live only on models with a heart-rate sensor mode |
+| COROS watches | should work by the standard | should work by the standard | should work by the standard | should work by the standard | - | Live only when the model offers heart-rate broadcast |
+| Suunto watches | - | should work by the standard | should work by the standard | should work by the standard | - | |
+| Amazfit watches and bands | should work by the standard | should work by the standard | should work by the standard | should work by the standard | - | Live only when the model offers heart-rate sharing |
+| Xiaomi and Redmi watches and bands | should work by the standard | should work by the standard | should work by the standard | should work by the standard | - | Live only when the model offers heart-rate broadcast |
+| Huawei and Honor watches and bands | should work by the standard | - | should work by the standard | should work by the standard | - | Live only when the model offers heart-rate broadcast |
+| Withings watches and sleep mats | - | should work by the standard | should work by the standard | should work by the standard | - | |
+| WHOOP bands | should work by the standard | should work by the standard | should work by the standard | should work by the standard | - | Live only with heart-rate broadcast switched on |
+| Oura and other rings | - | should work by the standard | should work by the standard | should work by the standard | - | |
 
 What a maker's app passes on to Health Connect or Apple Health is decided by that app. It can be less than the app shows itself.
 
@@ -59,14 +61,14 @@ What a maker's app passes on to Health Connect or Apple Health is decided by tha
 
 | Device family | Bluetooth | Health Connect | Apple Health | File | Watch app | Open service |
 |---|---|---|---|---|---|---|
-| Heart-rate chest straps and armbands | planned | - | - | - | - | Heart Rate, 0x180D |
-| Running speed and cadence sensors | planned | - | - | - | - | Running Speed and Cadence, 0x1814 |
-| Cycling speed and cadence sensors | planned | - | - | - | - | Cycling Speed and Cadence, 0x1816 |
-| Cycling power meters | planned | - | - | - | - | Cycling Power, 0x1818 |
-| Smart trainers | planned | - | - | - | - | Fitness Machine, 0x1826 |
-| Treadmills, rowers, bikes and cross trainers | planned | - | - | planned | - | Fitness Machine, 0x1826 |
-| Bike computers | - | - | - | planned | - | Activities as FIT, courses as FIT, TCX or GPX |
-| Earphones with a heart-rate sensor | planned | - | planned | - | - | Heart Rate, 0x180D, if the model offers it |
+| Heart-rate chest straps and armbands | tested with a simulator | - | - | - | - | Heart Rate, 0x180D |
+| Running speed and cadence sensors | should work by the standard | - | - | - | - | Running Speed and Cadence, 0x1814 |
+| Cycling speed and cadence sensors | should work by the standard | - | - | - | - | Cycling Speed and Cadence, 0x1816 |
+| Cycling power meters | should work by the standard | - | - | - | - | Cycling Power, 0x1818 |
+| Smart trainers | should work by the standard | - | - | - | - | Fitness Machine, 0x1826 |
+| Treadmills, rowers, bikes and cross trainers | should work by the standard | - | - | should work by the standard | - | Fitness Machine, 0x1826 |
+| Bike computers | - | - | - | should work by the standard | - | Activities as FIT, courses as FIT, TCX or GPX |
+| Earphones with a heart-rate sensor | should work by the standard | - | should work by the standard | - | - | Heart Rate, 0x180D, if the model offers it |
 
 Sensors that only use ANT+ do not work. Phones and computers rarely have the needed radio.
 
@@ -74,14 +76,14 @@ Sensors that only use ANT+ do not work. Phones and computers rarely have the nee
 
 | Device family | Bluetooth | Health Connect | Apple Health | File | Watch app | Open service |
 |---|---|---|---|---|---|---|
-| Weight scales | planned | planned | planned | planned | - | Weight Scale, 0x181D |
-| Body composition scales | planned | planned | planned | planned | - | Body Composition, 0x181B |
-| Scales that only talk to the maker's app | - | planned | planned | planned | - | No open service, values come through the maker's app |
-| Blood-pressure cuffs | planned | planned | planned | - | - | Blood Pressure, 0x1810 |
-| Blood-glucose meters | planned | planned | planned | - | - | Glucose, 0x1808 |
-| Continuous glucose sensors | - | planned | planned | - | - | Values come through the maker's app |
-| Pulse oximeters | planned | planned | planned | - | - | Pulse Oximeter, 0x1822 |
-| Thermometers | planned | planned | planned | - | - | Health Thermometer, 0x1809 |
+| Weight scales | should work by the standard | should work by the standard | should work by the standard | should work by the standard | - | Weight Scale, 0x181D |
+| Body composition scales | should work by the standard | should work by the standard | should work by the standard | should work by the standard | - | Body Composition, 0x181B |
+| Scales that only talk to the maker's app | - | should work by the standard | should work by the standard | should work by the standard | - | No open service, values come through the maker's app |
+| Blood-pressure cuffs | should work by the standard | should work by the standard | should work by the standard | - | - | Blood Pressure, 0x1810 |
+| Blood-glucose meters | should work by the standard | should work by the standard | should work by the standard | - | - | Glucose, 0x1808 |
+| Continuous glucose sensors | - | should work by the standard | should work by the standard | - | - | Values come through the maker's app |
+| Pulse oximeters | should work by the standard | should work by the standard | should work by the standard | - | - | Pulse Oximeter, 0x1822 |
+| Thermometers | should work by the standard | should work by the standard | should work by the standard | - | - | Health Thermometer, 0x1809 |
 
 Many cheap scales, cuffs and oximeters use their own closed way of talking. They work only when their app writes to Health Connect or Apple Health.
 The battery level is read from every sensor that has the Battery service, 0x180F.
@@ -90,9 +92,9 @@ The battery level is read from every sensor that has the Battery service, 0x180F
 
 | Source | State | Note |
 |---|---|---|
-| Position | planned | |
-| Step counter | planned | |
-| Barometer | planned | Many phones have none |
+| Position | tested with a simulator | |
+| Step counter | tested with a simulator | |
+| Barometer | should work by the standard | Many phones have none |
 | Movement for sleep estimate and repeat counting | planned | Labelled as an estimate |
 | Camera for pulse and breathing rate | planned | Labelled as an estimate |
 | Microphone for snoring | planned | Off by default, sound is not stored |
@@ -120,16 +122,16 @@ The app of the maker shares these with Health Connect when you allow it. Which o
 
 | Value | Through Health Connect | Note |
 |---|---|---|
-| Steps, distance, speed, step cadence | planned | |
-| Floors, height gained | planned | Not every tracker counts floors itself |
-| Exercises with route | planned | The route needs its own permission, and only opens while Paceborne is on the screen |
-| Total energy used | planned | |
-| VO2 max | planned | |
-| Heart rate, resting heart rate, heart-rate variability | planned | |
-| Breathing rate | planned | |
-| Skin and body temperature | planned | |
-| Sleep and sleep stages | planned | |
-| Weight, body fat, food, water, glucose, periods | planned | Only what was entered in or imported to that app |
+| Steps, distance, speed, step cadence | should work by the standard | |
+| Floors, height gained | should work by the standard | Not every tracker counts floors itself |
+| Exercises with route | should work by the standard | The route needs its own permission, and only opens while Paceborne is on the screen |
+| Total energy used | should work by the standard | |
+| VO2 max | should work by the standard | |
+| Heart rate, resting heart rate, heart-rate variability | should work by the standard | |
+| Breathing rate | should work by the standard | |
+| Skin and body temperature | should work by the standard | |
+| Sleep and sleep stages | should work by the standard | |
+| Weight, body fat, food, water, glucose, periods | should work by the standard | Only what was entered in or imported to that app |
 | Blood oxygen | - | Usually not shared by the app. Shown as missing, or read over an online connection |
 | Zone minutes | - | Usually not shared by the app. Paceborne works out its own intensity minutes from heart rate |
 | Heart traces and rhythm notices | - | Usually not shared by the app. Can be read over an online connection |

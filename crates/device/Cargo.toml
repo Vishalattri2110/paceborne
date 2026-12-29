@@ -11,4 +11,5 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+chrono.workspace = true
 serde.workspace = true

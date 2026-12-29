@@ -8,10 +8,14 @@
 mod bike;
 mod heart;
 mod machine;
+mod measure;
 mod run;
+mod trainer;
 
+pub use measure::{Measure, Measured, Results, Row};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+pub use trainer::{Load, CONTROL};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -32,6 +36,10 @@ pub enum Reading {
     /// Per cent.
     Incline(f32),
     Battery(u8),
+    /// The machine agrees to be steered, or not.
+    Steered(bool),
+    /// A result for the diary and not for a run.
+    Measured(Measured),
 }
 
 /// One kind of sensor.
@@ -47,6 +55,12 @@ pub fn drivers() -> Vec<Box<dyn Driver>> {
         Box::new(run::Run),
         Box::<bike::Bike>::default(),
         Box::new(machine::Machine),
+        Box::new(trainer::Trainer),
+        Box::new(measure::Scale),
+        Box::new(measure::Cuff),
+        Box::new(measure::Glucose),
+        Box::new(measure::Oximeter),
+        Box::new(measure::Thermometer),
         Box::new(Battery),
     ]
 }
@@ -72,13 +86,27 @@ pub const SERVICES: [(u16, &str); 5] = [
     (0x1826, "Fitness machine"),
 ];
 
+/// The services of devices that measure something about the body.
+pub const METERS: [(u16, &str); 6] = [
+    (0x181D, "Weight"),
+    (0x181B, "Body composition"),
+    (0x1810, "Blood pressure"),
+    (0x1808, "Blood glucose"),
+    (0x1822, "Blood oxygen"),
+    (0x1809, "Temperature"),
+];
+
+/// What is written to a device after everything is listened to. Glucose meters send nothing before
+/// they are asked for all their records.
+pub const OPENINGS: [(u16, &[u8]); 2] = [(0x2A52, &[1, 1]), (CONTROL, trainer::REQUEST)];
+
 /// Whether a driver reads this characteristic.
 pub fn is_known(characteristic: u16) -> bool {
     drivers().iter().any(|d| d.characteristics().contains(&characteristic))
 }
 
 pub fn service_name(service: u16) -> Option<&'static str> {
-    SERVICES.iter().find(|s| s.0 == service).map(|s| s.1)
+    SERVICES.iter().chain(&METERS).find(|s| s.0 == service).map(|s| s.1)
 }
 
 /// A connected device, which can have several services at once.
@@ -148,7 +176,10 @@ mod tests {
     #[test]
     fn short_and_unknown_values_are_no_harm() {
         let mut sensors = Sensors::default();
-        for characteristic in [0x2A37, 0x2A53, 0x2A5B, 0x2A63, 0x2ACD, 0x2AD2, 0x2AD1, 0x2A19, 0x1234] {
+        for characteristic in [
+            0x2A37, 0x2A53, 0x2A5B, 0x2A63, 0x2ACD, 0x2AD2, 0x2AD1, 0x2A19, 0x1234, 0x2A9D, 0x2A9C, 0x2A35, 0x2A18,
+            0x2A52, 0x2A5E, 0x2A5F, 0x2A1C,
+        ] {
             for length in 0..24 {
                 for fill in [0x00, 0xff, 0x5a] {
                     sensors.value("x", characteristic, &vec![fill; length]);

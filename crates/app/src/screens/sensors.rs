@@ -11,7 +11,7 @@ use dioxus::prelude::*;
 use paceborne_store::profile::Sensor;
 use serde_json::json;
 
-fn services(all: &[u16]) -> String {
+pub fn services(all: &[u16]) -> String {
     let names: Vec<&str> = all.iter().filter_map(|s| paceborne_device::service_name(*s)).collect();
     if names.is_empty() {
         "Bluetooth sensor".into()
@@ -26,8 +26,16 @@ pub fn SensorsPage() -> Element {
     let mut searching = use_signal(|| false);
     let phone = app.phone.read().clone();
     let mine = app.profile.read().sensors.clone();
-    let found: Vec<_> =
-        app.found.read().iter().filter(|f| !mine.iter().any(|m| m.address == f.address)).cloned().collect();
+    let found: Vec<_> = app
+        .found
+        .read()
+        .iter()
+        .filter(|f| {
+            f.services.iter().any(|s| paceborne_device::SERVICES.iter().any(|k| k.0 == *s))
+                && !mine.iter().any(|m| m.address == f.address)
+        })
+        .cloned()
+        .collect();
     let allowed = phone.android < 31 || (system::has(system::SCAN) && system::has(system::CONNECT));
     let mut search = move || {
         app.found.set(Vec::new());

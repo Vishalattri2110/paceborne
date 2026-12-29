@@ -16,7 +16,13 @@ import java.util.UUID
 
 /** Bluetooth sensors with the standard services. The bytes go to Rust as they come. */
 @SuppressLint("MissingPermission")
-class Sensors(private val context: Context, private val handler: Handler) {
+class Sensors(private val context: Context, private val handler: Handler, private val out: Out) {
+    interface Out {
+        /** 0 searching, 1 connected, 2 gone. */
+        fun state(address: String, name: String, state: Int)
+        fun value(address: String, number: Int, bytes: ByteArray)
+    }
+
     private val all = mutableListOf<Sensor>()
 
     fun connect(address: String, name: String) {
@@ -29,6 +35,9 @@ class Sensors(private val context: Context, private val handler: Handler) {
         all += Sensor(device, name).also { it.open(false) }
     }
 
+    fun write(address: String, number: Int, bytes: ByteArray) =
+        all.filter { it.address == address }.forEach { it.write(number, bytes) }
+
     fun close() {
         all.forEach { it.close() }
         all.clear()
@@ -38,10 +47,12 @@ class Sensors(private val context: Context, private val handler: Handler) {
         private var gatt: BluetoothGatt? = null
         private var closed = false
         private val waiting = ArrayDeque<(BluetoothGatt) -> Unit>()
+        private var busy = false
+        val address: String get() = device.address
 
         fun open(patient: Boolean) {
             if (closed) return
-            Native.device(device.address, name, 0)
+            out.state(device.address, name, 0)
             gatt?.close()
             // A patient connection costs little and waits until the sensor is there again.
             gatt = try {
@@ -65,15 +76,15 @@ class Sensors(private val context: Context, private val handler: Handler) {
             when (newState) {
                 BluetoothProfile.STATE_CONNECTED -> gatt.discoverServices()
                 BluetoothProfile.STATE_DISCONNECTED -> {
-                    Native.device(device.address, name, 2)
+                    out.state(device.address, name, 2)
                     handler.postDelayed({ open(true) }, 1500)
                 }
             }
         }
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
-            Native.device(device.address, name, 1)
-            waiting.clear()
+            out.state(device.address, name, 1)
+            synchronized(waiting) { waiting.clear() }
             for (service in gatt.services) {
                 for (characteristic in service.characteristics) {
                     val number = number(characteristic.uuid)
@@ -81,12 +92,28 @@ class Sensors(private val context: Context, private val handler: Handler) {
                     if (number in VALUES) waiting += { it.readCharacteristic(characteristic) }
                 }
             }
+            for (service in gatt.services) {
+                for (characteristic in service.characteristics) {
+                    OPENINGS[number(characteristic.uuid)]?.let { bytes -> waiting += { write(it, characteristic, bytes) } }
+                }
+            }
             next(gatt)
         }
 
         // Bluetooth takes one request at a time.
         private fun next(gatt: BluetoothGatt) {
-            waiting.removeFirstOrNull()?.invoke(gatt)
+            val job = synchronized(waiting) { waiting.removeFirstOrNull().also { busy = it != null } }
+            job?.invoke(gatt)
+        }
+
+        fun write(number: Int, bytes: ByteArray) {
+            val gatt = gatt ?: return
+            val characteristic = gatt.services.flatMap { it.characteristics }.find { number(it.uuid) == number } ?: return
+            val idle = synchronized(waiting) {
+                waiting += { write(it, characteristic, bytes) }
+                !busy
+            }
+            if (idle) next(gatt)
         }
 
         private fun listen(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
@@ -105,6 +132,19 @@ class Sensors(private val context: Context, private val handler: Handler) {
             }
         }
 
+        private fun write(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, bytes: ByteArray) {
+            if (Build.VERSION.SDK_INT >= 33) {
+                gatt.writeCharacteristic(characteristic, bytes, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+            } else {
+                @Suppress("DEPRECATION")
+                characteristic.value = bytes
+                @Suppress("DEPRECATION")
+                gatt.writeCharacteristic(characteristic)
+            }
+        }
+
+        override fun onCharacteristicWrite(gatt: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) = next(gatt)
+
         override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
             // A sensor that wants to be paired first says so here. Android asks the user and tries again.
             if (status == BluetoothGatt.GATT_INSUFFICIENT_AUTHENTICATION || status == BluetoothGatt.GATT_INSUFFICIENT_ENCRYPTION) {
@@ -116,17 +156,17 @@ class Sensors(private val context: Context, private val handler: Handler) {
         }
 
         override fun onCharacteristicChanged(gatt: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {
-            Native.bytes(device.address, number(c.uuid), value)
+            out.value(device.address, number(c.uuid), value)
         }
 
         @Deprecated("For Android 12 and older")
         override fun onCharacteristicChanged(gatt: BluetoothGatt, c: BluetoothGattCharacteristic) {
             @Suppress("DEPRECATION")
-            if (Build.VERSION.SDK_INT < 33) Native.bytes(device.address, number(c.uuid), c.value ?: return)
+            if (Build.VERSION.SDK_INT < 33) out.value(device.address, number(c.uuid), c.value ?: return)
         }
 
         override fun onCharacteristicRead(gatt: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray, status: Int) {
-            if (status == BluetoothGatt.GATT_SUCCESS) Native.bytes(device.address, number(c.uuid), value)
+            if (status == BluetoothGatt.GATT_SUCCESS) out.value(device.address, number(c.uuid), value)
             next(gatt)
         }
 
@@ -134,20 +174,29 @@ class Sensors(private val context: Context, private val handler: Handler) {
         override fun onCharacteristicRead(gatt: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
             if (Build.VERSION.SDK_INT >= 33) return
             @Suppress("DEPRECATION")
-            if (status == BluetoothGatt.GATT_SUCCESS) c.value?.let { Native.bytes(device.address, number(c.uuid), it) }
+            if (status == BluetoothGatt.GATT_SUCCESS) c.value?.let { out.value(device.address, number(c.uuid), it) }
             next(gatt)
         }
     }
 
     companion object {
-        /** Heart rate, running speed, cycling speed, cycling power, fitness machine. */
-        val SERVICES = intArrayOf(0x180D, 0x1814, 0x1816, 0x1818, 0x1826).toList()
+        /** Heart rate, running speed, cycling speed, cycling power, fitness machine; then weight, body, pressure, glucose, oxygen, temperature. */
+        val SERVICES = listOf(
+            0x180D, 0x1814, 0x1816, 0x1818, 0x1826,
+            0x181D, 0x181B, 0x1810, 0x1808, 0x1822, 0x1809,
+        )
 
         /** What is sent again and again. */
-        private val MEASURES = setOf(0x2A37, 0x2A53, 0x2A5B, 0x2A63, 0x2ACD, 0x2AD2, 0x2AD1, 0x2A19)
+        private val MEASURES = setOf(
+            0x2A37, 0x2A53, 0x2A5B, 0x2A63, 0x2ACD, 0x2AD2, 0x2AD1, 0x2AD9, 0x2A19,
+            0x2A9D, 0x2A9C, 0x2A35, 0x2A18, 0x2A52, 0x2A5E, 0x2A5F, 0x2A1C,
+        )
 
         /** What is read once. */
         private val VALUES = setOf(0x2A19)
+
+        /** Written at the end: a glucose meter sends its records only when asked, a trainer is steered only when asked. */
+        private val OPENINGS = mapOf(0x2A52 to byteArrayOf(1, 1), 0x2AD9 to byteArrayOf(0))
 
         fun uuid(number: Int): UUID = UUID.fromString(String.format("%08x-0000-1000-8000-00805f9b34fb", number))
 

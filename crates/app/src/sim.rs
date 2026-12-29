@@ -142,6 +142,8 @@ pub fn run(host: Host, sensors: &[Sensor], sample: bool) -> Arc<Host> {
     let course = host.course().filter(|c| sample && c.places.len() > 1);
     let given = host.clone();
     let connected = (!sample).then(|| crate::desktop::sensors(&host, sensors));
+    #[cfg(target_os = "ios")]
+    let connected = (connected, (!sample).then(|| crate::ios::sensors(&host)));
     let _ = std::thread::Builder::new().name("track".into()).spawn(move || {
         let mut meters = 0.0;
         let way = town::loop_for(5000.0, false);
@@ -149,6 +151,8 @@ pub fn run(host: Host, sensors: &[Sensor], sample: bool) -> Arc<Host> {
         let mixer = given.clone();
         let sound = paceborne_desk::sound::Sound::new(Arc::new(move |out| mixer.fill(out)));
         let _connected = connected;
+        #[cfg(target_os = "ios")]
+        let mut heard = false;
         loop {
             next += Duration::from_secs(1);
             std::thread::sleep(next.saturating_duration_since(Instant::now()));
@@ -175,7 +179,14 @@ pub fn run(host: Host, sensors: &[Sensor], sample: bool) -> Arc<Host> {
                 given.sensor(ms, Input::Heart(if chased { 162 } else { 138 + (meters / 90.0).sin() as u8 }));
             }
             let orders = given.tick(ms);
+            #[cfg(target_os = "ios")]
+            crate::ios::sound(&mut heard, given.wants_sound());
             sound.want(given.wants_sound());
+            for order in &orders {
+                if let Order::Write { address, number, bytes } = order {
+                    paceborne_desk::ble::write(address.clone(), *number, bytes.clone());
+                }
+            }
             if orders.contains(&Order::Close) {
                 break;
             }

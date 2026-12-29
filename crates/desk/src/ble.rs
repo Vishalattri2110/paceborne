@@ -39,6 +39,7 @@ pub trait Radio: Send + Sync + 'static {
     fn search(&self, on: bool) -> impl Future<Output = Result<(), String>> + Send;
     fn around(&self) -> impl Future<Output = Vec<Found>> + Send;
     fn connect(&self, address: &str) -> impl Future<Output = Result<Values, String>> + Send;
+    fn write(&self, address: &str, number: u16, bytes: &[u8]) -> impl Future<Output = Result<(), String>> + Send;
 }
 
 fn runtime() -> Option<&'static Runtime> {
@@ -61,6 +62,17 @@ impl Drop for Work {
 /// Tells about every sensor nearby, again when something about it changes. `Err` when the system cannot search.
 pub fn scan(tell: impl Fn(Result<Found, String>) + Send + Sync + 'static) -> Work {
     Work(runtime().map(|r| r.spawn(async move { find(system::get().await, tell).await })).into_iter().collect())
+}
+
+/// Writes to a sensor that is connected. A sensor that has just gone is told again when it is back.
+pub fn write(address: String, number: u16, bytes: Vec<u8>) {
+    if let Some(runtime) = runtime() {
+        runtime.spawn(async move {
+            if let Ok(radio) = system::get().await {
+                let _ = radio.write(&address, number, &bytes).await;
+            }
+        });
+    }
 }
 
 /// Stays connected to the sensors of a run. The address comes with all news.
@@ -157,6 +169,9 @@ mod system {
         async fn connect(&self, _: &str) -> Result<Values, String> {
             Err(String::new())
         }
+        async fn write(&self, _: &str, _: u16, _: &[u8]) -> Result<(), String> {
+            Err(String::new())
+        }
     }
 
     pub async fn get() -> Result<Arc<None>, String> {
@@ -168,7 +183,7 @@ mod system {
 mod system {
     use super::{Found, Radio, Values};
     use btleplug::{
-        api::{Central as _, CentralState, CharPropFlags, Manager as _, Peripheral as _, ScanFilter},
+        api::{Central as _, CentralState, CharPropFlags, Manager as _, Peripheral as _, ScanFilter, WriteType},
         platform::{Adapter, Manager, Peripheral},
     };
     use futures_util::StreamExt as _;
@@ -240,7 +255,10 @@ mod system {
                     if matches!(self.adapter.adapter_state().await, Ok(CentralState::PoweredOff)) {
                         return Err("Bluetooth is switched off".into());
                     }
-                    let services = paceborne_device::SERVICES.iter().map(|s| long(s.0)).collect();
+                    let services = {
+                        let all = paceborne_device::SERVICES.iter().chain(&paceborne_device::METERS);
+                        all.map(|s| long(s.0)).collect()
+                    };
                     self.adapter.start_scan(ScanFilter { services }).await.map_err(|e| e.to_string())?;
                 }
                 *searches += 1;
@@ -284,6 +302,13 @@ mod system {
                 }
             }
         }
+
+        async fn write(&self, address: &str, number: u16, bytes: &[u8]) -> Result<(), String> {
+            let sensor = self.peripheral(address).await.ok_or("not nearby")?;
+            let all = sensor.characteristics();
+            let c = all.iter().find(|c| short(&c.uuid) == Some(number)).ok_or("it takes nothing")?;
+            sensor.write(c, bytes, WriteType::WithResponse).await.map_err(|e| e.to_string())
+        }
     }
 
     async fn listen(sensor: &Peripheral, to: &Sender<(u16, Vec<u8>)>) -> Result<(), String> {
@@ -304,6 +329,13 @@ mod system {
         }
         if heard == 0 {
             return Err("it sends nothing".into());
+        }
+        for c in sensor.characteristics() {
+            let opening = paceborne_device::OPENINGS.iter().find(|o| short(&c.uuid) == Some(o.0));
+            if let Some((_, bytes)) = opening {
+                // A sensor that refuses still sends its other values.
+                let _ = sensor.write(&c, bytes, WriteType::WithResponse).await;
+            }
         }
         let (sensor, to) = (sensor.clone(), to.clone());
         tokio::spawn(async move {
@@ -372,6 +404,10 @@ mod tests {
                 sender.send((0x2A37, vec![0x16, bpm])).await.unwrap();
             }
             Ok(values)
+        }
+
+        async fn write(&self, _: &str, _: u16, _: &[u8]) -> Result<(), String> {
+            Ok(())
         }
     }
 
