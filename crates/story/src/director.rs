@@ -1,0 +1,579 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Plays a mission during a run. It is told about time, distance, speed and heart rate once a
+//! second and answers with sounds to play and changes to show. It never waits for a clock itself,
+//! so a whole run can be played in a test within a moment.
+
+use crate::{
+    chase::{Chase, ChaseEnd, ChaseSettings},
+    format::{clip_id, Beat, Effort, Mission},
+};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Plan {
+    Seconds(f64),
+    Meters(f64),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Setup {
+    pub plan: Plan,
+    pub chase: ChaseSettings,
+    /// Marks that earlier missions left.
+    pub flags: BTreeSet<String>,
+    /// Scenes before this one were heard on an earlier run.
+    pub from_scene: usize,
+    /// Changes what is found on the way.
+    pub seed: u64,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Tick {
+    /// Seconds in motion since the start.
+    pub seconds: f64,
+    pub meters: f64,
+    pub speed: Option<f32>,
+    pub heart: Option<f32>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Sound {
+    Voice { clip: String, who: String, style: String, text: String },
+    Sfx(String),
+    Music(String),
+    Pause(f32),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Action {
+    /// Play these one after the other, then report `Director::played` with the number.
+    Play { number: u32, sounds: Vec<Sound> },
+    ChaseStarted { name: String, seconds: u32, target: f32 },
+    /// Sent every second of a chase.
+    ChaseMoved { closeness: f32, gap: f32, left: f32 },
+    ChaseEnded { name: String, end: ChaseEnd },
+    ChoiceOpened { id: String, options: [String; 2], seconds: u32 },
+    ChoiceClosed { id: String, option: usize },
+    EffortStarted { effort: Effort, seconds: u32 },
+    EffortEnded,
+    Found { item: String, count: u32 },
+    Lost { item: String },
+    Codex(String),
+    SceneStarted(usize),
+    Finished,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Outcome {
+    pub mission: String,
+    pub finished: bool,
+    /// The first scene that was not heard.
+    pub next_scene: usize,
+    pub items: BTreeMap<String, u32>,
+    pub flags: BTreeSet<String>,
+    pub codex: BTreeSet<String>,
+    pub escaped: u32,
+    pub caught: u32,
+    pub choices: BTreeMap<String, usize>,
+}
+
+#[derive(Debug)]
+enum Doing {
+    Nothing,
+    Playing { number: u32, since: f64 },
+    Chasing { chase: Chase, name: String, win: Vec<Beat>, lose: Vec<Beat> },
+    Choosing { id: String, left: f32, usual: Option<f32>, quick: f32, a: Vec<Beat>, b: Vec<Beat> },
+    Effort { left: f32 },
+}
+
+/// Seconds of the runner's own music that are left between two scenes.
+const REST: f64 = 40.0;
+/// Seconds of motion between two finds.
+const FIND: f64 = 150.0;
+
+pub struct Director {
+    mission: Mission,
+    setup: Setup,
+    queue: VecDeque<Beat>,
+    doing: Doing,
+    scene: usize,
+    quiet_since: f64,
+    last: Tick,
+    recent: VecDeque<(f32, Option<f32>)>,
+    next_find: f64,
+    number: u32,
+    random: u64,
+    outcome: Outcome,
+    /// The last scene has begun.
+    ending: bool,
+    /// A scene has begun and not ended.
+    open: bool,
+}
+
+fn median(values: impl Iterator<Item = f32>) -> Option<f32> {
+    let mut all: Vec<f32> = values.collect();
+    all.sort_by(f32::total_cmp);
+    all.get(all.len() / 2).copied()
+}
+
+impl Director {
+    pub fn new(mission: Mission, setup: Setup) -> Director {
+        let scene = setup.from_scene.min(mission.scenes.len());
+        Director {
+            outcome: Outcome { mission: mission.id.clone(), next_scene: scene, ..Outcome::default() },
+            random: setup.seed | 1,
+            mission,
+            setup,
+            queue: VecDeque::new(),
+            doing: Doing::Nothing,
+            scene,
+            quiet_since: -REST,
+            last: Tick::default(),
+            recent: VecDeque::new(),
+            next_find: FIND * 0.6,
+            number: 0,
+            ending: false,
+            open: false,
+        }
+    }
+
+    pub fn mission(&self) -> &Mission {
+        &self.mission
+    }
+
+    pub fn outcome(&self) -> &Outcome {
+        &self.outcome
+    }
+
+    /// The part of the planned run that is done.
+    pub fn progress(&self) -> f64 {
+        match self.setup.plan {
+            Plan::Seconds(all) => self.last.seconds / all.max(1.0),
+            Plan::Meters(all) => self.last.meters / all.max(1.0),
+        }
+    }
+
+    pub fn is_finished(&self) -> bool {
+        self.outcome.finished
+    }
+
+    /// True while a scene is playing or waits for the runner.
+    pub fn is_busy(&self) -> bool {
+        !matches!(self.doing, Doing::Nothing) || !self.queue.is_empty()
+    }
+
+    pub fn is_chasing(&self) -> bool {
+        matches!(self.doing, Doing::Chasing { .. })
+    }
+
+    /// The share of the run at which the next scene begins.
+    pub fn next_scene_at(&self) -> Option<f32> {
+        self.mission.scenes.get(self.scene).map(|s| s.when.share())
+    }
+
+    fn next_random(&mut self, below: usize) -> usize {
+        self.random ^= self.random << 13;
+        self.random ^= self.random >> 7;
+        self.random ^= self.random << 17;
+        (self.random % below.max(1) as u64) as usize
+    }
+
+    pub fn tick(&mut self, tick: Tick) -> Vec<Action> {
+        let dt = (tick.seconds - self.last.seconds).clamp(0.0, 5.0);
+        self.last = tick;
+        let mut out = Vec::new();
+        if !self.is_chasing() {
+            self.recent.push_back((tick.speed.unwrap_or(f32::NAN), tick.heart));
+            if self.recent.len() > 180 {
+                self.recent.pop_front();
+            }
+        }
+        self.go_on(dt as f32, &mut out);
+        if matches!(self.doing, Doing::Nothing) && self.queue.is_empty() {
+            self.start_scene(false, &mut out);
+            if !self.is_busy() {
+                self.find(&mut out);
+            }
+        }
+        self.advance(&mut out);
+        out
+    }
+
+    /// The sounds of `Action::Play` with this number have ended, or could not be played.
+    pub fn played(&mut self, number: u32) -> Vec<Action> {
+        let mut out = Vec::new();
+        if matches!(self.doing, Doing::Playing { number: n, .. } if n == number) {
+            self.doing = Doing::Nothing;
+            self.quiet_since = self.last.seconds;
+            self.advance(&mut out);
+        }
+        out
+    }
+
+    /// The runner chose with a button.
+    pub fn choose(&mut self, option: usize) -> Vec<Action> {
+        let mut out = Vec::new();
+        self.close_choice(option, &mut out);
+        self.advance(&mut out);
+        out
+    }
+
+    /// The run ends now. The last scene is still played when most of the mission was heard.
+    pub fn finish(&mut self) -> Vec<Action> {
+        let mut out = Vec::new();
+        let heard = self.scene + 1 >= self.mission.scenes.len() || self.progress() >= 0.75;
+        if !self.outcome.finished && !self.ending && heard {
+            self.queue.clear();
+            self.doing = Doing::Nothing;
+            self.scene = self.scene.max(self.mission.scenes.len() - 1);
+            self.start_scene(true, &mut out);
+            self.advance(&mut out);
+        }
+        out
+    }
+
+    fn start_scene(&mut self, now: bool, out: &mut Vec<Action>) {
+        let Some(scene) = self.mission.scenes.get(self.scene) else { return };
+        let due = self.progress() >= f64::from(scene.when.share());
+        let rested = self.last.seconds - self.quiet_since >= REST;
+        if now || (due && rested) {
+            self.queue.extend(scene.beats.iter().cloned());
+            self.ending = self.scene + 1 == self.mission.scenes.len();
+            self.open = true;
+            out.push(Action::SceneStarted(self.scene));
+            self.scene += 1;
+        }
+    }
+
+    fn find(&mut self, out: &mut Vec<Action>) {
+        if self.last.seconds < self.next_find || self.ending {
+            return;
+        }
+        let more = self.next_random(60) as f64;
+        self.next_find = self.last.seconds + FIND - 30.0 + more;
+        let common = crate::base::ITEMS;
+        let wanted = self.mission.want.len();
+        // Half of the finds are what the mission is after.
+        let item = if wanted > 0 && self.next_random(2) == 0 {
+            let n = self.next_random(wanted);
+            self.mission.want[n].clone()
+        } else {
+            common[self.next_random(common.len())].id.to_string()
+        };
+        *self.outcome.items.entry(item.clone()).or_default() += 1;
+        out.push(Action::Found { item, count: 1 });
+    }
+
+    /// Time passes for whatever the runner is asked to do.
+    fn go_on(&mut self, dt: f32, out: &mut Vec<Action>) {
+        match &mut self.doing {
+            Doing::Nothing => {}
+            Doing::Playing { since, .. } => {
+                // Sound that never reports back must not hold up the story for ever.
+                if self.last.seconds - *since > 600.0 {
+                    self.doing = Doing::Nothing;
+                }
+            }
+            Doing::Chasing { chase, name, win, lose } => {
+                let end = chase.step(dt, self.last.speed, self.last.heart);
+                out.push(Action::ChaseMoved { closeness: chase.closeness(), gap: chase.gap(), left: chase.left() });
+                let Some(end) = end else { return };
+                let (name, next) = (name.clone(), if end == ChaseEnd::Caught { lose } else { win });
+                for beat in std::mem::take(next).into_iter().rev() {
+                    self.queue.push_front(beat);
+                }
+                out.push(Action::ChaseEnded { name, end });
+                self.doing = Doing::Nothing;
+                if end == ChaseEnd::Caught {
+                    self.outcome.caught += 1;
+                    let most = self.outcome.items.iter().max_by_key(|(_, n)| **n).map(|(item, _)| item.clone());
+                    if let Some(item) = most {
+                        let left = self.outcome.items.get_mut(&item).map_or(0, |n| {
+                            *n -= 1;
+                            *n
+                        });
+                        if left == 0 {
+                            self.outcome.items.remove(&item);
+                        }
+                        out.push(Action::Lost { item });
+                    }
+                } else {
+                    self.outcome.escaped += 1;
+                }
+            }
+            Doing::Choosing { left, usual, quick, .. } => {
+                *left -= dt;
+                // Speeding up for a few seconds picks the first option without touching anything.
+                if let (Some(now), Some(usual)) = (self.last.speed, *usual) {
+                    *quick = if now > usual * 1.12 + 0.05 { *quick + dt } else { 0.0 };
+                }
+                if *quick >= 4.0 {
+                    self.close_choice(0, out);
+                } else if *left <= 0.0 {
+                    self.close_choice(1, out);
+                }
+            }
+            Doing::Effort { left } => {
+                *left -= dt;
+                if *left <= 0.0 {
+                    self.doing = Doing::Nothing;
+                    out.push(Action::EffortEnded);
+                }
+            }
+        }
+    }
+
+    fn close_choice(&mut self, option: usize, out: &mut Vec<Action>) {
+        let Doing::Choosing { id, a, b, .. } = &mut self.doing else { return };
+        let option = option.min(1);
+        let (id, beats) = (std::mem::take(id), std::mem::take(if option == 0 { a } else { b }));
+        for beat in beats.into_iter().rev() {
+            self.queue.push_front(beat);
+        }
+        let mark = format!("{id}-{}", ["a", "b"][option]);
+        self.setup.flags.insert(mark.clone());
+        self.outcome.flags.insert(mark);
+        self.outcome.choices.insert(id.clone(), option);
+        out.push(Action::ChoiceClosed { id, option });
+        self.doing = Doing::Nothing;
+    }
+
+    /// Works through the queue until something takes time.
+    fn advance(&mut self, out: &mut Vec<Action>) {
+        if !matches!(self.doing, Doing::Nothing) {
+            return;
+        }
+        let mut sounds = Vec::new();
+        while let Some(beat) = self.queue.pop_front() {
+            let sound = match beat {
+                Beat::Say { who, style, text } => {
+                    let clip = clip_id(&self.mission.id, &who, &style, &text);
+                    Some(Sound::Voice { clip, who, style, text })
+                }
+                Beat::Sfx(name) => Some(Sound::Sfx(name)),
+                Beat::Music(name) => Some(Sound::Music(name)),
+                Beat::Pause(s) => Some(Sound::Pause(s)),
+                Beat::Give { item, count } => {
+                    *self.outcome.items.entry(item.clone()).or_default() += count;
+                    out.push(Action::Found { item, count });
+                    None
+                }
+                Beat::Set(flag) => {
+                    self.setup.flags.insert(flag.clone());
+                    self.outcome.flags.insert(flag);
+                    None
+                }
+                Beat::Codex(page) => {
+                    self.outcome.codex.insert(page.clone());
+                    out.push(Action::Codex(page));
+                    None
+                }
+                Beat::If { flag, yes, no } => {
+                    let next = if self.setup.flags.contains(&flag) { yes } else { no };
+                    for beat in next.into_iter().rev() {
+                        self.queue.push_front(beat);
+                    }
+                    None
+                }
+                Beat::Chase { .. } if !self.setup.chase.on => {
+                    // Without chases the story goes on as if the runner had got away.
+                    if let Beat::Chase { win, .. } = beat {
+                        for beat in win.into_iter().rev() {
+                            self.queue.push_front(beat);
+                        }
+                    }
+                    None
+                }
+                // These take time, so what was said before them is played first.
+                timed if !sounds.is_empty() => {
+                    self.queue.push_front(timed);
+                    break;
+                }
+                Beat::Chase { name, seconds, win, lose } => {
+                    let usual = median(self.recent.iter().map(|r| r.0).filter(|s| s.is_finite() && *s > 0.3));
+                    let heart = median(self.recent.iter().filter_map(|r| r.1));
+                    let chase = Chase::new(seconds, usual, heart, self.setup.chase);
+                    out.push(Action::ChaseStarted { name: name.clone(), seconds, target: chase.target() });
+                    self.doing = Doing::Chasing { chase, name, win, lose };
+                    return;
+                }
+                Beat::Choice { id, seconds, options, a, b } => {
+                    let usual = median(self.recent.iter().map(|r| r.0).filter(|s| s.is_finite() && *s > 0.3));
+                    out.push(Action::ChoiceOpened { id: id.clone(), options, seconds });
+                    self.doing = Doing::Choosing { id, left: seconds as f32, usual, quick: 0.0, a, b };
+                    return;
+                }
+                Beat::Effort { effort, seconds } => {
+                    out.push(Action::EffortStarted { effort, seconds });
+                    self.doing = Doing::Effort { left: seconds as f32 };
+                    return;
+                }
+            };
+            sounds.extend(sound);
+        }
+        if !sounds.is_empty() {
+            self.number += 1;
+            self.doing = Doing::Playing { number: self.number, since: self.last.seconds };
+            out.push(Action::Play { number: self.number, sounds });
+        } else if self.open {
+            self.open = false;
+            self.outcome.next_scene = self.scene;
+            self.quiet_since = self.last.seconds;
+            if self.ending && !self.outcome.finished {
+                self.outcome.finished = true;
+                self.ending = false;
+                out.push(Action::Finished);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::format::parse;
+
+    fn mission() -> Mission {
+        parse(
+            r#"mission t
+title T
+want rope
+scene start
+  IONA: Hello.
+  sfx radio-off
+  give rope 3
+scene 30%
+  IONA: Run!
+  chase walkers 60
+  win
+    IONA: Away.
+    set clean
+  lose
+    IONA: Caught.
+  end
+  choice road 20 "Bridge" "Tunnel"
+  a
+    IONA: Bridge.
+  b
+    IONA: Tunnel.
+  end
+scene 60%
+  if clean
+    IONA: Clean.
+  else
+    IONA: Not clean.
+  end
+scene end
+  IONA: Home.
+"#,
+        )
+        .unwrap()
+    }
+
+    fn setup(minutes: f64) -> Setup {
+        Setup {
+            plan: Plan::Seconds(minutes * 60.0),
+            chase: ChaseSettings::default(),
+            flags: BTreeSet::new(),
+            from_scene: 0,
+            seed: 7,
+        }
+    }
+
+    /// Plays a run. `speed` is told the second and whether a chase is on. Returns what was said.
+    fn play(d: &mut Director, seconds: u32, speed: impl Fn(u32, bool) -> f32) -> (Vec<String>, Vec<Action>) {
+        let (mut said, mut all, mut meters, mut sounding) = (Vec::new(), Vec::new(), 0.0, None);
+        for s in 0..seconds {
+            let v = speed(s, d.is_chasing());
+            meters += f64::from(v);
+            let mut actions = d.tick(Tick { seconds: f64::from(s), meters, speed: Some(v), heart: None });
+            if let Some((number, until)) = sounding {
+                if s >= until {
+                    sounding = None;
+                    actions.extend(d.played(number));
+                }
+            }
+            for a in &actions {
+                if let Action::Play { number, sounds } = a {
+                    assert!(sounding.is_none(), "two scenes at once");
+                    sounding = Some((*number, s + 5));
+                    said.extend(sounds.iter().filter_map(|x| match x {
+                        Sound::Voice { text, .. } => Some(text.clone()),
+                        _ => None,
+                    }));
+                }
+            }
+            all.extend(actions);
+        }
+        (said, all)
+    }
+
+    #[test]
+    fn plays_the_story_of_somebody_who_speeds_up() {
+        let mut d = Director::new(mission(), setup(20.0));
+        let (said, all) = play(&mut d, 1300, |_, chase| if chase { 3.2 } else { 2.5 });
+        assert_eq!(said, ["Hello.", "Run!", "Away.", "Tunnel.", "Clean.", "Home."]);
+        assert!(d.is_finished() && all.contains(&Action::Finished));
+        assert_eq!((d.outcome().escaped, d.outcome().caught), (1, 0));
+        assert!(d.outcome().items["rope"] >= 3);
+        assert_eq!(d.outcome().choices["road"], 1);
+        assert_eq!(d.outcome().next_scene, 4);
+    }
+
+    #[test]
+    fn a_steady_walker_loses_something_and_the_story_goes_on() {
+        let mut d = Director::new(mission(), setup(20.0));
+        let (said, all) = play(&mut d, 1300, |_, _| 1.3);
+        assert_eq!(said, ["Hello.", "Run!", "Caught.", "Tunnel.", "Not clean.", "Home."]);
+        assert!(all.iter().any(|a| matches!(a, Action::Lost { .. })));
+    }
+
+    #[test]
+    fn speeding_up_chooses_the_first_way() {
+        let mut d = Director::new(mission(), setup(20.0));
+        let (said, _) = play(&mut d, 1300, |s, _| if (400..600).contains(&s) { 3.4 } else { 2.5 });
+        assert!(said.contains(&"Bridge.".to_string()), "{said:?}");
+    }
+
+    #[test]
+    fn a_run_that_ends_early_can_go_on_later() {
+        let mut d = Director::new(mission(), setup(20.0));
+        play(&mut d, 700, |_, _| 2.5);
+        assert!(d.finish().is_empty() && !d.is_finished());
+        let from = d.outcome().next_scene;
+        assert_eq!(from, 2);
+        let mut d = Director::new(mission(), Setup { from_scene: from, ..setup(20.0) });
+        let (said, _) = play(&mut d, 1300, |_, _| 2.5);
+        assert_eq!(said, ["Not clean.", "Home."]);
+    }
+
+    #[test]
+    fn stopping_near_the_end_still_plays_the_last_scene() {
+        let mut d = Director::new(mission(), setup(20.0));
+        play(&mut d, 1000, |_, _| 2.5);
+        let last = d.finish();
+        assert!(matches!(&last[1], Action::Play { sounds, .. } if sounds.len() == 1), "{last:?}");
+        let Action::Play { number, .. } = last[1] else { panic!() };
+        assert_eq!(d.played(number), [Action::Finished]);
+    }
+
+    #[test]
+    fn works_without_chases_and_without_speed() {
+        let mut s = setup(20.0);
+        s.chase.on = false;
+        let mut d = Director::new(mission(), s);
+        let (said, _) = play(&mut d, 1300, |_, _| 1.0);
+        assert_eq!(said[2], "Away.");
+        let mut d = Director::new(mission(), setup(20.0));
+        for s in 0..1300 {
+            let actions = d.tick(Tick { seconds: f64::from(s), ..Tick::default() });
+            for a in actions {
+                if let Action::Play { number, .. } = a {
+                    d.played(number);
+                }
+            }
+        }
+        assert!(d.is_finished() && d.outcome().escaped == 1);
+    }
+}
