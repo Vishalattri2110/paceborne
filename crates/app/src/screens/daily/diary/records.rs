@@ -17,7 +17,10 @@ use crate::{
 };
 use chrono::NaiveDate;
 use dioxus::prelude::*;
-use paceborne_diary::record::{due, Record, What};
+use paceborne_diary::{
+    lab,
+    record::{due, Record, What},
+};
 
 const KINDS: [&str; 8] =
     ["Vaccination", "Allergy", "Condition", "Operation", "Visit", "Laboratory value", "Emergency contact", "Other"];
@@ -76,7 +79,10 @@ pub fn RecordsPage() -> Element {
             button { class: "icon-button", "aria-label": "New record", onclick: move |_| open(app, Page::Record(String::new())), Glyph { icon: Icon::Plus } }
         }
         for (r, day) in soon { p { key: "{r.id}", class: "note", if day < today() { "{r.title} was due on {written(day)}." } else { "{r.title} is due on {written(day)}." } } }
-        div { class: "rows", Row { icon: Icon::Alert, tone: "heart", title: "Emergency card", text: "What helpers should know, on one page", onclick: move |()| open(app, Page::Emergency) } }
+        div { class: "rows",
+            Row { icon: Icon::Alert, tone: "heart", title: "Emergency card", text: "What helpers should know, on one page", onclick: move |()| open(app, Page::Emergency) }
+            Row { icon: Icon::Download, title: "From a clinic", text: "Bring in a file of your records", onclick: move |()| open(app, Page::Clinic) }
+        }
         if groups.is_empty() {
             section { class: "card",
                 Empty { icon: Icon::Book, title: "Nothing here yet", text: "Keep vaccinations, allergies, visits and laboratory values in one place. They stay on this device.",
@@ -178,6 +184,7 @@ pub fn RecordPage(id: String) -> Element {
             if which == 4 { Field { label: "With whom", value: a } Area { label: "Questions to ask, one a line", value: b, rows: 4 } }
             if which == 5 {
                 div { class: "pair", Field { label: "Value", number: true, value: a } Field { label: "Unit", value: b } Field { label: "Range from", number: true, value: c } Field { label: "Range to", number: true, value: d } }
+                if let Some(text) = lab::about(&title.read()) { p { class: "muted", "{text} What your value means depends on you and on the laboratory. Ask the one who ordered the test." } }
                 p { class: "fine", "Take the range from the same sheet. Laboratories measure differently." }
             }
             if which == 6 { Field { label: "Phone number", kind: "tel", value: a } } else { Field { label: "Day", kind: "date", value: day } }

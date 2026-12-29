@@ -18,6 +18,7 @@ use crate::{
 use chrono::{Datelike as _, Days, NaiveDate};
 use dioxus::prelude::*;
 use paceborne_diary::{
+    cycle,
     medicine::{self, State},
     water, Item,
 };
@@ -25,7 +26,7 @@ use paceborne_drive::{
     reminders::{plan, usual_training, Day, Kind, Quiet, Reminder},
     What,
 };
-use paceborne_health::active::HOUR_STEPS;
+use paceborne_health::{active::HOUR_STEPS, usual, Kind as Value};
 use serde_json::json;
 use std::time::Duration;
 
@@ -44,6 +45,8 @@ fn screen(kind: Kind) -> &'static str {
         Kind::Weigh => "daily:weight",
         Kind::Journal => "daily:mood",
         Kind::Calm => "daily:calm",
+        Kind::Cycle => "daily:cycle",
+        Kind::Range => "health",
     }
 }
 
@@ -58,13 +61,18 @@ fn icon(kind: Kind) -> Icon {
         Kind::Weigh => Icon::Scale,
         Kind::Journal => Icon::Edit,
         Kind::Calm => Icon::Lungs,
+        Kind::Cycle => Icon::Moon,
+        Kind::Range => Icon::Pulse,
     }
 }
+
+/// Values that are measured in the night and stay much the same in one person.
+const NIGHT: [Value; 5] = [Value::RestingHeart, Value::Hrv, Value::Breathing, Value::Oxygen, Value::SkinTemperature];
 
 fn about(kind: Kind) -> &'static str {
     match kind {
         Kind::Medicine => "At the times of each medicine, also in quiet hours",
-        Kind::Bed => "Half an hour before the bedtime that fits your need for sleep",
+        Kind::Bed => "Half an hour before your bedtime, or the one that fits your need for sleep",
         Kind::Train => "Learned from your last eight weeks, half an hour before",
         Kind::Streak => "At 18:30, when a goal is still open after days in a row",
         Kind::Move => "Ten minutes before the hour ends. Only while the app is open",
@@ -72,6 +80,10 @@ fn about(kind: Kind) -> &'static str {
         Kind::Weigh => "In the morning on the days you choose",
         Kind::Journal => "In the evening, when nothing is written yet",
         Kind::Calm => "One minute of slow breathing",
+        Kind::Range => {
+            "At 10:00, when a value of the night left your usual range for two days or more. This is not an alarm"
+        }
+        Kind::Cycle => "Two days ahead, when the calendar has enough cycles. The notice does not say what it is about",
     }
 }
 
@@ -91,8 +103,13 @@ pub fn on(app: App, daily: Daily, day: NaiveDate) -> Vec<Reminder> {
         .collect();
     let mut d = Day { medicines, ..Day::default() };
     if let Some(k) = known.as_ref() {
-        let bed = k.bedtime.lights_out.rem_euclid(1440.0) as u32;
+        let bed = settings.bed.unwrap_or(k.bedtime.lights_out.rem_euclid(1440.0) as u32);
         d.bed = Some(if bed < 720 { bed + 1440 } else { bed });
+        if settings.reminders.on.contains(&Kind::Cycle) {
+            let warmth = k.numbers(Value::BodyTemperature);
+            d.period =
+                cycle::outlook(&diary.entries, &warmth, settings.cycle, false, today()).ok().map(|o| o.next.from);
+        }
         d.train = usual_training(&k.trainings, day.weekday(), today());
         if day == today() {
             let units = app.profile.read().units;
@@ -105,12 +122,20 @@ pub fn on(app: App, daily: Daily, day: NaiveDate) -> Vec<Reminder> {
                 (open && n > 1 && g.every == paceborne_drive::goals::Every::Day)
                     .then(|| (g.what.text(g.target, units), n))
             };
+            d.outside = NIGHT
+                .into_iter()
+                .filter(|kind| {
+                    let n = usual::notice(*kind, &k.numbers(*kind), day);
+                    n.is_ok_and(|n| n.place != usual::Place::Within && n.in_a_row >= 2)
+                })
+                .map(|kind| kind.name().to_string())
+                .collect();
             d.trained = k.trainings.iter().any(|t| t.0 == day);
             d.streak = settings.goals.iter().filter_map(streak).max_by_key(|s| s.1);
             d.drunk = k.facts.on(What::Water, day) >= aim;
             d.calm_done = k.facts.on(What::Calm, day) > 0.0;
             d.journal_done = wrote(|i| matches!(i, Item::Mood(_)));
-            d.weighed = k.histories.get(&paceborne_health::Kind::Weight).is_some_and(|h| h.days.contains_key(&day));
+            d.weighed = k.histories.get(&Value::Weight).is_some_and(|h| h.days.contains_key(&day));
             let hour = now.minute / 60;
             let steps = k.hours.get(&day).and_then(|h| h.get(hour as usize)).copied();
             d.sat = steps.filter(|s| *s < HOUR_STEPS && (8..20).contains(&hour)).map(|_| hour).into_iter().collect();
@@ -132,7 +157,7 @@ pub fn follow(app: App, daily: Daily) {
             .map(|(day, r)| {
                 // After midnight it is the next day.
                 let day = day + Days::new(u64::from(r.minute / 1440));
-                json!({ "day": day.to_string(), "minute": r.minute % 1440, "title": r.kind.name(), "text": r.text, "open": screen(r.kind) })
+                json!({ "day": day.to_string(), "minute": r.minute % 1440, "title": r.kind.title(), "text": r.text, "open": screen(r.kind) })
             })
             .collect();
         let text = json!(list).to_string();
@@ -216,6 +241,7 @@ pub fn RemindersPage() -> Element {
                 }
             }
             div {
+                div { class: "rows", Switch { title: "Neutral words", text: "Notices do not name medicines or goals", on: settings.neutral, onchange: move |yes| daily.set(|s| s.reminders.neutral = yes) } }
                 section { class: "card form",
                     h2 { "Quiet hours" }
                     div { class: "pair",
@@ -231,7 +257,7 @@ pub fn RemindersPage() -> Element {
                             Stepper { label: "Time between two drinks", text: "{settings.water_every} min", onstep: move |n: i32| daily.set(|s| s.reminders.water_every = s.reminders.water_every.saturating_add_signed(n * 30).clamp(60, 360)) }
                         }
                     }
-                    if has(Kind::Journal) { Field { label: "Mood and notes at", kind: "time", value: journal } }
+                    if has(Kind::Journal) || has(Kind::Cycle) { Field { label: "Mood and notes at", kind: "time", value: journal } }
                     if has(Kind::Calm) { Field { label: "A quiet minute at", kind: "time", value: calm } }
                     if has(Kind::Weigh) {
                         Field { label: "The scale at", kind: "time", value: weigh }

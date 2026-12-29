@@ -136,6 +136,7 @@ fn step(what: What) -> f64 {
         What::Distance | What::Meters => 500.0,
         What::Water => 100.0,
         What::Sleep | What::Minutes => 15.0,
+        What::Energy => 25.0,
         What::Active | What::Calm | What::Ascent => 5.0,
         What::Floors | What::Hours | What::Sets | What::Missions | What::Activities => 1.0,
     }

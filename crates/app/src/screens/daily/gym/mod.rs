@@ -69,6 +69,24 @@ fn line(w: &Workout) -> String {
     format!("{} min, {}", w.minutes(), gear_text(w))
 }
 
+/// The short routine that goes with a run: loosen the legs before it, stretch after it.
+#[component]
+pub fn BesideRun(after: bool) -> Element {
+    let app = use_context::<App>();
+    let id = if after { "after-run" } else { "before-run" };
+    let Some(w) = paceborne_gym::ready::find(id) else { return rsx! {} };
+    let (title, text) = if after {
+        ("Stretch after the run", format!("{} minutes of quiet stretches", w.minutes()))
+    } else {
+        ("Loosen your legs first", format!("{} minutes before you set off", w.minutes()))
+    };
+    rsx! {
+        div { class: "rows",
+            Row { icon: Icon::Gym, title, text, onclick: move |()| open(app, Page::Workout(id.into())) }
+        }
+    }
+}
+
 #[component]
 pub fn WorkoutsPage() -> Element {
     let app = use_context::<App>();
@@ -179,8 +197,7 @@ pub fn WorkoutPage(id: String) -> Element {
     let energy = shown.energy(weight(app));
     let groups: Vec<&str> = shown.aims().iter().map(|g| g.name()).collect();
     let diary = daily.diary.read();
-    let hints: Vec<(String, String)> = shown
-        .steps()
+    let hints: Vec<(String, String)> = log::growing(&shown)
         .filter_map(|s| Some((s.find()?.name.to_string(), log::next(&diary.logs, &s.exercise, s.amount)?.why)))
         .take(3)
         .collect();

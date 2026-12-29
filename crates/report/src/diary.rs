@@ -203,6 +203,8 @@ pub fn medicines(i: &Input) -> Option<String> {
             let taken = if m.rhythm == Rhythm::AsNeeded {
                 let n = within(i).filter(|e| matches!(&e.item, Item::Dose(d) if d.medicine == m.id && d.taken)).count();
                 format!("{n} times")
+            } else if m.times.is_empty() {
+                "Not planned here".into()
             } else {
                 format!("{} of {}", kept.taken, kept.planned)
             };

@@ -35,13 +35,14 @@ pub mod thirty_days;
 /// The app counts weeks from Monday.
 pub const WEEK: Weekday = Weekday::Mon;
 
-const KINDS: [What; 12] = [
+const KINDS: [What; 13] = [
     What::Steps,
     What::Active,
     What::Sleep,
     What::Water,
     What::Distance,
     What::Floors,
+    What::Energy,
     What::Activities,
     What::Meters,
     What::Minutes,

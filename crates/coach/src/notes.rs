@@ -2,8 +2,12 @@
 //! Short words for the morning, after a training and for the evening, from values only.
 
 use crate::advice::{advise, Known, Muted};
+use chrono::Weekday;
 use paceborne_core::{units::duration, Units};
-use paceborne_drive::facts::What;
+use paceborne_drive::{
+    facts::What,
+    goals::{Every, Goal},
+};
 use paceborne_train::totals::Entry;
 use serde::Serialize;
 
@@ -85,9 +89,18 @@ pub fn after(k: &Known, done: &Entry, units: Units) -> Note {
 }
 
 /// The day in a few numbers, and when to sleep. `bed` are minutes since midnight.
-pub fn evening(k: &Known, bed: Option<u32>, units: Units) -> Note {
+pub fn evening(k: &Known, goals: &[Goal], bed: Option<u32>, units: Units) -> Note {
     let mut lines = Vec::new();
+    let goals: Vec<&Goal> = goals.iter().filter(|g| g.every == Every::Day).collect();
+    for g in &goals {
+        // A goal of one day does not ask when the week begins.
+        let p = g.progress(k.facts, Weekday::Mon, k.today);
+        lines.push(format!("{}: {}", g.what.name(), g.text(&p, units)));
+    }
     for what in [What::Steps, What::Meters, What::Calm] {
+        if goals.iter().any(|g| g.what == what) {
+            continue;
+        }
         let value = k.facts.on(what, k.today);
         if value > 0.0 {
             lines.push(format!("{}: {}.", what.name(), what.text(value, units)));
@@ -150,8 +163,14 @@ mod tests {
         let m = morning(&known(&facts, &loads), Some("Easy run"), Some("Mara"));
         assert_eq!(m.title, "Good morning, Mara");
         assert!(m.lines[0].starts_with("You slept 7") && m.lines[1].contains("Easy run"), "{m:?}");
-        let e = evening(&known(&facts, &loads), Some(1350), Units::Metric);
+        let e = evening(&known(&facts, &loads), &[], Some(1350), Units::Metric);
         assert!(e.lines.last().unwrap().contains("22:30"));
+        let facts = facts.with(What::Water, Numbers::from([(today, 1500.0)]));
+        let goal = |what, every, target| Goal { what, every, target };
+        let goals = [goal(What::Water, Every::Day, 2000.0), goal(What::Steps, Every::Week, 50_000.0)];
+        let e = evening(&known(&facts, &loads), &goals, None, Units::Metric);
+        assert_eq!(e.lines.len(), 1, "{e:?}");
+        assert!(e.lines[0].starts_with("Water: ") && e.lines[0].contains("to go today"), "{e:?}");
     }
 
     #[test]

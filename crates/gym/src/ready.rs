@@ -148,9 +148,56 @@ pub fn all() -> Vec<Workout> {
             ],
         ),
         w(
+            "boxing",
+            "Boxing without a partner",
+            "Punches into the air, in rounds with a rest. Your hands need nothing.",
+            vec![
+                warm(),
+                main(
+                    4,
+                    10,
+                    45,
+                    vec![s("straight-punch", 30), s("duck-punch", 30), s("knee-strike", 20), s("high-knees", 20)],
+                ),
+                cool(),
+            ],
+        ),
+        w(
+            "dance",
+            "Dance in the kitchen",
+            "Easy steps without leaps. Put on three songs that you like.",
+            vec![
+                Block::new("Find the beat", 1, 0, 10, vec![s("march", 40), s("hip-sway", 40)]),
+                main(3, 5, 25, vec![s("step-touch", 45), s("soft-kick", 40), s("hip-sway", 40), s("march", 30)]),
+                Block::new("Cool down", 1, 5, 0, vec![s("calf-stretch", 25), r("side-bend", 4)]),
+            ],
+        ),
+        w(
+            "pilates",
+            "Long and strong",
+            "Slow floor work in the style of Pilates, for belly and back.",
+            vec![
+                Block::new("Loosen", 1, 5, 15, vec![r("cat-cow", 5), r("reach-long", 5)]),
+                main(
+                    2,
+                    15,
+                    40,
+                    vec![
+                        s("arm-pump", 40),
+                        r("roll-up", 6),
+                        r("leg-circle", 8),
+                        s("dry-swim", 30),
+                        r("bridge", 10),
+                        s("side-plank", 20),
+                    ],
+                ),
+                Block::new("Cool down", 1, 5, 0, vec![s("child", 45)]),
+            ],
+        ),
+        w(
             "before-run",
             "Wake the legs",
-            "Four minutes before a run.",
+            "A few minutes before a run.",
             vec![Block::new(
                 "Loosen",
                 1,

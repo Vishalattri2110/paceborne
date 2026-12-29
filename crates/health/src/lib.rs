@@ -15,6 +15,7 @@ pub mod history;
 pub mod line;
 pub mod merge;
 pub mod pairs;
+pub mod peers;
 pub mod readiness;
 pub mod sleep;
 pub mod stats;

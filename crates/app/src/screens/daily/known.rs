@@ -408,6 +408,7 @@ fn facts(
         .with(What::Steps, of(Kind::Steps))
         .with(What::Distance, of(Kind::Distance))
         .with(What::Floors, of(Kind::Floors))
+        .with(What::Energy, of(Kind::ActiveEnergy))
         .with(
             What::Active,
             active.iter().filter_map(|(d, a)| Some((*d, a.figure.value.filter(|v| *v > 0.0)?))).collect(),

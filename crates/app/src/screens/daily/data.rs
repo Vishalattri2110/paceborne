@@ -185,6 +185,12 @@ impl Daily {
         self.done(true)
     }
 
+    /// Counts again what `drop_sleep` left out on this day.
+    pub fn sleep_again(self, day: NaiveDate) {
+        self.set(|s| s.no_sleep.retain(|(_, end)| super::sleep::ended(*end) != day));
+        self.done(true);
+    }
+
     pub fn delete(self, id: &str) {
         let gone = self.app.store().borrow_mut().delete_entry(id);
         if self.done(gone.is_ok()) {
@@ -196,6 +202,12 @@ impl Daily {
     pub fn keep<T: Keep>(self, thing: &T) -> bool {
         let saved = self.app.store().borrow().keep(thing);
         self.done(saved.is_ok())
+    }
+
+    pub fn keep_all<T: Keep>(self, things: &[T]) -> bool {
+        let store = self.app.store();
+        let saved = things.iter().all(|t| store.borrow().keep(t).is_ok());
+        self.done(saved)
     }
 
     pub fn unkeep<T: Keep>(self, id: &str, name: &str) {

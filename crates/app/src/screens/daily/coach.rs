@@ -80,7 +80,7 @@ pub fn CoachPage() -> Element {
     let bed = k.bedtime.lights_out.rem_euclid(1440.0) as u32;
     let (note, list) = told(daily, k, |t| {
         let mut note = if k.minute >= 18 * 60 {
-            notes::evening(t, Some(bed), units)
+            notes::evening(t, &settings.goals, Some(bed), units)
         } else {
             notes::morning(t, None, Some(name.trim()).filter(|n| !n.is_empty()))
         };

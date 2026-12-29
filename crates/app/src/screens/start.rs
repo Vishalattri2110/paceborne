@@ -206,6 +206,7 @@ pub fn Start(mission: Option<String>) -> Element {
             },
         }
         if outdoor { super::routes::ChosenRoute {} }
+        if sport.read().is_run() { super::daily::gym::BesideRun { after: false } }
         if system::IS_ANDROID {
             div { class: "rows",
                 SensorsRow {}

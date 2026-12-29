@@ -7,7 +7,7 @@ use super::{
     scores::has_topic,
 };
 use crate::{
-    model::{day_name, midnight, today, week_of, App},
+    model::{day_name, midnight, today, week_of, App, Screen},
     screens::health::{about, kind_icon, shown},
     ui::{
         icons::{Glyph, Icon},
@@ -16,7 +16,7 @@ use crate::{
 };
 use chrono::{Days, Weekday};
 use dioxus::prelude::*;
-use paceborne_health::{change, usual, Kind, Numbers, Span};
+use paceborne_health::{change, peers, usual, Kind, Numbers, Span};
 use paceborne_store::Store;
 use paceborne_train::totals::Period;
 
@@ -57,6 +57,31 @@ fn by_week(numbers: &Numbers, write: impl Fn(f64) -> String) -> Vec<Dot> {
             Dot { day, value, text: value.map(&write).unwrap_or_default() }
         })
         .collect()
+}
+
+/// The resting pulse of other people of the same age.
+#[component]
+fn SameAge() -> Element {
+    let app = use_context::<App>();
+    let body = super::known::body(&app.profile.read(), today());
+    let table = body.age.and_then(|age| peers::pulse(age as u32, body.male.map(|m| m > 0.5)));
+    rsx! {
+        section { class: "card",
+            h2 { "People of your age" }
+            match table {
+                Some(t) => {
+                    let [least, low, middle, high, most] = t.values;
+                    rsx! {
+                        p { "{t.who}, counted while sitting: the middle is {middle} bpm. Half of them lie between {low} and {high}, and 90 of 100 between {least} and {most}." }
+                        p { class: "fine", "Trackers look for your lowest pulse, often in the night, so your number is mostly lower than one that is counted while sitting." }
+                    }
+                }
+                None if body.age.is_none() => rsx! { p { class: "muted", "This needs your year of birth." } button { class: "button second small", onclick: move |_| app.open(Screen::Settings), "Enter it" } },
+                None => rsx! { p { class: "muted", "The table begins at twelve years." } },
+            }
+            Why { topic: "same-age", text: "Where these numbers come from" }
+        }
+    }
 }
 
 #[component]
@@ -142,6 +167,7 @@ pub fn KindPage(kind: Kind) -> Element {
                         }
                         Why { topic: "usual-range", text: "What usual means here" }
                     }
+                    if kind == Kind::RestingHeart { SameAge {} }
                     section { class: "card",
                         h2 { "The last {length} days and the {length} before" }
                         match recent {

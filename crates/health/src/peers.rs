@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: Apache-2.0
+//! A value beside a published table of other people of the same age.
+
+/// Beats a minute under which 5, 25, 50, 75 and 95 of 100 people lay.
+pub type Fifths = [f64; 5];
+
+/// From this age, then men, women and everybody.
+type Line = (u32, Fifths, Fifths, Fifths);
+
+/// Resting pulse of 63,882 people in the United States, 1999 to 2008, measured while sitting:
+/// Ostchega and others 2011, National Health Statistics Reports 41, tables 1 to 3.
+const PULSE: [Line; 6] = [
+    (12, [57.0, 66.0, 74.0, 83.0, 97.0], [60.0, 70.0, 79.0, 87.0, 99.0], [58.0, 68.0, 76.0, 85.0, 98.0]),
+    (16, [52.0, 61.0, 69.0, 78.0, 92.0], [58.0, 69.0, 77.0, 85.0, 99.0], [54.0, 64.0, 73.0, 82.0, 95.0]),
+    (20, [52.0, 61.0, 69.0, 76.0, 89.0], [57.0, 66.0, 74.0, 82.0, 95.0], [54.0, 64.0, 71.0, 79.0, 92.0]),
+    (40, [52.0, 61.0, 68.0, 77.0, 90.0], [56.0, 64.0, 71.0, 79.0, 92.0], [54.0, 62.0, 70.0, 78.0, 91.0]),
+    (60, [50.0, 60.0, 67.0, 75.0, 91.0], [56.0, 64.0, 70.0, 78.0, 92.0], [54.0, 62.0, 69.0, 77.0, 91.0]),
+    (80, [51.0, 61.0, 68.0, 78.0, 94.0], [56.0, 64.0, 71.0, 77.0, 93.0], [54.0, 62.0, 70.0, 77.0, 93.0]),
+];
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Peers {
+    /// `Men aged 40 to 59`
+    pub who: String,
+    pub values: Fifths,
+}
+
+/// The table for the resting pulse. Nothing below twelve years. `male` is nothing when it was not said.
+pub fn pulse(age: u32, male: Option<bool>) -> Option<Peers> {
+    let at = PULSE.iter().rposition(|l| l.0 <= age)?;
+    let (from, men, women, all) = PULSE[at];
+    let (values, name) = match male {
+        Some(true) => (men, "Men"),
+        Some(false) => (women, "Women"),
+        None => (all, "People"),
+    };
+    let who = match PULSE.get(at + 1) {
+        Some(next) => format!("{name} aged {from} to {}", next.0 - 1),
+        None => format!("{name} aged {from} and over"),
+    };
+    Some(Peers { who, values })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_the_right_line() {
+        let p = pulse(47, Some(true)).unwrap();
+        assert_eq!((p.who.as_str(), p.values[2]), ("Men aged 40 to 59", 68.0));
+        assert_eq!(pulse(20, Some(false)).unwrap().values, [57.0, 66.0, 74.0, 82.0, 95.0]);
+        assert_eq!(pulse(93, None).unwrap().who, "People aged 80 and over");
+        assert_eq!(pulse(11, None), None);
+    }
+
+    #[test]
+    fn the_table_rises() {
+        for l in PULSE {
+            for v in [l.1, l.2, l.3] {
+                assert!(v.windows(2).all(|w| w[0] < w[1]), "{l:?}");
+            }
+        }
+    }
+}

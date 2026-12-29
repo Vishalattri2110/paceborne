@@ -18,6 +18,8 @@ pub struct Settings {
     pub work: Vec<Weekday>,
     /// Minutes since midnight. Without it the usual time counts.
     pub wake: Option<u32>,
+    /// When somebody wants to be in bed, in minutes since midnight.
+    pub bed: Option<u32>,
     pub water_ml: Option<f64>,
     pub kcal: Option<f64>,
     pub weight: Option<body::Goal>,
@@ -57,6 +59,7 @@ impl Default for Settings {
             no_sleep: Vec::new(),
             work: vec![Weekday::Mon, Weekday::Tue, Weekday::Wed, Weekday::Thu, Weekday::Fri],
             wake: None,
+            bed: None,
             water_ml: None,
             kcal: None,
             weight: None,

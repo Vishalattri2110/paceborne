@@ -59,7 +59,8 @@ pub fn shown(kind: Kind, value: f64, value2: Option<f64>, units: Units) -> (Stri
         | Kind::Glucose
         | Kind::Water
         | Kind::Vo2Max => (format!("{value:.1}"), unit),
-        // Most sources send the change against the usual one, a few the temperature itself.
+        // A change against the usual one. Only the first days of some sources are the temperature itself.
+        Kind::SkinTemperature if value.abs() < 0.05 => ("0.0".into(), unit),
         Kind::SkinTemperature if value.abs() < 15.0 => (format!("{value:+.1}"), unit),
         Kind::SkinTemperature => (format!("{value:.1}"), unit),
         _ => (format!("{}", value.round()), unit),
@@ -292,7 +293,7 @@ pub fn about(kind: Kind) -> &'static str {
         Kind::Hrv => "How much the time between heartbeats varies during sleep, as RMSSD. Only the comparison with your own values means something.",
         Kind::Oxygen => "How much oxygen the blood carries. Wrist devices are often a few per cent off. If you feel short of breath, see a doctor, whatever the number says.",
         Kind::Vo2Max => "How much oxygen your body can use at full effort. This is an estimate by your device and not a laboratory test.",
-        Kind::SkinTemperature => "The change of skin temperature in the night against your usual one.",
+        Kind::SkinTemperature => "The change of skin temperature in the night against your usual one. When a source sends the temperature itself, the change is worked out from your own 28 days before. It often rises with a fever, a warm room or late in the cycle.",
         Kind::BloodPressure => "A single value says little. If yours is often 140/90 or higher at rest, talk to a doctor.",
         _ => "Values are shown as the source sent them.",
     }

@@ -86,6 +86,17 @@ pub fn sign(what: What) -> Vec<Shape> {
         What::Active => {
             vec![line(&[[-0.46, 0.04], [-0.2, 0.04], [-0.08, -0.32], [0.1, 0.34], [0.22, 0.04], [0.46, 0.04]])]
         }
+        // A flame.
+        What::Energy => vec![line(&[
+            [0.04, -0.46],
+            [0.28, -0.06],
+            [0.28, 0.2],
+            [0.0, 0.42],
+            [-0.28, 0.2],
+            [-0.26, -0.04],
+            [-0.1, 0.06],
+            [0.04, -0.46],
+        ])],
         What::Hours | What::Minutes => {
             vec![arc([0.0, 0.0], 0.4, 0.0, TAU), line(&[[0.0, -0.24], [0.0, 0.0], [0.17, 0.12]])]
         }
@@ -152,6 +163,10 @@ mod tests {
             }
         }
         let signs: Vec<_> = What::ALL.iter().map(|w| format!("{:?}", sign(*w))).collect();
-        assert_eq!(signs.iter().collect::<std::collections::BTreeSet<_>>().len(), 12);
+        assert_eq!(
+            signs.iter().collect::<std::collections::BTreeSet<_>>().len(),
+            What::ALL.len() - 2,
+            "two pairs share a sign"
+        );
     }
 }

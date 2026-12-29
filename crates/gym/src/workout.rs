@@ -195,7 +195,7 @@ impl Workout {
                 vec![Missing::new("Weight", "enter it once in the body page.")],
             );
         };
-        let one = |s: &Step| s.find().map_or(0.0, |e| energy::by_met(e.group.met(), f64::from(s.seconds()) / 60.0, kg));
+        let one = |s: &Step| s.find().map_or(0.0, |e| energy::by_met(e.met(), f64::from(s.seconds()) / 60.0, kg));
         let sum: f64 = self.blocks.iter().map(|b| b.steps.iter().map(one).sum::<f64>() * f64::from(b.rounds)).sum();
         Figure::new("workout-energy", sum.round(), "kcal").estimate()
     }

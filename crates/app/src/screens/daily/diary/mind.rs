@@ -6,11 +6,13 @@ use crate::{
     model::{today, App},
     screens::daily::{
         data::Daily,
+        open,
         parts::{dots, Choice, DayPick, Trend, Typed, Why, Words},
+        Page,
     },
     ui::{
         icons::{Glyph, Icon},
-        parts::{Head, Segments},
+        parts::{Head, Row, Segments},
     },
 };
 use dioxus::prelude::*;
@@ -76,6 +78,7 @@ pub fn MoodPage() -> Element {
                     }
                     Why { topic: "mood" }
                 }
+                div { class: "rows", Row { icon: Icon::Clock, tone: "lamp", title: "One day on a line", text: "Your mood beside sleep, steps and heart rate", onclick: move |()| open(app, Page::DayLine) } }
                 section { class: "card",
                     h2 { "What goes together" }
                     if links.is_empty() { p { class: "muted", "Nothing clear yet. A word needs at least five days with it and five without." } } else {
@@ -108,7 +111,7 @@ fn Face(mood: usize) -> Element {
     let bend = 24.0 + (mood as f64 - 2.0) * 3.0;
     let ends = 24.0 - (mood as f64 - 2.0) * 1.2;
     rsx! {
-        svg { class: "face", view_box: "0 0 36 36", "aria-hidden": "true",
+        svg { class: "mood-face", view_box: "0 0 36 36", "aria-hidden": "true",
             circle { cx: "18", cy: "18", r: "15" }
             circle { class: "eye", cx: "12.8", cy: "14.5", r: "1.8" }
             circle { class: "eye", cx: "23.2", cy: "14.5", r: "1.8" }

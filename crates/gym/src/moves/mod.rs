@@ -5,6 +5,7 @@ mod cardio;
 mod core;
 mod legs;
 mod mobility;
+mod studio;
 mod upper;
 mod yoga;
 
@@ -106,8 +107,23 @@ impl Gear {
     }
 }
 
+impl Exercise {
+    /// Like `Group::met`, with the milder kinds apart: Pilates 3.0 (code 02105) and moves without
+    /// leaps that everybody can do 5.0 (code 03020).
+    pub fn met(&self) -> f64 {
+        if studio::PILATES.iter().any(|e| e.key == self.key) {
+            return 3.0;
+        }
+        match self.group {
+            Group::Cardio if self.level == Level::Easy && !self.jumps => 5.0,
+            group => group.met(),
+        }
+    }
+}
+
 pub fn all() -> impl Iterator<Item = &'static Exercise> + Clone {
-    [legs::ALL, upper::ALL, core::ALL, cardio::ALL, mobility::ALL, yoga::ALL].into_iter().flatten()
+    let studio = [studio::BOXING, studio::DANCE, studio::PILATES];
+    [legs::ALL, upper::ALL, core::ALL, cardio::ALL, mobility::ALL, yoga::ALL].into_iter().chain(studio).flatten()
 }
 
 pub fn find(key: &str) -> Option<&'static Exercise> {
@@ -253,6 +269,13 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn mild_moves_take_less() {
+        let met = |key| find(key).unwrap().met();
+        assert_eq!((met("arm-pump"), met("step-touch"), met("march")), (3.0, 5.0, 5.0));
+        assert_eq!((met("burpee"), met("jumping-jack"), met("crunch")), (8.0, 8.0, 3.8));
     }
 
     #[test]

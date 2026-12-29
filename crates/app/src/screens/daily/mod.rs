@@ -11,6 +11,7 @@ mod calm;
 mod chat;
 pub mod coach;
 pub mod data;
+mod dayline;
 pub mod diary;
 pub mod explain;
 pub mod gym;
@@ -25,6 +26,7 @@ mod report;
 pub mod scores;
 pub mod settings;
 pub mod sleep;
+mod sounds;
 pub mod sources;
 pub mod talk;
 pub mod tiles;
@@ -43,6 +45,8 @@ pub enum Page {
     Sources,
     SleepSettings,
     Diary,
+    /// Everything of one day on the same hours.
+    DayLine,
     Water,
     Food,
     AddFood(Meal),
@@ -59,6 +63,8 @@ pub enum Page {
     Glucose,
     Vitals,
     Records,
+    /// What a file from a clinic holds.
+    Clinic,
     Record(String),
     Emergency,
     Calm,
@@ -66,6 +72,8 @@ pub enum Page {
     Breathe(String),
     /// A meditation by its key.
     Sit(String),
+    /// Even sounds for falling asleep.
+    Sounds,
     Workouts,
     Workout(String),
     Play(String),
@@ -109,6 +117,7 @@ impl Page {
             Page::Sources => "Sources",
             Page::SleepSettings => "Your sleep",
             Page::Diary => "Diary",
+            Page::DayLine => "One day",
             Page::Water => "Water",
             Page::Food => "Food",
             Page::AddFood(meal) => meal.name(),
@@ -124,11 +133,13 @@ impl Page {
             Page::Glucose => "Blood glucose",
             Page::Vitals => "Other values",
             Page::Records => "Health records",
+            Page::Clinic => "From a clinic",
             Page::Record(_) => "Health record",
             Page::Emergency => "Emergency card",
             Page::Calm => "Breathe and rest",
             Page::Breathe(_) => "Breathing",
             Page::Sit(_) => "Meditation",
+            Page::Sounds => "Sounds for the night",
             Page::Workouts => "Workouts",
             Page::Workout(_) | Page::Play(_) => "Workout",
             Page::Exercises => "Exercises",
@@ -169,6 +180,7 @@ impl Page {
             "sources" => Page::Sources,
             "sleep-settings" => Page::SleepSettings,
             "diary" => Page::Diary,
+            "day" => Page::DayLine,
             "water" => Page::Water,
             "food" => Page::Food,
             "add-food" => Page::AddFood(Meal::ALL[rest.parse::<usize>().unwrap_or(0).min(Meal::ALL.len() - 1)]),
@@ -184,11 +196,13 @@ impl Page {
             "glucose" => Page::Glucose,
             "vitals" => Page::Vitals,
             "records" => Page::Records,
+            "clinic" => Page::Clinic,
             "record" => Page::Record(rest.into()),
             "emergency" => Page::Emergency,
             "calm" => Page::Calm,
             "breathe" => Page::Breathe(rest.into()),
             "sit" => Page::Sit(rest.into()),
+            "sounds" => Page::Sounds,
             "workouts" => Page::Workouts,
             "workout" => Page::Workout(rest.into()),
             "play" => Page::Play(rest.into()),
@@ -236,6 +250,7 @@ pub fn DailyPage(page: Page) -> Element {
         Page::Sources => rsx! { sources::SourcesPage {} },
         Page::SleepSettings => rsx! { sleep::SleepSettings {} },
         Page::Diary => rsx! { diary::DiaryPage {} },
+        Page::DayLine => rsx! { dayline::DayLinePage {} },
         Page::Water => rsx! { diary::water::WaterPage {} },
         Page::Food => rsx! { diary::food::FoodPage {} },
         Page::AddFood(meal) => rsx! { diary::food_add::AddFood { meal } },
@@ -251,11 +266,13 @@ pub fn DailyPage(page: Page) -> Element {
         Page::Glucose => rsx! { diary::vitals::GlucosePage {} },
         Page::Vitals => rsx! { diary::vitals::VitalsPage {} },
         Page::Records => rsx! { diary::records::RecordsPage {} },
+        Page::Clinic => rsx! { diary::clinic::ClinicPage {} },
         Page::Record(id) => rsx! { diary::records::RecordPage { id } },
         Page::Emergency => rsx! { diary::records::EmergencyPage {} },
         Page::Calm => rsx! { calm::CalmPage {} },
         Page::Breathe(kind) => rsx! { calm::BreathePage { kind } },
         Page::Sit(kind) => rsx! { calm::SitPage { kind } },
+        Page::Sounds => rsx! { sounds::SoundsPage {} },
         Page::Workouts => rsx! { gym::WorkoutsPage {} },
         Page::Workout(id) => rsx! { gym::WorkoutPage { id } },
         Page::Play(id) => rsx! { gym::play::PlayPage { id } },

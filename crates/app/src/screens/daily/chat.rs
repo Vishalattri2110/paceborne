@@ -12,16 +12,21 @@ use crate::{
     net::{fetch, Ask},
     ui::{
         icons::{Glyph, Icon},
-        parts::{Head, Sheet, Switch},
+        parts::{Head, Segments, Sheet, Switch},
     },
 };
 use dioxus::prelude::*;
 use paceborne_coach::{
     advise,
-    chat::{read, request, Data, Message, Refused, Request, Share, Who, CARE, WHAT_IS_SENT},
+    chat::{read, request, Data, Length, Message, Refused, Request, Share, Tone, Who, CARE, WHAT_IS_SENT},
 };
 use paceborne_store::profile::Sex;
 use std::path::{Path, PathBuf};
+
+/// The last chat, on this device only.
+const CHAT: &str = "daily-chat";
+/// Older messages fall away.
+const KEPT: usize = 60;
 
 fn key_file(dir: &Path) -> PathBuf {
     dir.join("chat-key")
@@ -74,7 +79,7 @@ pub fn ChatPage() -> Element {
     let known = daily.known.read();
     let on = daily.settings.read().chat.on;
     let mut text = use_signal(String::new);
-    let mut chat = use_signal(Vec::<Message>::new);
+    let mut chat = use_signal(|| app.store().borrow().get::<Vec<Message>>(CHAT).unwrap_or_default());
     let mut busy = use_signal(|| false);
     let mut failed = use_signal(|| None::<String>);
     let mut shown = use_signal(|| None::<Request>);
@@ -84,6 +89,14 @@ pub fn ChatPage() -> Element {
     if known.is_none() {
         return rsx! { Head { title: "Ask a language model" } Wait {} };
     }
+    let keep = move || {
+        let mut chat = chat;
+        let over = chat.peek().len().saturating_sub(KEPT);
+        chat.write().drain(..over);
+        if app.store().borrow().put(CHAT, &*chat.peek()).is_err() {
+            app.warn("The chat could not be saved.");
+        }
+    };
     let make = move || {
         let mut all = chat.peek().clone();
         all.push(Message { role: Who::User, content: text.peek().trim().to_string() });
@@ -119,7 +132,10 @@ pub fn ChatPage() -> Element {
                 .map_err(|_| "Nobody answered at this address. Is the server running?".to_string())
                 .and_then(|(s, b)| read(s, &b))
             {
-                Ok(content) => chat.write().push(Message { role: Who::Assistant, content }),
+                Ok(content) => {
+                    chat.write().push(Message { role: Who::Assistant, content });
+                    keep();
+                }
                 Err(e) => {
                     // The question goes back into its field.
                     if let Some(m) = chat.write().pop() {
@@ -139,8 +155,8 @@ pub fn ChatPage() -> Element {
         if !on || *setting.read() {
             Setup { secret: key, onclose: move |()| setting.set(false) }
         } else {
-            div { class: "talk", "aria-live": "polite",
-                if chat.read().is_empty() { p { class: "muted", "Ask about your training, your sleep or a plan for the week. The chat is forgotten when you leave this page." } }
+            div { class: "chat-log", "aria-live": "polite",
+                if chat.read().is_empty() { p { class: "muted", "Ask about your training, your sleep or a plan for the week. The chat stays on this device until you delete it." } }
                 for (i, m) in chat.read().iter().enumerate() {
                     div { key: "{i}", class: if m.role == Who::User { "said mine" } else { "said" },
                         p { "{m.content}" }
@@ -155,6 +171,7 @@ pub fn ChatPage() -> Element {
                 button { class: "button lamp full", disabled: *busy.read(), onclick: move |_| send(), "Send" }
                 div { class: "head-actions",
                     button { class: "text-button", onclick: look, "See what is sent" }
+                    if !chat.read().is_empty() && !*busy.read() { button { class: "text-button", onclick: move |_| { chat.write().clear(); keep(); app.say("Chat deleted"); }, "Delete this chat" } }
                     button { class: "text-button", onclick: move |_| setting.set(true), "Settings" }
                 }
             }
@@ -178,6 +195,10 @@ fn Setup(secret: Signal<String>, onclose: EventHandler<()>) -> Element {
     let old = daily.settings.peek().chat.clone();
     let on = daily.settings.read().chat.on;
     let share = daily.settings.read().chat.share.clone();
+    let style = {
+        let s = daily.settings.read();
+        (s.chat.length, s.chat.tone)
+    };
     let address = use_signal(|| old.address.clone());
     let model = use_signal(|| old.model.clone());
     let key = use_signal(|| secret.peek().clone());
@@ -214,6 +235,11 @@ fn Setup(secret: Signal<String>, onclose: EventHandler<()>) -> Element {
                 if on { button { class: "button second full", onclick: move |_| { daily.set(|s| s.chat.on = false); onclose.call(()); }, "Switch off" } }
             }
             section {
+                div { class: "section-head sub", h2 { "Answers" } }
+                div { class: "card form",
+                    Segments { label: "Length", options: Length::ALL.map(|l| l.name().to_string()).to_vec(), chosen: Length::ALL.iter().position(|l| *l == style.0).unwrap_or(0), onchange: move |i: usize| daily.set(|s| s.chat.length = Length::ALL[i]) }
+                    Segments { label: "Tone", options: Tone::ALL.map(|t| t.name().to_string()).to_vec(), chosen: Tone::ALL.iter().position(|t| *t == style.1).unwrap_or(0), onchange: move |i: usize| daily.set(|s| s.chat.tone = Tone::ALL[i]) }
+                }
                 div { class: "section-head sub", h2 { "What it may see" } }
                 div { class: "rows",
                     for one in Share::ALL {

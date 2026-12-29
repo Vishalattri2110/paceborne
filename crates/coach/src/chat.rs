@@ -52,6 +52,62 @@ impl Share {
     }
 }
 
+/// How the answers should be written.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Length {
+    #[default]
+    Short,
+    Full,
+}
+
+impl Length {
+    pub const ALL: [Length; 2] = [Length::Short, Length::Full];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Length::Short => "Short",
+            Length::Full => "In detail",
+        }
+    }
+
+    fn rule(self) -> &'static str {
+        match self {
+            Length::Short => "Answer in at most four sentences.",
+            Length::Full => "Explain your answer step by step.",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Tone {
+    #[default]
+    Plain,
+    Warm,
+    Direct,
+}
+
+impl Tone {
+    pub const ALL: [Tone; 3] = [Tone::Plain, Tone::Warm, Tone::Direct];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Tone::Plain => "Plain",
+            Tone::Warm => "Warm",
+            Tone::Direct => "Direct",
+        }
+    }
+
+    fn rule(self) -> &'static str {
+        match self {
+            Tone::Plain => "Keep to the facts, without praise.",
+            Tone::Warm => "Be friendly and encouraging, without overstating anything.",
+            Tone::Direct => "Say clearly what should change, without softening it, and stay polite.",
+        }
+    }
+}
+
 /// The key is a secret: the app keeps it in the safe place of the system and not in these settings.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -61,6 +117,8 @@ pub struct Settings {
     pub address: String,
     pub model: String,
     pub share: BTreeSet<Share>,
+    pub length: Length,
+    pub tone: Tone,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -150,7 +208,7 @@ pub fn context(share: &BTreeSet<Share>, d: &Data) -> String {
     out
 }
 
-const RULES: &str = "You help somebody with running, movement and sleep. Answer briefly, in plain words and in the language \
+const RULES: &str = "You help somebody with running, movement and sleep. Answer in plain words and in the language \
 of the question. Use only the data below, and say so when something is missing. Do not invent values. You are no doctor: do not \
 name illnesses or change medicines, and advise a doctor for pain, chest tightness, fainting or anything that worries.";
 
@@ -169,7 +227,9 @@ pub fn request(s: &Settings, key: &str, chat: &[Message], data: &Data) -> Result
     if chat.last().is_none_or(|m| m.role != Who::User || m.content.trim().is_empty()) {
         return Err(Refused::Empty);
     }
-    let mut messages = vec![json!({ "role": "system", "content": format!("{RULES}\n{}", context(&s.share, data)) })];
+    let mut messages = vec![
+        json!({ "role": "system", "content": format!("{RULES} {} {}\n{}", s.length.rule(), s.tone.rule(), context(&s.share, data)) }),
+    ];
     for m in &chat[chat.len().saturating_sub(MOST_MESSAGES)..] {
         let text: String = m.content.chars().take(MOST_LETTERS).collect();
         messages.push(json!({ "role": m.role, "content": text }));
@@ -227,7 +287,13 @@ mod tests {
 
     fn settings(share: &[Share]) -> Settings {
         let share = share.iter().copied().collect();
-        Settings { on: true, address: "http://localhost:8080/v1/".into(), model: "small".into(), share }
+        Settings {
+            on: true,
+            address: "http://localhost:8080/v1/".into(),
+            model: "small".into(),
+            share,
+            ..Settings::default()
+        }
     }
 
     fn facts() -> Facts {

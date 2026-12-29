@@ -37,6 +37,9 @@ pub struct History {
     pub days: BTreeMap<NaiveDate, Value>,
 }
 
+/// No change of skin temperature is this large, so a higher value is the temperature itself.
+const WHOLE: f64 = 15.0;
+
 /// No record is longer than this.
 const LONGEST: i64 = 2 * 86_400_000;
 
@@ -55,7 +58,35 @@ impl History {
                 }
             }
         }
-        History { kind, days }
+        let history = History { kind, days };
+        if kind == Kind::SkinTemperature {
+            history.into_changes()
+        } else {
+            history
+        }
+    }
+
+    /// Some sources send the temperature of the skin itself, most only the change against the usual one. Here
+    /// all become changes: against the middle of the 28 days before, and in the first week against that of
+    /// the first days. With fewer than five such days nothing is changed, because nothing is usual yet.
+    fn into_changes(mut self) -> History {
+        const LEAST: usize = 5;
+        let whole: Vec<(NaiveDate, f64)> =
+            self.days.iter().filter(|(_, v)| v.value > WHOLE).map(|(d, v)| (*d, v.value)).collect();
+        if whole.len() < LEAST {
+            return self;
+        }
+        for (i, (day, value)) in whole.iter().enumerate() {
+            let near = whole[..i].iter().rev().take_while(|(d, _)| (*day - *d).num_days() <= 28);
+            let mut before: Vec<f64> = near.map(|(_, v)| *v).collect();
+            if before.len() < LEAST {
+                before = whole.iter().take(7).map(|(_, v)| *v).collect();
+            }
+            if let (Some(usual), Some(v)) = (crate::stats::median(&before), self.days.get_mut(day)) {
+                v.value = value - usual;
+            }
+        }
+        self
     }
 
     pub fn numbers(&self) -> Numbers {
@@ -122,6 +153,24 @@ pub(crate) mod tests {
         assert_eq!(h.like(date("2026-03-05")).days.len(), 1);
         let steps = History::new(&all, Kind::Steps, &spans, &[]).numbers();
         assert_eq!((steps[&date("2026-03-04")].round(), steps[&date("2026-03-05")].round()), (500.0, 500.0));
+    }
+
+    #[test]
+    fn a_skin_temperature_becomes_a_change() {
+        let spans = Span::days(date("2026-03-01"), date("2026-03-10"), 60);
+        let of = |values: &[f64]| {
+            let all: Vec<Reading> = values
+                .iter()
+                .zip(&spans)
+                .map(|(v, s)| reading(Kind::SkinTemperature, s.from_ms + 1, s.from_ms + 2, *v, "a"))
+                .collect();
+            let days = History::new(&all, Kind::SkinTemperature, &spans, &[]).numbers();
+            days.values().map(|v| (v * 10.0).round() / 10.0).collect::<Vec<f64>>()
+        };
+        assert_eq!(of(&[34.0, 34.2, 34.0, 33.9, 34.0, 34.0, 35.1]), [0.0, 0.2, 0.0, -0.1, 0.0, 0.0, 1.1]);
+        // Changes stay as they are, and a few days alone have no usual value yet.
+        assert_eq!(of(&[0.1, -0.2, 0.0, 0.3, 0.1, 0.9]), [0.1, -0.2, 0.0, 0.3, 0.1, 0.9]);
+        assert_eq!(of(&[34.0, 34.2, 34.1]), [34.0, 34.2, 34.1]);
     }
 
     #[test]

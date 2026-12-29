@@ -4,10 +4,12 @@
 //! deleted.
 
 pub mod body;
+pub mod clinic;
 pub mod cycle;
 pub mod food;
 pub mod gear;
 pub mod glucose;
+pub mod lab;
 pub mod medicine;
 pub mod mood;
 pub mod pressure;

@@ -3,7 +3,7 @@
 
 use super::{
     data::Daily,
-    known::{Known, FIRST_HOUR},
+    known::{Known, FIRST_HOUR, LAST_HOUR},
     parts::{dots, from_line, DayPick, MissingList, PartList, ScoreHead, Trend, Wait, Why},
 };
 use crate::{
@@ -258,6 +258,8 @@ fn Hourly(day: NaiveDate) -> Element {
     let daily = use_context::<Daily>();
     let known = daily.known.read();
     let Some(h) = known.as_ref().and_then(|k| k.moving(day)) else { return rsx! {} };
+    let hour = known.as_ref().filter(|k| k.today == day).map(|k| k.minute / 60);
+    let running = hour.is_some_and(|h| (FIRST_HOUR..LAST_HOUR).contains(&h));
     rsx! {
         section { class: "card",
             div { class: "section-head", style: "margin:0", h2 { "Moving every hour" } span { class: "muted", "{h.count} of {h.of} hours" } }
@@ -270,9 +272,20 @@ fn Hourly(day: NaiveDate) -> Element {
                     }
                 }
             }
+            p { {still_text(h.still(running))} }
             p { class: "fine", "An hour counts with {active::HOUR_STEPS} steps, about two and a half minutes on foot. The day runs from {FIRST_HOUR}:00 to 21:00." }
             Why { topic: "hourly", text: "Why sitting less helps" }
         }
+    }
+}
+
+fn still_text((all, longest): (u32, u32)) -> String {
+    let hours = |n: u32| format!("{n} {}", if n == 1 { "hour" } else { "hours" });
+    match (all, longest) {
+        (0, _) => "No hour without movement so far.".into(),
+        (1, _) => "1 hour without movement.".into(),
+        (_, 1) => format!("{} without movement, never two in a row.", hours(all)),
+        _ => format!("{} without movement, at most {longest} in a row.", hours(all)),
     }
 }
 

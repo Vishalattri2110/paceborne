@@ -3,7 +3,7 @@
 
 use super::{
     data::{clock, number, Daily},
-    night::{HeartNight, SleepSheet, StageCompare},
+    night::{HeartNight, SleepSheet, StageCompare, OWN},
     open,
     parts::{dots, DayPick, FigureTile, MissingList, PartList, ScoreHead, Trend, Wait, Why},
     scores::hours_text,
@@ -16,16 +16,22 @@ use crate::{
         parts::{Empty, Head, Row, Stat},
     },
 };
-use chrono::Weekday;
+use chrono::{Datelike as _, Weekday};
 use dioxus::prelude::*;
 use paceborne_health::{
     sleep::{
         month::{months, Month},
         need,
         regular::index_word,
+        Night as PastNight, Target,
     },
     Numbers, Sleep, StageKind,
 };
+
+/// The day on which a sleep that is left out ended.
+pub fn ended(ms: i64) -> chrono::NaiveDate {
+    local(ms, crate::system::offset_min()).date_naive()
+}
 
 #[component]
 pub fn SleepPage() -> Element {
@@ -54,6 +60,7 @@ pub fn SleepPage() -> Element {
     let night = k.night(day).cloned();
     let score = k.sleep_scores.get(&day).cloned();
     let asleep: Numbers = k.nights.iter().map(|n| (n.day, n.asleep())).collect();
+    let left_out = daily.settings.read().no_sleep.iter().any(|(_, end)| ended(*end) == day);
     let naps: Vec<Sleep> =
         k.naps.iter().filter(|n| local(n.end_ms, n.offset_min).date_naive() == day).cloned().collect();
     let latest = k.nights.last().map(|n| n.day);
@@ -73,8 +80,13 @@ pub fn SleepPage() -> Element {
                             if let Some(a) = n.awake_after() { Stat { name: "Awake later", value: hours_text(a) } }
                             if let Some(w) = n.wakings() { Stat { name: "Times awake", value: "{w}" } }
                         }
-                        p { class: "fine", "From {crate::system::origin_name(&n.sleep.origin)}." if n.sleep.has_stages() { " Trackers guess the stages from movement and pulse. The total time is fairly reliable, single stages are not." } }
-                        button { class: "text-button", onclick: { let s = n.sleep.clone(); move |_| writing.set(Some(Some(s.clone()))) }, Glyph { icon: Icon::Edit, size: 18 } "Change this night" }
+                        p { class: "fine", if n.sleep.origin == OWN { "You wrote these times down." } else { "From {crate::system::origin_name(&n.sleep.origin)}." } if n.sleep.has_stages() { " Trackers guess the stages from movement and pulse. The total time is fairly reliable, single stages are not." } }
+                        button { class: "text-button why", onclick: { let s = n.sleep.clone(); move |_| writing.set(Some(Some(s.clone()))) }, Glyph { icon: Icon::Edit, size: 18 } "Change this night" }
+                    } else if left_out {
+                        Empty { icon: Icon::Moon, title: "You did not sleep then", text: "So you said, and the night of the tracker does not count.",
+                            button { class: "button second small", onclick: move |_| daily.sleep_again(day), "Count it again" }
+                            button { class: "button second small", onclick: move |_| writing.set(Some(None)), "Write other times" }
+                        }
                     } else {
                         Empty { icon: Icon::Moon, title: "Nothing recorded for this night", text: if day == today() { "It arrives when your tracker has passed it on, often a while after you get up." } else { "The tracker was not worn, or its app did not pass the night on." },
                             button { class: "button second small", onclick: move |_| writing.set(Some(None)), "Write it down" }
@@ -122,6 +134,7 @@ pub fn SleepPage() -> Element {
                     p { "{k.bedtime.reason}" }
                     Why { topic: "bedtime" }
                 }
+                Stars { nights: k.nights.iter().rev().take(14).cloned().collect::<Vec<_>>() }
                 div { class: "rows",
                     Row { icon: Icon::Clock, tone: "sleep", title: "Need, wake time and working days", text: "What the score and the bedtime count with", onclick: move |()| open(app, Page::SleepSettings) }
                 }
@@ -172,7 +185,7 @@ pub fn Night(sleep: Sleep, #[props(default = true)] legend: bool) -> Element {
         StageKind::Asleep => "asleep",
     };
     if !sleep.has_stages() {
-        return rsx! { p { class: "muted", "From {at(sleep.start_ms)} to {at(sleep.end_ms)}. The source sent no stages." } };
+        return rsx! { p { class: "muted", "From {at(sleep.start_ms)} to {at(sleep.end_ms)}." if sleep.origin != OWN { " The source sent no stages." } } };
     }
     let middle = sleep.start_ms + (sleep.end_ms - sleep.start_ms) / 2;
     rsx! {
@@ -186,6 +199,40 @@ pub fn Night(sleep: Sleep, #[props(default = true)] legend: bool) -> Element {
             div { class: "legend",
                 for (kind, label) in [(StageKind::Awake, "Awake"), (StageKind::Rem, "REM"), (StageKind::Light, "Light"), (StageKind::Deep, "Deep")] {
                     div { key: "{label}", span { class: "c-{name(kind)}", "{label}" } b { "{hours_text(sleep.minutes(kind))}" } }
+                }
+            }
+        }
+    }
+}
+
+/// The last week against the times that somebody set.
+#[component]
+fn Stars(nights: Vec<PastNight>) -> Element {
+    let daily = use_context::<Daily>();
+    let target = {
+        let s = daily.settings.read();
+        Target { bed: s.bed, wake: s.wake }
+    };
+    let Some(bed) = target.bed else { return rsx! {} };
+    let week = target.week(&nights, today());
+    let kept = week.iter().filter(|w| w.1 == Some(true)).count();
+    let known = week.iter().filter(|w| w.1.is_some()).count();
+    let word = |v: Option<bool>| match v {
+        Some(true) => "kept",
+        Some(false) => "not kept",
+        None => "nothing recorded",
+    };
+    let wake = target.wake.map(|w| format!(", up at {}", time_field(w))).unwrap_or_default();
+    rsx! {
+        section { class: "card",
+            h2 { "Your times" }
+            p { class: "muted", "In bed by {time_field(bed)}{wake}, give or take half an hour. Kept in {kept} of {known} nights." }
+            div { class: "stars", role: "list",
+                for (day, v) in week {
+                    span { key: "{day}", role: "listitem", class: if v == Some(true) { "on" } else { "" }, "aria-label": "{day.format(\"%A\")}, {word(v)}",
+                        if v.is_some() { Glyph { icon: Icon::Star, size: 24 } } else { i { "aria-hidden": "true" } }
+                        small { "aria-hidden": "true", "{day.weekday()}" }
+                    }
                 }
             }
         }
@@ -243,6 +290,11 @@ pub fn SleepSettings() -> Element {
                 span { "You get up at" }
                 input { r#type: "time", initial_value: s.wake.map(time_field).unwrap_or_default(), onchange: move |e| daily.set(|s| s.wake = minute_of(&e.value())) }
                 small { class: "fine", "Leave it empty to use your usual time." }
+            }
+            label { class: "field",
+                span { "You want to be in bed by" }
+                input { r#type: "time", initial_value: s.bed.map(time_field).unwrap_or_default(), onchange: move |e| daily.set(|s| s.bed = minute_of(&e.value())) }
+                small { class: "fine", "A night within half an hour of the times that you set gets a star. Leave it empty if you do not want that." }
             }
             div { class: "field",
                 span { "Working days" }

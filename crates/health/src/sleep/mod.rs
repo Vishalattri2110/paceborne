@@ -11,7 +11,7 @@ pub mod score;
 pub mod snore;
 
 use crate::{Sleep, Stage, StageKind};
-use chrono::NaiveDate;
+use chrono::{Days, NaiveDate};
 use paceborne_train::day_at;
 
 /// Records of one source with less than this between them are one night, in minutes. Some sources
@@ -31,6 +31,38 @@ pub struct Night {
 
 fn minutes(from: i64, to: i64) -> f64 {
     (to - from) as f64 / 60_000.0
+}
+
+/// A bedtime and a time to get up that somebody set, in minutes after midnight.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Target {
+    pub bed: Option<u32>,
+    pub wake: Option<u32>,
+}
+
+impl Target {
+    /// So far beside the target still counts, in minutes.
+    pub const NEAR: f64 = 30.0;
+
+    /// Whether a night kept to the times that are set. Nothing when none is set. Going to bed
+    /// earlier counts too.
+    pub fn is_kept(&self, night: &Night) -> Option<bool> {
+        // How much later, from half a day early to half a day late.
+        let late = |at: f64, target: u32| (at - f64::from(target) + 720.0).rem_euclid(1440.0) - 720.0;
+        let bed = self.bed.map(|t| late(night.bed_clock(), t) <= Self::NEAR);
+        let wake = self.wake.map(|t| late(night.wake_clock(), t).abs() <= Self::NEAR);
+        match (bed, wake) {
+            (None, None) => None,
+            (a, b) => Some(a.unwrap_or(true) && b.unwrap_or(true)),
+        }
+    }
+
+    /// The seven days up to `last`, the oldest first, and whether each night kept to the times.
+    /// Nothing for a day without a night.
+    pub fn week(&self, nights: &[Night], last: NaiveDate) -> Vec<(NaiveDate, Option<bool>)> {
+        let days = (0..7).rev().filter_map(|n| last.checked_sub_days(Days::new(n)));
+        days.map(|day| (day, nights.iter().rev().find(|n| n.day == day).and_then(|n| self.is_kept(n)))).collect()
+    }
 }
 
 impl Night {
@@ -198,7 +230,6 @@ pub fn nights(sleeps: &[Sleep], order: &[String]) -> (Vec<Night>, Vec<Sleep>) {
 pub(crate) mod tests {
     use super::*;
     use crate::history::tests::date;
-    use chrono::Days;
 
     pub const MIN: i64 = 60_000;
 
@@ -282,6 +313,28 @@ pub(crate) mod tests {
         assert_eq!((n.len(), n[0].sleep.origin.as_str(), naps.len()), (1, "band", 1));
         let (n, _) = nights(&all, &["phone".into()]);
         assert_eq!((n[0].sleep.origin.as_str(), n[0].efficiency(), n[0].latency()), ("phone", None, None));
+    }
+
+    #[test]
+    fn a_night_keeps_to_the_times_that_are_set() {
+        // In bed from 23:00 to 7:00.
+        let (n, _) = nights(&[sleep("2026-02-02", -60, 420, 20, "band")], &[]);
+        let kept = |bed: Option<u32>, wake: Option<u32>| Target { bed, wake }.is_kept(&n[0]);
+        assert_eq!(kept(None, None), None);
+        assert_eq!(kept(Some(22 * 60 + 40), Some(7 * 60 + 20)), Some(true));
+        assert_eq!(kept(Some(22 * 60), None), Some(false));
+        // Midnight lies between the two times.
+        assert_eq!(kept(Some(15), None), Some(true));
+        assert_eq!(kept(Some(23 * 60), Some(6 * 60)), Some(false));
+    }
+
+    #[test]
+    fn a_week_of_kept_times_ends_with_the_day_asked_for() {
+        let (n, _) =
+            nights(&[sleep("2026-02-02", -60, 420, 20, "band"), sleep("2026-02-04", 60, 420, 20, "band")], &[]);
+        let week = Target { bed: Some(23 * 60), wake: None }.week(&n, date("2026-02-04"));
+        assert_eq!((week.len(), week[0].0, week[6]), (7, date("2026-01-29"), (date("2026-02-04"), Some(false))));
+        assert_eq!((week[4].1, week[5].1), (Some(true), None));
     }
 
     #[test]

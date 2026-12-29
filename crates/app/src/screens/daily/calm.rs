@@ -98,7 +98,10 @@ pub fn CalmPage() -> Element {
                         }
                     }
                 }
-                div { class: "rows", Row { icon: Icon::Clock, title: "Silence with a bell", text: "No words, a bell at the start and the end", onclick: move |()| open(app, Page::Sit("silent".into())) } }
+                div { class: "rows",
+                    Row { icon: Icon::Clock, title: "Silence with a bell", text: "No words, a bell at the start and the end", onclick: move |()| open(app, Page::Sit("silent".into())) }
+                    Row { icon: Icon::Voice, tone: "sleep", title: "Sounds for the night", text: "Rain, sea, wind and even noise, with a timer", onclick: move |()| open(app, Page::Sounds) }
+                }
             }
         }
         Entries { kinds: vec!["calm"], title: "Today" }

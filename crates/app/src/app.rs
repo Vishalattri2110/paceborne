@@ -227,7 +227,11 @@ async fn listen(mut app: App, atlas: crate::atlas::Atlas, data: screens::data::D
                 }
             }
         }
-        let picked = event.picked.map(|files| screens::builder::take(app, files)).filter(|files| !files.is_empty());
+        let picked = event
+            .picked
+            .map(|files| screens::builder::take(app, files))
+            .map(|files| screens::daily::diary::clinic::take(app, files))
+            .filter(|files| !files.is_empty());
         if let Some(files) = picked.clone().filter(|_| data.takes_routes()) {
             let read = |path: String| {
                 let name = std::path::Path::new(&path).file_name()?.to_string_lossy().into_owned();

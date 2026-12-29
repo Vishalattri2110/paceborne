@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 use crate::{
-    model::{local, App, Screen},
+    model::{local, today, App, Screen},
     screens::{maps::TraceCard, photos, private, tags},
     system,
     ui::{
@@ -97,6 +97,7 @@ pub fn ActivityPage(id: String) -> Element {
                     }
                 }
                 if let Some(outcome) = outcome { StoryResult { outcome } }
+                if a.sport.is_run() && local(a.start_ms, a.offset_min).date_naive() == today() { super::daily::gym::BesideRun { after: true } }
                 photos::Photos { activity: a.clone(), photos }
                 super::training::extra::Extra { id: a.id.clone() }
                 if has_route && a.sport.is_outdoor() { super::segments::ActivitySegments { activity: a.clone() } }

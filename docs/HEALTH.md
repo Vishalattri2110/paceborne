@@ -39,6 +39,18 @@ The range in which this value lies on most of your days.
 
 **Limits.** Usual does not mean healthy, and unusual does not mean ill. About one ordinary day in twenty lies outside. After a long change the range follows it within four weeks.
 
+### Resting pulse of people of your age
+
+Where the resting pulse of other people of the same age and sex lies.
+
+**How.** The numbers come from a large health survey in the United States from 1999 to 2008. A pulse was counted for half a minute while the person sat quietly. The screen shows the middle, the half of the people around it, and the range of 90 of 100. Without an age nothing is shown, and without a sex the numbers of all people are.
+
+**Formula.** `middle = 50th percentile; half of the people = 25th to 75th; 90 of 100 = 5th to 95th`
+
+**Source.** Ostchega and others 2011, National Health Statistics Reports 41, tables 1 to 3.
+
+**Limits.** Trackers look for the lowest pulse of the night or of the day, so their number is mostly lower than one that was counted while sitting. Compare it only roughly. The people of the survey had no illness and took no medicine that changes the pulse. A place in this table says nothing about your health.
+
 ### Averages of weeks, months and years
 
 The mean of a value for each day of a longer time.

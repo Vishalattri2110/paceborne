@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "kebab-case")]
 pub enum Kind {
     Medicine,
+    Cycle,
+    Range,
     Bed,
     Train,
     Streak,
@@ -21,7 +23,7 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 9] = [
+    pub const ALL: [Kind; 11] = [
         Kind::Medicine,
         Kind::Bed,
         Kind::Train,
@@ -31,6 +33,8 @@ impl Kind {
         Kind::Weigh,
         Kind::Journal,
         Kind::Calm,
+        Kind::Range,
+        Kind::Cycle,
     ];
 
     pub fn name(self) -> &'static str {
@@ -44,6 +48,17 @@ impl Kind {
             Kind::Weigh => "Step on the scale",
             Kind::Journal => "Mood and notes",
             Kind::Calm => "A quiet minute",
+            Kind::Cycle => "Before a period",
+            Kind::Range => "Values outside your range",
+        }
+    }
+
+    /// What stands above the notice. Other people may see it on a locked phone.
+    pub fn title(self) -> &'static str {
+        match self {
+            Kind::Cycle => "Your diary",
+            Kind::Range => "Your values",
+            kind => kind.name(),
         }
     }
 }
@@ -77,6 +92,8 @@ pub struct Settings {
     pub weigh_on: Vec<Weekday>,
     pub journal: u32,
     pub calm: u32,
+    /// Names of medicines and of goals stay out of the notices.
+    pub neutral: bool,
     /// Minutes between two drinks.
     pub water_every: u32,
 }
@@ -91,6 +108,7 @@ impl Default for Settings {
             weigh_on: vec![Weekday::Mon],
             journal: 20 * 60 + 30,
             calm: 12 * 60 + 30,
+            neutral: false,
             water_every: 150,
         }
     }
@@ -115,6 +133,10 @@ pub struct Day {
     pub journal_done: bool,
     pub calm_done: bool,
     pub weighed: bool,
+    /// The first day on which the next period is likely.
+    pub period: Option<NaiveDate>,
+    /// Values of the night that left the own range today and yesterday.
+    pub outside: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -123,6 +145,12 @@ pub struct Reminder {
     pub kind: Kind,
     pub text: String,
 }
+
+const NEUTRAL: &str = "Something on your list is due.";
+/// Days before the first day on which a period is likely.
+const AHEAD: i64 = 2;
+/// Late enough for the values of the night to be there.
+const RANGE_AT: u32 = 10 * 60;
 
 /// The reminders of a day by time. Ask again whenever something changed: what is done falls away.
 pub fn plan(settings: &Settings, day: &Day, date: NaiveDate) -> Vec<Reminder> {
@@ -134,7 +162,7 @@ pub fn plan(settings: &Settings, day: &Day, date: NaiveDate) -> Vec<Reminder> {
         }
     };
     for (minute, name) in &day.medicines {
-        add(*minute, Kind::Medicine, format!("Time for {name}."));
+        add(*minute, Kind::Medicine, if settings.neutral { NEUTRAL.into() } else { format!("Time for {name}.") });
     }
     if let Some(bed) = day.bed {
         // Half an hour to wind down.
@@ -144,6 +172,7 @@ pub fn plan(settings: &Settings, day: &Day, date: NaiveDate) -> Vec<Reminder> {
         add(at.saturating_sub(30), Kind::Train, "You often train at this time. Do you want to go?".into());
     }
     if let Some((goal, days)) = &day.streak {
+        let goal = if settings.neutral { "A goal" } else { goal };
         let text = format!("{goal}: {days} days in a row. There is still time today, and a day off is fine too.");
         add(18 * 60 + 30, Kind::Streak, text);
     }
@@ -166,6 +195,15 @@ pub fn plan(settings: &Settings, day: &Day, date: NaiveDate) -> Vec<Reminder> {
     }
     if !day.calm_done {
         add(settings.calm, Kind::Calm, "One minute of slow breathing?".into());
+    }
+    if day.period.is_some_and(|d| (d - date).num_days() == AHEAD) {
+        // On purpose it does not say what it is about.
+        add(settings.journal, Kind::Cycle, "Something in your diary may come in the next days.".into());
+    }
+    if !day.outside.is_empty() {
+        let what = if settings.neutral { "A value".into() } else { day.outside.join(", ") };
+        let text = format!("{what}: outside your usual range for two days or more. Often that means little.");
+        add(RANGE_AT, Kind::Range, text);
     }
     keep(&mut out, settings.most);
     out
@@ -224,6 +262,25 @@ mod tests {
             assert!(list.iter().any(|r| r.kind == kind), "{kind:?}");
         }
         assert!(list.iter().all(|r| r.minute != 22 * 60 + 50) && list.windows(2).all(|w| w[0].minute <= w[1].minute));
+    }
+
+    #[test]
+    fn a_locked_phone_tells_nothing() {
+        let day = Day {
+            medicines: vec![(8 * 60, "Examplin".into())],
+            streak: Some(("20 calm minutes".into(), 4)),
+            period: Some(date("2026-03-04")),
+            outside: vec!["Resting heart rate".into()],
+            ..Day::default()
+        };
+        let settings = Settings { neutral: true, ..all_on() };
+        let list = plan(&settings, &day, date("2026-03-02"));
+        let text: String = list.iter().map(|r| format!("{} {} ", r.kind.title(), r.text)).collect();
+        for kind in [Kind::Cycle, Kind::Medicine, Kind::Range] {
+            assert!(list.iter().any(|r| r.kind == kind), "{kind:?}");
+        }
+        assert!(!["Examplin", "eriod", "ycle", "calm minutes", "heart"].iter().any(|w| text.contains(w)), "{text}");
+        assert!(!plan(&settings, &day, date("2026-03-03")).iter().any(|r| r.kind == Kind::Cycle));
     }
 
     #[test]

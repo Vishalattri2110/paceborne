@@ -20,6 +20,7 @@ use dioxus::prelude::*;
 use paceborne_core::Units;
 use paceborne_diary::{body::POUND, glucose::MG, mood, record, Entry, Item};
 
+pub mod clinic;
 pub mod cycle;
 pub mod food;
 pub mod food_add;
@@ -217,6 +218,7 @@ pub fn DiaryPage() -> Element {
                 NoteForm {}
             }
             div {
+                div { class: "rows", Row { icon: Icon::Clock, tone: "lamp", title: "One day on a line", text: "Sleep, steps, heart rate, mood and entries below each other", onclick: go(Page::DayLine) } }
                 div { class: "rows",
                     Row { icon: Icon::Water, tone: "water", title: "Water and drinks", onclick: go(Page::Water) }
                     Row { icon: Icon::Food, tone: "lamp", title: "Food", text: "Search, barcode, own foods and recipes", onclick: go(Page::Food) }

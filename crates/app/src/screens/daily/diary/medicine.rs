@@ -62,6 +62,9 @@ fn undo(daily: Daily, id: &str, due: Due) {
 }
 
 pub fn rhythm_text(m: &Medicine) -> String {
+    if m.times.is_empty() && m.rhythm != Rhythm::AsNeeded {
+        return "No times yet. Open it to set them.".into();
+    }
     let times: Vec<String> = m.times.iter().map(|t| clock(f64::from(*t))).collect();
     let when = match &m.rhythm {
         Rhythm::Daily => "Every day".to_string(),

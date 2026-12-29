@@ -171,6 +171,20 @@ pub struct Hours {
     pub of: u32,
 }
 
+impl Hours {
+    /// Hours without enough steps, and the longest run of them. With `running` the last hour that
+    /// has begun is not over and does not count.
+    pub fn still(&self, running: bool) -> (u32, u32) {
+        let (mut all, mut run, mut longest) = (0, 0, 0);
+        for moved in self.moved.iter().take((self.of as usize).saturating_sub(usize::from(running))) {
+            run = if *moved { 0 } else { run + 1 };
+            all += u32::from(!moved);
+            longest = longest.max(run);
+        }
+        (all, longest)
+    }
+}
+
 /// `steps` holds 24 hours as in `Day::hours`. The window runs from `first` up to `end`. `now` is the
 /// present hour for today, or nothing for a day that is over.
 pub fn hours(steps: &[f64], first: u32, end: u32, now: Option<u32>) -> Hours {
@@ -275,6 +289,7 @@ mod tests {
         steps[22] = 900.0;
         let h = hours(&steps, 8, 20, Some(14));
         assert_eq!((h.count, h.of, h.moved.len()), (2, 7, 12));
+        assert_eq!((h.still(false), h.still(true)), ((5, 3), (4, 3)));
         assert_eq!(hours(&steps, 8, 20, None).of, 12);
         assert_eq!(needs_a_walk(&steps, 8, 20, 10, 50), Some(250));
         assert_eq!((needs_a_walk(&steps, 8, 20, 9, 50), needs_a_walk(&steps, 8, 20, 21, 50)), (None, None));

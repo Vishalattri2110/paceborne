@@ -2,6 +2,7 @@
 /* Daily health */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .section-head.sub { margin: .25rem .25rem .625rem; align-items: center; }
+.card.form + .section-head.sub { margin-top: 1.25rem; }
 .big.mid { font-size: 2rem; padding-bottom: .25rem; }
 .big.mid small { font-size: .5em; }
 .screen section > .fine.after { padding: .625rem .25rem 0; }
@@ -86,8 +87,8 @@
 .hours .later { background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
 
 .words { display: flex; flex-wrap: wrap; gap: .5rem; }
-.words .chip { padding: 0 .875rem; }
-.words.weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3125rem; }
+.words .chip { padding: .25rem .875rem; flex: 0 1 auto; max-width: 100%; text-align: left; }
+.words.weekdays { display: grid; grid-template-columns: repeat(auto-fit, minmax(2rem, 1fr)); gap: .3125rem; }
 .words.weekdays .chip { padding: 0; min-width: 0; justify-content: center; font-size: .8125rem; }
 .explain h2 { margin-top: .5rem; }
 .explain .lead { font-size: 1.0625rem; }
@@ -119,13 +120,13 @@ label.pick { display: flex; align-items: center; justify-content: center; cursor
 .with-button .field { flex: 1; min-width: 0; }
 .dose .badge { width: auto; min-width: 3.25rem; padding: 0 .5rem; font-size: .9375rem; font-variant-numeric: tabular-nums; }
 .done-mark { color: var(--good); display: grid; } .done-mark.off { color: var(--soft); }
-.faces { display: grid; grid-template-columns: repeat(5, 1fr); gap: .25rem; }
+.faces { display: grid; grid-template-columns: repeat(auto-fit, minmax(2.875rem, 1fr)); gap: .25rem; }
 .faces button { display: flex; flex-direction: column; align-items: center; gap: .375rem; padding: .5rem .125rem; border-radius: 14px; font-size: .8125rem; font-weight: 560; color: var(--soft); text-align: center; line-height: 1.2; }
 .faces [aria-checked="true"] { background: var(--lamp-wash); color: var(--ink); }
-.face { width: 2.75rem; height: 2.75rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
-.face .eye { fill: currentColor; stroke: none; }
-.faces [aria-checked="true"] .face circle:first-child { fill: var(--lamp); stroke: none; }
-.faces [aria-checked="true"] .face { color: var(--lamp-ink); }
+.mood-face { width: 2.75rem; height: 2.75rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+.mood-face .eye { fill: currentColor; stroke: none; }
+.faces [aria-checked="true"] .mood-face circle:first-child { fill: var(--lamp); stroke: none; }
+.faces [aria-checked="true"] .mood-face { color: var(--lamp-ink); }
 .shares { display: flex; gap: 2px; height: 1rem; border-radius: 5px; overflow: hidden; }
 .shares i { min-width: 3px; background: var(--good); }
 .shares .below { background: var(--bad); } .shares .above { background: var(--lamp); }
@@ -275,7 +276,7 @@ label.pick { display: flex; align-items: center; justify-content: center; cursor
 .advice { display: grid; gap: .625rem; }
 .because { border-left: 3px solid var(--lamp); padding-left: .875rem; display: grid; gap: .375rem; }
 .because ul { padding-left: 1.125rem; }
-.talk { display: grid; gap: .75rem; }
+.chat-log { display: grid; gap: .75rem; }
 .said { justify-self: start; max-width: min(36rem, 88%); padding: .75rem 1rem; border-radius: 18px 18px 18px 6px; background: var(--card); box-shadow: var(--shadow); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .said small { color: var(--soft); display: block; margin-top: .5rem; }
 .said.mine { justify-self: end; background: var(--lamp-wash); border-radius: 18px 18px 6px 18px; box-shadow: none; }
@@ -331,3 +332,32 @@ label.pick { display: flex; align-items: center; justify-content: center; cursor
 .nap p { flex: 1; margin: 0; }
 .heart-line { display: grid; grid-template-columns: auto 1fr; gap: .5rem; margin-top: .5rem; }
 .heart-scale { display: flex; flex-direction: column; justify-content: space-between; font-size: .75rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+
+/* The nights of a week against the times that somebody set. */
+.stars { display: flex; justify-content: space-between; gap: 4px; margin-top: 12px; }
+.stars span { flex: 1; display: grid; justify-items: center; gap: 4px; color: var(--soft); }
+.stars i { width: 8px; height: 8px; margin: 8px; border-radius: 50%; border: 1px solid currentColor; }
+.stars .on svg { fill: currentColor; color: var(--sleep); }
+
+/* One day: every lane has the same 24 hours, with a mark every six. */
+.lane + .lane { margin-top: .875rem; }
+.lane-name { display: flex; justify-content: space-between; gap: 1rem; font-size: .875rem; margin-bottom: .25rem; }
+.lane-name span { color: var(--soft); text-align: right; }
+.lane-track { position: relative; height: 3.5rem; border-radius: 6px; overflow: hidden; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 25%), var(--sunk); }
+.lane-track svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lane-span { position: absolute; top: .75rem; bottom: .75rem; border-radius: 4px; background: var(--move); }
+.lane-span.sleep { background: var(--sleep); }
+.lane-span.water { background: var(--water); }
+.lane-step { position: absolute; bottom: 0; width: calc(100% / 24 - 2px); border-radius: 4px 4px 0 0; background: var(--move); }
+.lane-dot { position: absolute; width: 12px; height: 12px; margin: 0 0 -6px -6px; border-radius: 50%; background: var(--lamp-text); box-shadow: 0 0 0 2px var(--sunk); }
+.lane-dot.note-dot { background: var(--soft); }
+.lane-hours { margin-top: .25rem; }
+
+/* With very large letters the words of a row need the whole width: no picture, and the value below. */
+.rows { container-type: inline-size; }
+@container (max-width: 13rem) {
+  .rows .row { flex-wrap: wrap; }
+  .rows .row > .badge { display: none; }
+  .rows .row > .row-text { flex-basis: 6rem; }
+}
+.card { overflow-wrap: break-word; }

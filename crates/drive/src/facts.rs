@@ -20,6 +20,8 @@ pub enum What {
     Active,
     /// Hours of the day with some steps.
     Hours,
+    /// Kilocalories from movement, as a source counted them.
+    Energy,
     /// Minutes asleep in the night that ended on this day.
     Sleep,
     /// Millilitres.
@@ -38,12 +40,13 @@ pub enum What {
 }
 
 impl What {
-    pub const ALL: [What; 14] = [
+    pub const ALL: [What; 15] = [
         What::Steps,
         What::Distance,
         What::Floors,
         What::Active,
         What::Hours,
+        What::Energy,
         What::Sleep,
         What::Water,
         What::Calm,
@@ -62,6 +65,7 @@ impl What {
             What::Floors => "Floors",
             What::Active => "Active minutes",
             What::Hours => "Hours with movement",
+            What::Energy => "Energy from movement",
             What::Sleep => "Sleep",
             What::Water => "Water",
             What::Calm => "Calm minutes",
@@ -92,6 +96,7 @@ impl What {
             What::Active => many("active minute", "active minutes"),
             What::Calm => many("calm minute", "calm minutes"),
             What::Hours => many("hour", "hours"),
+            What::Energy => format!("{} kcal", units::count(value.round() as i64)),
             What::Sleep | What::Minutes => units::duration(value * 60.0),
             What::Water => format!("{:.1} l", value / 1000.0),
             What::Sets => many("set", "sets"),

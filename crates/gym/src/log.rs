@@ -3,7 +3,7 @@
 
 use crate::moves::{self, Gear, Group};
 use crate::timer::{Kind, Stage};
-use crate::workout::{Amount, Workout};
+use crate::workout::{Amount, Step, Workout};
 use chrono::NaiveDate;
 use paceborne_diary::Keep;
 use paceborne_health::{energy, Figure, Missing};
@@ -113,7 +113,7 @@ impl Log {
         let work: f64 = self
             .sets
             .iter()
-            .filter_map(|s| Some(energy::by_met(moves::find(&s.exercise)?.group.met(), s.seconds() / 60.0, kg)))
+            .filter_map(|s| Some(energy::by_met(moves::find(&s.exercise)?.met(), s.seconds() / 60.0, kg)))
             .sum();
         Figure::new("workout-energy", work.round(), "kcal").estimate()
     }
@@ -199,8 +199,9 @@ pub struct Next {
 /// First more repetitions, then more weight: the usual double progression. The step in weight is
 /// at most a tenth, as the position stand of the American College of Sports Medicine advises
 /// (2009, Med Sci Sports Exerc 41:687-708). It looks at the last time this exercise was done.
+/// Only strength grows like this: warming up, stretching and yoga keep their numbers.
 pub fn next(logs: &[Log], exercise: &str, planned: Amount) -> Option<Next> {
-    let e = moves::find(exercise)?;
+    let e = moves::find(exercise).filter(|e| matches!(e.group, Group::Legs | Group::Upper | Group::Core))?;
     let last = logs.iter().filter(|l| l.sets.iter().any(|s| s.exercise == exercise)).max_by_key(|l| l.start_ms)?;
     let sets: Vec<&Set> = last.sets.iter().filter(|s| s.exercise == exercise).collect();
     let kg = sets.iter().filter_map(|s| s.kg).reduce(f64::max);
@@ -219,7 +220,8 @@ pub fn next(logs: &[Log], exercise: &str, planned: Amount) -> Option<Next> {
     }
     let goal = value(planned);
     let (step, top) = if matches!(planned, Amount::Reps(_)) { (1, 15) } else { (5, 60) };
-    if least < goal {
+    // One step below the goal is where the last time led to, also when the plan has grown since.
+    if least < goal && (tired || least + step < goal) {
         let why = format!("Last time one set had {least} and not {goal}. Do {goal} in all sets first.");
         return Some(Next { amount: planned, kg, why });
     }
@@ -234,23 +236,29 @@ pub fn next(logs: &[Log], exercise: &str, planned: Amount) -> Option<Next> {
         return Some(Next { amount: make(8), kg: Some(more), why });
     }
     if least >= top {
+        let main = e.works.split(',').next().unwrap_or_default();
         let harder = moves::instead_of(exercise, &moves::Filter::default())
             .into_iter()
-            .find(|o| o.level > e.level && o.gear.is_none_or(|g| Some(g) == e.gear));
+            .find(|o| o.level > e.level && o.works.contains(main) && o.gear.is_none_or(|g| Some(g) == e.gear));
         let why = match harder {
             Some(h) => format!("You did {least} in all sets. {} would be the next step.", h.name),
             None => format!("You did {least} in all sets. Go slower, or keep it as it is."),
         };
         return Some(Next { amount: make(least), kg, why });
     }
-    let why = format!("All sets had {least}. A little more this time.");
+    let why = format!("All sets had {least} or more. A little more this time.");
     Some(Next { amount: make(least + step), kg, why })
+}
+
+/// The part of a workout that grows: what is done in rounds. Warming up and cooling down stay short.
+pub fn growing(w: &Workout) -> impl Iterator<Item = &Step> {
+    w.blocks.iter().filter(|b| b.rounds > 1).flat_map(|b| &b.steps)
 }
 
 /// A workout with the numbers for today.
 pub fn adapt(w: &Workout, logs: &[Log]) -> Workout {
     let mut out = w.clone();
-    for s in out.blocks.iter_mut().flat_map(|b| &mut b.steps) {
+    for s in out.blocks.iter_mut().filter(|b| b.rounds > 1).flat_map(|b| &mut b.steps) {
         if let Some(n) = next(logs, &s.exercise, s.amount) {
             (s.amount, s.kg) = (n.amount, n.kg.or(s.kg));
         }
@@ -317,6 +325,11 @@ mod tests {
         let harder = next(&[log(1, "squat", &[15, 16], None, None)], "squat", plan).unwrap();
         assert!(harder.why.contains("next step") || harder.why.contains("slower"), "{}", harder.why);
         assert!(next(&[], "curl", plan).is_none());
+        let grown = next(&[log(1, "curl", &[11, 11], None, None)], "curl", Amount::Reps(12)).unwrap();
+        assert!(grown.amount == Amount::Reps(12) && grown.why.contains("A little more"), "{}", grown.why);
+        let walked = Set { exercise: "march".into(), amount: Amount::Seconds(60), kg: None, left: None };
+        let warm = Log { sets: vec![walked], ..log(1, "curl", &[], None, None) };
+        assert!(next(&[warm], "march", Amount::Seconds(60)).is_none(), "a warm-up does not grow");
     }
 
     #[test]
@@ -325,5 +338,8 @@ mod tests {
         let sets: Vec<_> = crate::timer::stages(w).iter().filter_map(Set::of).collect();
         assert!(!sets.is_empty() && sets.iter().all(|s| moves::find(&s.exercise).is_some()));
         assert_eq!(adapt(w, &[]), *w);
+        let squats = [log(1, "squat", &[12, 12], None, None)];
+        let run = crate::ready::find("before-run").unwrap();
+        assert!(adapt(&run, &squats) == run && growing(&run).next().is_none(), "a warm-up stays as it is");
     }
 }

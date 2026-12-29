@@ -51,3 +51,26 @@ pub fn buzz(long: bool) {
 pub fn awake(on: bool) {
     system::ask(json!({ "do": "awake", "on": on }));
 }
+
+/// Plays one of the even sounds in place of the one before. Two seconds of noise beyond the end of
+/// the loop are mixed into its beginning, so that the seam is not heard.
+pub fn noise(s: &super::sounds::Sound, seconds: u32, fade: u32) {
+    let super::sounds::Sound { deep, from, to, wave, depth, .. } = s;
+    document::eval(&format!(
+        "{AUDIO}window.nightSound?.();const r=c.sampleRate,n=r*12,m=r*2,b=c.createBuffer(2,n,r);\
+for(let h=0;h<2;h++){{const d=b.getChannelData(h),x=new Float32Array(n+m);let l=0;\
+for(let i=0;i<n+m;i++){{const w=Math.random()*2-1;l=(l+.02*w)/1.02;x[i]={deep}?l*3:w*.35}}\
+for(let i=0;i<n;i++)d[i]=i<m?x[i]*Math.sqrt(i/m)+x[n+i]*Math.sqrt(1-i/m):x[i]}}\
+const s=c.createBufferSource(),p=c.createBiquadFilter(),q=c.createBiquadFilter(),g=c.createGain(),v=c.createGain(),t=c.currentTime;\
+s.buffer=b;s.loop=true;p.type='highpass';p.frequency.value={from};q.type='lowpass';q.frequency.value={to};\
+s.connect(p).connect(q).connect(g).connect(v).connect(c.destination);\
+if({wave}>0){{const o=c.createOscillator(),k=c.createGain();o.frequency.value=1/{wave};k.gain.value={depth}/2;g.gain.value=1-{depth}/2;o.connect(k).connect(g.gain);o.start();o.stop(t+{seconds})}}\
+v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.5,t+2);v.gain.setValueAtTime(.5,t+{seconds}-{fade});v.gain.linearRampToValueAtTime(0,t+{seconds});\
+s.start();s.stop(t+{seconds});\
+window.nightSound=()=>{{const e=c.currentTime;v.gain.cancelScheduledValues(e);v.gain.setTargetAtTime(0,e,.2);try{{s.stop(e+1)}}catch{{}}window.nightSound=null}}"
+    ));
+}
+
+pub fn quiet() {
+    document::eval("window.nightSound?.()");
+}

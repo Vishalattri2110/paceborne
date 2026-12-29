@@ -26,7 +26,7 @@ const MINUTE: i64 = 60_000;
 /// Nights that are needed for a mean of the stages.
 const ENOUGH: usize = 7;
 
-fn read(app: App, from_ms: i64, to_ms: i64, parts: usize) -> Line {
+pub fn read(app: App, from_ms: i64, to_ms: i64, parts: usize) -> Line {
     let readings = app.store().borrow().readings_of(Kind::Heart, from_ms, to_ms).unwrap_or_default();
     Line::new(&readings, from_ms, to_ms, parts)
 }
