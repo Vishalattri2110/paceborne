@@ -193,7 +193,12 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # A Mac that GitHub never handed out ends as "cancelled"; the other packages do not wait for it. A failed build does stop the release.
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && needs.check.result == 'success' && needs.android.result == 'success' && needs.linux.result == 'success'
+      && needs.windows.result == 'success' && needs.server.result == 'success'
+      && (needs.apple.result == 'success' || needs.apple.result == 'cancelled')
     needs: [check, android, linux, windows, apple, server]
     runs-on: ubuntu-24.04
     permissions:
@@ -211,6 +216,9 @@ jobs:
       # A draft until everything is there, so nobody ever sees half a release.
       - run: |
           (cd packages && sha256sum * > SHA256SUMS)
+          if [ "${{ needs.apple.result }}" != success ]; then
+            printf '\nGitHub had no Mac free to build on, so this release has no macOS and iPhone packages. The release before it may have them.\n' >> .github/release-notes.md
+          fi
           gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Paceborne $TAG" --notes-file .github/release-notes.md
           gh release upload "$TAG" packages/*
           gh release edit "$TAG" --draft=false --latest

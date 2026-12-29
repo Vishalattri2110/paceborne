@@ -3,7 +3,8 @@
 //! the project in `android/` around it.
 
 use crate::{
-    assets, copy, copy_all, dist, fresh, icon::Shape, images, make_dir, root, run, target_dir, version, write, Result,
+    assets, copy, copy_all, dist, fresh, icon::Shape, images, make_dir, notices, root, run, target_dir, version, write,
+    Result,
 };
 use std::{
     env,
@@ -24,7 +25,7 @@ fn given(name: &str) -> Option<OsString> {
     env::var_os(name).filter(|v| !v.is_empty())
 }
 
-fn sdk() -> Result<PathBuf> {
+pub fn sdk() -> Result<PathBuf> {
     let dir =
         given("ANDROID_HOME").or_else(|| given("ANDROID_SDK_ROOT")).ok_or("set ANDROID_HOME to the Android SDK")?;
     Ok(dir.into())
@@ -61,6 +62,7 @@ fn library(triple: &str, kotlin: &Path) -> Result<PathBuf> {
     // The web view looks for `main` by its name, so the library has to show it. Pages of 16 KB are
     // what newer phones use.
     let flags = "-C link-arg=-landroid -C link-arg=-llog -C link-arg=-Wl,--export-dynamic -C link-arg=-Wl,-z,max-page-size=16384";
+    notices::gather("paceborne-android", Some(triple))?;
     let mut cargo = Command::new(env!("CARGO"));
     cargo
         .current_dir(root())

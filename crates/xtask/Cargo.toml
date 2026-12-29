@@ -13,5 +13,6 @@ publish = false
 [dependencies]
 png = "0.18"
 serde = { workspace = true }
+serde_json = { workspace = true }
 sha2 = "0.11"
 toml = "1"

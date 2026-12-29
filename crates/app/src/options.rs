@@ -7,6 +7,7 @@ pub const HELP: &str = "Paceborne: health, activity and story running in one pri
 Usage: paceborne [options]
 
   --sample           Start with a made-up person. Nothing is saved.
+  --tour             With --sample: show the app by itself, for the demo videos.
   --server ADDRESS   With --sample: use this server, and fill it with made-up friends when it is empty.
   --code CODE        The code of an empty server, from its log.
   --screen NAME      Open on one screen, such as today, train, story, health, live or settings.
@@ -19,6 +20,7 @@ Usage: paceborne [options]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Options {
     pub sample: bool,
+    pub tour: bool,
     pub server: Option<String>,
     pub code: Option<String>,
     pub screen: Option<String>,
@@ -58,6 +60,7 @@ impl Options {
         while let Some(arg) = args.next() {
             match arg.as_str() {
                 "--sample" => options.sample = true,
+                "--tour" => options.tour = true,
                 "--server" => options.server = args.next(),
                 "--code" => options.code = args.next(),
                 "--screen" => options.screen = args.next(),

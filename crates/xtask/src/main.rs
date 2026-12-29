@@ -4,8 +4,10 @@
 mod android;
 mod assets;
 mod check;
+mod demo;
 mod icon;
 mod images;
+mod notices;
 mod package;
 
 use std::{
@@ -22,9 +24,12 @@ const HELP: &str = "Usage: cargo xtask <command>
 
   check                   Fail if git tracks, or would add, a binary file, an image or a file without its licence line
   assets                  Fetch the files listed in assets.toml into generated/
+  licences                Gather the licences of the libraries into generated/
   icons [DIR]             Draw the app icon as PNG, ICO and ICNS (default dist/icons)
   package TARGET          Build a release package for one target:
                             android, android-emulator, linux, windows, macos, ios, ios-sim
+  demo PLATFORM           Record the tour of the running app as a video:
+                            android, ios-sim, linux, windows, macos
 
 The version of a package comes from PACEBORNE_VERSION, or from Cargo.toml.";
 
@@ -34,12 +39,14 @@ fn main() -> ExitCode {
     let result = match (arg(0), arg(1)) {
         (Some("check"), _) => check::run(),
         (Some("assets"), _) => assets::fetch().map(drop),
+        (Some("licences"), _) => notices::gather("paceborne-app", None),
         (Some("icons"), dir) => images::write_all(Path::new(dir.unwrap_or("dist/icons"))),
         (Some("package"), Some("android")) => show(android::package(false)),
         (Some("package"), Some("android-emulator")) => show(android::package(true)),
         (Some("package"), Some(target)) => {
             package::package(target).map(|all| all.iter().for_each(|p| println!("{}", p.display())))
         }
+        (Some("demo"), Some(platform)) => demo::run(platform),
         _ => {
             println!("{HELP}");
             Ok(())
