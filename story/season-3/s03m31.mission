@@ -5,7 +5,7 @@ season 3
 number 31
 minutes 28
 needs s03m30
-summary Bee has gone out with a biscuit tin under her arm. There are a hundred and fifty-four letters in it, and they were all addressed to somebody who could have had them.
+summary Bee has gone out with a biscuit tin under her arm. There are a hundred and sixty-six letters in it, and they were all addressed to somebody who could have had them.
 want books, rope, tins
 
 scene start
@@ -37,7 +37,7 @@ scene 39%
   sfx radio-on
   BEE: You can sit there. I'm nearly done. I'm putting them in order.
   pause 2
-  BEE: It's one every Sunday. I've missed two, I had chicken pox. I didn't know where to send them, so I kept them. I thought that he'd like to read them all at once. It'd be like a book.
+  BEE: It's one every Sunday. I've missed two, I had chicken pox. Iona had them, before. She went red whenever I gave her one. Then she gave me the tin. I thought that he'd like to read them all at once. It'd be like a book.
   pause 3
   BEE: This one's about the seal. This one's about when I was the mayor. This one just says that it rained.
   pause 3

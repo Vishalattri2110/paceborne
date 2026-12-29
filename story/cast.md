@@ -157,3 +157,15 @@ role A sailor from Averay, who is not supposed to be here
 voice woman, 19, Northern Irish, quick and breathless
 sound Light, forward, up and down like a small boat. Questions pile up on each other. When something matters she suddenly has very few words.
 about Has listened to Harrow under a blanket since she was sixteen and knows everybody by voice. Her grandmother is the reason that nobody answers. Her brother Danny stands in the kelp sheds.
+
+## constance: Constance Bell
+role Chair of the Averay Meeting
+voice woman, 74, Northern Irish, slow and formal
+sound Deep for a woman, dry, every word weighed and put down. Reads aloud as if in chapel. Never interrupts, and cannot be interrupted.
+about Kept a school, then a harbour, then three and a half thousand strangers. She made the rule that nobody answers Harrow. She has a reason, and she has let people think that it is pride.
+
+## nairn: Gregor Nairn
+role Keeper of the harbour light at Averay
+voice man, 45, Scottish Highland, soft and halting
+sound Light and breathy, almost a whisper, with the lilt of somebody whose first language was not English. Starts a sentence, looks at it, and starts another. Quite unlike Tam.
+about Second engineer of the Margaret Fell. He gave away his place in the lifeboat without a thought and has thought about nothing else since. He has a stove full of first lines.

@@ -1021,7 +1021,7 @@ The traffic regulations, all of them. Every race since he was nine. A horse, sol
 
 *Underneath, pressed so hard that it has gone through to page 63:* HOW MANY IS ALL.
 
-## this-weeks: Number 155
+## this-weeks: Number 167
 *Dear Dad.*
 
 *I know.*
@@ -1064,3 +1064,330 @@ THINGS I KNOW ABOUT HARROW. There are 172 steps. Tam says "aye" two ways. Dilys 
 THINGS I DON'T KNOW. If they'll be cross.
 
 *Below, all in one line, thirty-eight first names. The last is* **Danny.**
+
+## by-ear: Harrow, by Ear
+*A plan drawn by K. Bell, aged sixteen, and corrected at nineteen.*
+
+~~Kitchen (left).~~ Right. ~~Roz (beard).~~ No. Gerald: *smaller, crosser.* Stairs: 172, correct, counted.
+
+**Tam:** *exactly.*
+
+**Iona:** I thought that she'd be older. She looks like somebody who's been waiting for a bus. *She made me a hot water bottle. I didn't ask.*
+
+*In another hand, with an arrow to the kitchen:* It smells of onions and wet dog. K., you owe me a pound. *D. B.*
+
+## equal-shares: Agreement for the Loan of a Boat
+**Between** S. Tranter *(left)* **and** N. Tranter *(right)*, not being on speaking terms, **and** Harrow Light.
+
+1. The boat is to be brought back.
+
+2. If only half is brought back it is to be the front half, so that neither gains.
+
+3. The white line is not to be painted out. *(S. T.)* Agreed. *(N. T.)*
+
+4. *(In pencil, in both hands, one word each:)* mind how you go
+
+## sail-list: The Sail of the *Equal Shares*
+Velvet, green, 2 (bedroom). Tent, army, 1. Tablecloth, no. 9, gravy. Ballroom, red, 4. Apron. Sacks, flour, 31. Deck chairs, 6. Banner, SORREL SCHOOL SPORTS. Cassock (vicar's, "I shan't be needing it for the moment"). Flag, 1.
+
+At the top: a christening robe.
+
+*No nets. Knickers: one pair, very large, very strong, no name given. We know who you are.*
+
+## seven-places: On the Kitchen Door
+**THE EQUAL SHARES. SEVEN PLACES.**
+
+1. R. Tucker *(it will break)*
+2. N. Wray *(he knows the way)*
+3. K. Bell *(she knows the people)*
+4. Dr Pillai *(is she sure?)*
+5. F. Okoro *(sash)*
+6. The courier *(is six)*
+7. *Written, rubbed out, written, rubbed out, and written:* **C. Breen.**
+
+*Underneath, in a small neat hand:* Bee Nairn, not going. It is not because I am scared. B. N.
+
+## dead-letters: Outgoing
+**To the Pan.** *To the Lunds, late of number 7.* To Class 5B. To P. Carney (contains wick, do not bend). To Whoever Was On the Radio. To My Wife, If. To the man in the green anorak who gave me his flask. To Mum. To Mum. To Mum.
+
+**No address:** 1.
+
+*Weight, 11 lb. Postage due, nothing. I. Parry, relief postman.*
+
+## bound-out: Log of the *Equal Shares*
+**07:10** Left Harrow slip on the ebb. Wind none. Engine: one courier, on a belt.
+
+**Aboard:** seven. Letters, 406. Loaves, 22. Boots, C. Breen's: *left in hall, by arrangement.*
+
+**07:14** Cook of Harrow observed in the sea, or very near it, shouting.
+
+**07:31** Light still in sight.
+
+**09:00** Light still in sight. *I think that I am imagining it now. N. W.*
+
+## whale: Engine Room Report
+**Engine:** good, a little thirsty. **Belt:** squeaks on the left foot. *R. T.*
+
+**Sighted, 14:20:** one whale. Kept station on the courier for thirty-five minutes. Left without giving a reason.
+
+*Doctor Pillai wishes it noted that she counted its breaths. Four to the hour of ours. She did not write down why she wanted to know.*
+
+## good-intent: The *Good Intent*
+**Position:** a long way from anywhere. **Heading:** east, wheel tied.
+
+**On board:** two oars, one mug, one wireless (channel marked in red nail varnish), one knitted hat, unfinished, needles still in. A tin of shortbread with a ribbon on, and a card.
+
+*The card:* FOR WHOEVER IS ON THE RADIO. YOU SOUND AS IF YOU COULD DO WITH IT.
+
+## head-to-wind: Log of the *Equal Shares*
+**Third day.** Gale, six hours. Nose to it throughout.
+
+**Lost:** kettle, bucket, one sash (in use), F. Okoro's breakfast.
+
+**Not lost:** anybody. Any letter. *I went and counted. N. W.*
+
+**White line:** still down the middle. *Both halves got equally wet.*
+
+## averay-rule: Rules of the Meeting
+*Painted on a board on the quay at Averay. The paint is good. It has been done again each year.*
+
+1. Every house takes one more than it has room for.
+
+2. Work is shared. So is what comes of it.
+
+3. That no person of Averay shall hold conversation with any person of the mainland.
+
+*Under 3, at about the height of a child, somebody has scratched with a nail:* why
+
+*Somebody has filled it in. Somebody has scratched it again.*
+
+## to-the-hens: Overheard on Averay
+**To a hen:** "You'd wonder, wouldn't you, if Jem ever got his biscuit."
+
+**To a gatepost:** "I'd have written. I'd got the paper and everything."
+
+**To a horse:** "Ask if Dilys is eating."
+
+**To a drain:** "This is a good evening for it, whoever's down there."
+
+**To nobody:** "That's them. That's really them. Look at the state of the boots."
+
+*Collected by K. Bell, from the boat, with a telescope.*
+
+## quiet-please: On the Door of the Long Shed
+**QUIET, PLEASE.**
+
+*Rota, week of 14 April. Washing, Mon. Hair, Wed. Collars, Thurs. (C. B.) Shoes, Sat.*
+
+*Observations, in Constable Innes's careful capitals, over a year:*
+
+NO CHANGE. NO CHANGE. NO CHANGE. AT 7 P.M. THEY LEAN FORWARD A LITTLE. NO CHANGE.
+
+## dear-bee: From the Stove at the Harbour Light
+*Pieces that did not burn.*
+
+Dear Bee,
+
+Dear Bee, You will be wondering
+
+Dear Bee, This is your
+
+Dear Beatrice
+
+Dear Bee, I heard about the seal
+
+Dear Bee, I do not know how to
+
+Dear Bee, It was a good joke about the bucket. I laughed at
+
+Dear Bee,
+
+## private-whist: Report, Constable R. Innes
+**Thursday. 18:58.** Proceeded to the premises of Mrs Quigg on information received (noise like a ham).
+
+**19:04.** Observed courier leaving at speed. Shouted "Halt." Courier did not halt. *Very satisfactory.*
+
+**19:25.** Examined pantry. One ham.
+
+**19:26.** Bicycles in yard, 31. Asked Mrs Quigg to account for them. She said that she collected them.
+
+*No further action. Mrs Q. to turn it up a bit, as it cannot be heard from the road.*
+
+## spare-chair: Twelve Crofts, North Road
+**Chairs kept:** Keir, 1. Dunne, 2. Ferris, 1. Bell (Alfie's), 1. Ross, 1, and a high chair. Mackie, 3. Old Lamont, 1, *facing the wall, he said, they had not been on good terms.*
+
+**The far croft:** 2.
+
+*There was no letter for the far croft. The courier was given one to take back. It says:* Did she get as far as you?
+
+## nine-boats: Nine Boats
+*In a small clear teacher's hand, on squared paper, folded to fit a glove.*
+
+*Provider*, 4. *Morning Star*, 9. *Two Sisters*, 6. *Marigold*, 5. *Bright Hour*, 14. *Ailsa*, 3. *Try Again*, 11. *Dunlin*, 9. *Good Intent*, 2.
+
+**63.**
+
+*Names on the back. Beside each, the date that they left. Beside eleven of them, a small tick, and at the foot:* These were mine.
+
+## clear-air: Station Log, Harrow
+**02:14** Averay party, C. Breen. All seven well.
+
+**02:20 to 02:41** *(Sixty-three names, in ink, very neat. No word crossed out. The last nine lines are in a different hand, which is Bee Nairn's.)*
+
+**02:45** *B. N.:* She is not crying she is just sitting. I have made her tea. I made one for me as well.
+
+**03:10** *B. N.:* It's cold now. I'm making another one.
+
+## carrier: What the Constable Wrote
+**19:00.** Nothing.
+
+**19:01.** Nothing.
+
+**19:05.** Nothing. Checked own set (evidence). Nothing.
+
+**19:09.** Persons in street, about 40. Persons in street, about 200. Persons in street, all of them.
+
+**19:20.** Mrs Bell spoke from a fish box for one hour. At the end of it nobody said anything, and then everybody did. *I did not write it down. I was in it.*
+
+**21:00.** Asked to clear the street. Did not. *R. I.*
+
+## shells: The Fourth Vote
+**Shells:** 2,180. **Stones:** 904. **Buttons:** 1.
+
+*Motion of Mrs Ferris, far croft, carried without a count:* That nobody shall sail from this place between the first of October and the last of March, not for love, not for anybody, and that Harrow be asked to say so too, every night, at seven, after the "good evening."
+
+*Motion of A. Bell, aged 7:* That he won. *Laid on the table.*
+
+## good-evening: Station Log, Harrow
+**Sunday, 19:52.** *(In pencil.)* Averay answered.
+
+*(Nothing else on the page. Then, on the next, in ink:)*
+
+**Monday, 07:00.** Good morning. This is Harrow Light. It's Monday. If you're thinking of getting into a boat, don't. Not till May. We're not going anywhere. *We'll come and get you. I. R.*
+
+## two-ls: Thirty-Eight Answers
+"Fish." "Good night, Dilys." "It was the butler." "Two Ls." "I'd have gone by the bridge." "Bless you." "It's not a stoat, it's a weasel." "Happy birthday, Bee." "No, that's Tuesday." "I like the hoovering." "Yes." "Yes." "Yes." "I am." "Who won?"
+
+**Each has lost** what it was that they had been waiting longest to say. *None of them minds. "I'd said it," said Mrs Innes. "I must have. It's gone."*
+
+## come-as: Results
+COME AS YOUR FAVOURITE. *Judge, Mrs C. Bell.*
+
+1. Mr Dunne (Femi Okoro). *Ham.*
+2. Mrs Lund (the Goat).
+3. R. Innes (Obadiah Crane). *"He just stood at the window and sighed. Uncanny."*
+
+7. A dog (Captain Toast).
+
+9. A visitor (Femi Okoro). *Enthusiastic. Lacks the voice.*
+
+*Special mention:* Rosie Ferris, 8, who came as the courier, and handed everybody something.
+
+## comma: Sailing List, Boat 1, *Equal Shares*
+R. Tucker, N. Wray, Dr Pillai, F. Okoro, C. Breen, K. Bell, the courier.
+
+Rose Lund, *and cat*. Mrs Ferris, far croft, *"I should like to see where she was going."* The Ross brothers, 2. A. Bell, 7, *found under a tarpaulin at 09:30. Put off. Found again at 10:10.*
+
+And in a different pen, squeezed in at the bottom: **G. Nairn.**
+
+## in-line: The Candles
+**High Candle and Low Candle, Port Sorrel.** Two fixed lights. *In line, bearing 078, they lead in clear of the mole and the bank.*
+
+*Out of use from the Night of the Boats.*
+
+*Relit in fog, 11 May. Keepers for the night:* G. Adeleke, J. Thwaite, D. Carney.
+
+**Came in by them:** *Equal Shares, Heron, Welcome, Little Annie, Boy James, Sea Pink, Patience, Second Thoughts, Ruth.*
+
+*Grandson, Averay, 7 May. 7 lb. Named Douglas. They have asked if he would mind.*
+
+## nineteen-questions: Questions, in Order
+1. Why have you got a beard. *Answered.*
+2. Did it hurt. *Answered. Crab song.*
+3. Did you hear me. *Yes.*
+4. **Why didn't you.**
+5. Can you still do the thing with the coin.
+6. What is Averay like.
+7. Why didn't you. *(In case number 4 was not a good answer.)*
+
+*The others are folded under. At the bottom:* 19. Are you stopping.
+
+## both: Table of Houses, Revised
+**WHOSE IT WAS | WHO IS IN IT | OUTCOME**
+
+7 Low Harrow | P. & H. Lund | Dennis, Dennis, Joy | **Both.** Attic.
+
+Hollin, end house | A. Speight | 6 cows | **Both.** *Mr Speight to have the parlour.*
+
+Fish Street 12 | nobody has come | R. Hallam's flour | **Leave the light on.**
+
+*34 disputed. Both, 29. Swapped, 3. Shouting, 1. Cows, 1. J. A.*
+
+## green-pen: Exhibit A
+**HARBOUR BOARD. EMERGENCY ORDER No. 1.**
+
+ALL PERSONS WILL PROCEED ON FOOT TO THE NEAREST HARBOUR.
+
+*Signed in green. Time, 18:20. Typed by J. Aldridge. There is one typing error, "habrour", in the second paragraph. It has been put right by hand.*
+
+*In the margin, in pencil, three and a half years old, very faint:* Do you want me to send this? J. A. *There is no reply beside it.*
+
+## the-table: The Table
+FERRY HALL, PORT SORREL. *Open daily, 9 until dark. Pull up a chair.*
+
+**Book 1, page 1.** *In his handwriting, much crossed out.*
+
+~~J. Aldridge states that~~ ~~Miss Aldridge says~~ I had no umbrella. It was not that I forgot it. I stood in front of the stand, and looked at it, and thought: if I take that, then I am going home.
+
+*Read back four times. Correct.* **J. A.**
+
+## barley: Book of Bets, F. Rourke
+**The Boaties to win:** 14 pies, a hen, one promise. **The Stayers:** 9 pies, a bicycle pump, N. Breen's good name.
+
+**Jem to say that he let them:** *paid out.*
+
+**That it will not end in singing:** no takers.
+
+**Dead heat:** one bet, one button, *placed at ten in the morning by B. Nairn.* "They'll have to." *Odds, 100 to 1. Paid, one hundred buttons, over some weeks.*
+
+## bandstand: Licence
+**This is to certify** that F. Rourke *(no fixed abode)* and I. Tull *(formerly fixed)* are licensed to be together in one sidecar, on all roads, by day and by night, without limit.
+
+**Conditions:** 1. Lights. 2. He is to say where he got it. 3. She is to sit down sometimes. 4. Offences to be recorded, *but only for pleasure.*
+
+*Witnesses:* J. Aldridge. The courier *(a click)*. Machine Number Nine *(by proxy; a small blue bear).*
+
+## first-night: Card on the Harrow Desk
+*In Iona's writing:*
+
+**TALK.**
+
+*Below it, in green, K. Bell:*
+
+1. Check the DATE on the page.
+2. Check it again.
+3. If you can't think of anything there is always a cup.
+
+*And at the bottom, in an old square hand, pressed hard:*
+
+4. *Stay on.*
+
+## six-lamps: Lamps on the Teeth
+S. Ellery, master. F. Quill. H. Rudd. E. Toller, second mate. B. Sallis, *whose aunt was not called Margaret.*
+
+**Sheila Bright, passenger.** *Hats. Three sugars.*
+
+*Twelve jars were taken in on the fourth anniversary, washed, and given back to the people whose names are on them. G. Nairn has his on the window sill. He keeps a coin in it.*
+
+*N. Wray's is on the desk at Harrow. It was gooseberry.*
+
+## to-the-minute: Tide Tables, Harrow Head
+**19 Nov.** LW 22:18. HW 04:31.
+
+*In the margin, all the way down the page and for four years of pages before it, in pencil:* WRONG. WRONG. 40 min early. WRONG. 40 min. *Why.* WRONG.
+
+*And here, at the foot, in a shaky hand:*
+
+A tick.
+
+*T. Orrock. Witnessed, B. Nairn.*
