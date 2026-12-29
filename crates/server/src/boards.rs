@@ -27,7 +27,12 @@ impl Ask<'_> {
             .prepare_cached("SELECT person, club, seen, body FROM challenges WHERE id=?")
             .and_then(|mut q| {
                 q.query_row([id], |r| {
-                    Ok((r.get::<_, i64>(0)?, r.get::<_, Option<String>>(1)?, unword::<Seen>(&r.get::<_, String>(2)?), r.get::<_, String>(3)?))
+                    Ok((
+                        r.get::<_, i64>(0)?,
+                        r.get::<_, Option<String>>(1)?,
+                        unword::<Seen>(&r.get::<_, String>(2)?),
+                        r.get::<_, String>(3)?,
+                    ))
                 })
             })
             .fine()?;
@@ -57,7 +62,10 @@ impl Ask<'_> {
 impl Do for Challenges {
     fn run(self, ask: &Ask) -> Res<Vec<Challenge>> {
         ask.me()?;
-        let ids = ask.all("SELECT id FROM challenges WHERE ends>? ORDER BY ends LIMIT 500", [ask.now - 30 * DAY], |r| r.get::<_, String>(0))?;
+        let ids =
+            ask.all("SELECT id FROM challenges WHERE ends>? ORDER BY ends LIMIT 500", [ask.now - 30 * DAY], |r| {
+                r.get::<_, String>(0)
+            })?;
         let mut all = Vec::new();
         for id in ids {
             match ask.challenge(&id) {
@@ -96,7 +104,10 @@ impl Do for SetChallenge {
         let id = if c.id.is_empty() { new_id() } else { c.id };
         if ask.has("SELECT 1 FROM challenges WHERE id=?", [&id])? {
             ask.my_challenge(&id)?;
-            ask.put("UPDATE challenges SET ends=?2, seen=?3, body=?4 WHERE id=?1", params![id, body.to_ms, word(&c.seen), json(&body)])?;
+            ask.put(
+                "UPDATE challenges SET ends=?2, seen=?3, body=?4 WHERE id=?1",
+                params![id, body.to_ms, word(&c.seen), json(&body)],
+            )?;
         } else {
             ask.put(
                 "INSERT INTO challenges(id, person, club, ends, seen, body) VALUES(?,?,?,?,?,?)",
@@ -142,7 +153,8 @@ impl Do for GetBoard {
              {enough} AND {VISIBLE} GROUP BY i.person ORDER BY 2 {order}, 3 LIMIT 500"
         );
         let sports: Vec<&str> = c.sports.iter().map(|s| s.key()).collect();
-        let places = ask.places(&sql, params![me, self.id, c.from_ms, c.to_ms, json(&sports), c.meters.unwrap_or(0.0)])?;
+        let places =
+            ask.places(&sql, params![me, self.id, c.from_ms, c.to_ms, json(&sports), c.meters.unwrap_or(0.0)])?;
         Ok((c, places))
     }
 }

@@ -2,7 +2,10 @@
 //! Every question to the server with its answer. Each is sent as JSON to `/api/` and its path.
 
 use crate::types::*;
-use paceborne_core::geo::{Bounds, Pos};
+use paceborne_core::{
+    geo::{Bounds, Pos},
+    Sport,
+};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 
 pub trait Call: Serialize + DeserializeOwned + Send + 'static {
@@ -27,7 +30,7 @@ macro_rules! calls {
 
 calls! {
     // Accounts
-    Hello "hello" {} -> Server;
+    Hello "hello" {} -> Greeting;
     SignUp "sign-up" {
         name: String, password: String, shown: String,
         /// Of a friend or of the owner. The first account needs the code from the log of the server.

@@ -26,14 +26,21 @@ struct Who<'a> {
 
 impl World {
     fn new() -> World {
-        let conf = Conf { name: "Club".into(), open: false, address: String::new(), code: "first".into(), room: 100_000 };
+        let conf =
+            Conf { name: "Club".into(), open: false, address: String::new(), code: "first".into(), room: 100_000 };
         let server = Server::open(Path::new(""), conf).unwrap();
         server.clock.store(NOW, Ordering::Relaxed);
         World { server }
     }
 
     fn sign_up(&self, name: &'static str, invite: String) -> Res<Who<'_>> {
-        let call = SignUp { name: name.into(), password: format!("{name} has a long one"), shown: String::new(), invite, device: "Phone".into() };
+        let call = SignUp {
+            name: name.into(),
+            password: format!("{name} has a long one"),
+            shown: String::new(),
+            invite,
+            device: "Phone".into(),
+        };
         self.server.call(None, call).map(|p| Who { world: self, token: p.token, name })
     }
 
@@ -133,7 +140,9 @@ fn accounts_need_a_code_or_an_invitation() {
 fn passwords_are_guarded() {
     let w = World::new();
     let [ann] = w.people(["ann"]);
-    let sign_in = |password: &str| w.server.call(None, SignIn { name: "ann".into(), password: password.into(), device: "Desk".into() });
+    let sign_in = |password: &str| {
+        w.server.call(None, SignIn { name: "ann".into(), password: password.into(), device: "Desk".into() })
+    };
     let other = sign_in("ann has a long one").unwrap().token;
     assert_eq!(ann.ask(Devices {}).unwrap().len(), 2);
     ann.ask(SetPassword { old: "ann has a long one".into(), new: "another long one".into() }).unwrap();
@@ -254,7 +263,10 @@ fn cheers_comments_and_mutes() {
     assert_eq!(cat.refused(Say { id: item.clone(), text: "Hi".into() }), Why::NotFound);
     let said = ben.ask(Say { id: item.clone(), text: "  Well done  ".into() }).unwrap();
     let seen = ann.ask(GetItem { id: item.clone() }).unwrap();
-    assert_eq!((seen.0.cheers, seen.0.comments, seen.1[0].text.as_str(), seen.1[0].can_delete), (1, 1, "Well done", true));
+    assert_eq!(
+        (seen.0.cheers, seen.0.comments, seen.1[0].text.as_str(), seen.1[0].can_delete),
+        (1, 1, "Well done", true)
+    );
     cat.ask(Unsay { id: said.id.clone() }).unwrap();
     assert_eq!(ann.ask(GetItem { id: item.clone() }).unwrap().1.len(), 1);
     ann.ask(Unsay { id: said.id }).unwrap();
@@ -291,7 +303,9 @@ fn news_of_what_others_did() {
 fn pictures_go_with_their_post() {
     let w = World::new();
     let [ann, ben] = w.people(["ann", "ben"]);
-    let post = |picture: &str| ann.ask(Post { text: "Look".into(), seen: Seen::Me, club: None, picture: Some(picture.into()) });
+    let post = |picture: &str| {
+        ann.ask(Post { text: "Look".into(), seen: Seen::Me, club: None, picture: Some(picture.into()) })
+    };
     assert!(post("bm90IGEgcGljdHVyZQ==").is_err());
     let id = post("iVBORw0KGgoAAAA=").unwrap();
     assert!(id.picture);
@@ -382,19 +396,29 @@ fn an_event_every_week() {
     assert_eq!(names(ann.ask(Events { near: None }).unwrap().remove(0).came), ["ben"]);
     w.later(3 * HOUR);
     let next = ann.ask(Events { near: None }).unwrap().remove(0);
-    assert_eq!((next.at_ms, next.going.len(), names(next.came)), (NOW + HOUR + 7 * 24 * HOUR, 0, vec!["ben".to_string()]));
+    assert_eq!(
+        (next.at_ms, next.going.len(), names(next.came.clone())),
+        (NOW + HOUR + 7 * 24 * HOUR, 0, vec!["ben".to_string()])
+    );
     // Only an event for everybody has a file for strangers.
     assert!(w.server.event_file(&made.id).is_err());
     ann.ask(SetEvent { event: Event { seen: Seen::All, ..next }, club: Some(club) }).unwrap();
     let file = w.server.event_file(&made.id).unwrap();
-    assert!(file.contains("SUMMARY:Tuesday\; easy\\, 5 km\r\n") && file.contains("INTERVAL=7"), "{file}");
+    assert!(file.contains("SUMMARY:Tuesday\\; easy\\, 5 km\r\n") && file.contains("INTERVAL=7"), "{file}");
 }
 
 #[test]
 fn a_challenge_counts_only_what_i_may_see() {
     let w = World::new();
     let [ann, ben, cat] = w.people(["ann", "ben", "cat"]);
-    let challenge = Challenge { title: "Most km".into(), from_ms: NOW - 24 * HOUR, to_ms: NOW + 24 * HOUR, seen: Seen::All, sports: vec![Sport::Run], ..Challenge::default() };
+    let challenge = Challenge {
+        title: "Most km".into(),
+        from_ms: NOW - 24 * HOUR,
+        to_ms: NOW + 24 * HOUR,
+        seen: Seen::All,
+        sports: vec![Sport::Run],
+        ..Challenge::default()
+    };
     let id = ann.ask(SetChallenge { challenge, club: None }).unwrap().id;
     for who in [&ben, &cat] {
         who.ask(JoinChallenge { id: id.clone(), on: true }).unwrap();
@@ -409,7 +433,15 @@ fn a_challenge_counts_only_what_i_may_see() {
     };
     assert_eq!(board(&ann), [(1, "ben".into(), 6000.0), (2, "ann".into(), 3000.0)]);
     assert_eq!(board(&cat).len(), 3);
-    let fastest = Challenge { title: "Fastest 3 km".into(), aim: Aim::Fastest, meters: Some(3000.0), from_ms: NOW - 24 * HOUR, to_ms: NOW + HOUR, seen: Seen::All, ..Challenge::default() };
+    let fastest = Challenge {
+        title: "Fastest 3 km".into(),
+        aim: Aim::Fastest,
+        meters: Some(3000.0),
+        from_ms: NOW - 24 * HOUR,
+        to_ms: NOW + HOUR,
+        seen: Seen::All,
+        ..Challenge::default()
+    };
     let id = ann.ask(SetChallenge { challenge: fastest, club: None }).unwrap().id;
     ann.run("fast", NOW - 3 * HOUR, 240.0, Seen::All);
     assert_eq!(ann.ask(GetBoard { id: id.clone() }).unwrap().1[0].value, 720.0);
@@ -491,7 +523,8 @@ fn people_who_ran_together_are_found() {
     let two = ben.run("1", NOW - 5 * HOUR + 10_000, 362.0, Seen::All).id;
     // The same way an hour later is not together.
     cat.run("1", NOW - 4 * HOUR, 360.0, Seen::All);
-    let with = |id: &str| cat.ask(GetItem { id: id.into() }).unwrap().0.with.into_iter().map(|p| p.name).collect::<Vec<_>>();
+    let with =
+        |id: &str| cat.ask(GetItem { id: id.into() }).unwrap().0.with.into_iter().map(|p| p.name).collect::<Vec<_>>();
     assert_eq!((with(&one), with(&two)), (vec!["ben".to_string()], vec!["ann".to_string()]));
     assert_eq!(cat.ask(GetTogether { id: one.clone() }).unwrap().len(), 2);
     assert_eq!(cat.refused(LeaveTogether { id: one.clone() }), Why::NotAllowed);
@@ -505,10 +538,14 @@ fn a_live_position_ends_and_leaves_nothing() {
     let [ann, ben, cat] = w.people(["ann", "ben", "cat"]);
     ben.follow(&ann);
     let live = ann.ask(StartLive { title: "<b>Long run</b>".into(), hours: 2, followers: true }).unwrap();
-    let spots = |from: u32| (from..from + 50).map(|i| {
-        let p = HOME.moved(90.0, f64::from(i) * 30.0);
-        Spot { t: i as f32 * 10.0, lat: p.lat, lon: p.lon, d: i as f32 * 30.0, ..Spot::default() }
-    }).collect::<Vec<_>>();
+    let spots = |from: u32| {
+        (from..from + 50)
+            .map(|i| {
+                let p = HOME.moved(90.0, f64::from(i) * 30.0);
+                Spot { t: i as f32 * 10.0, lat: p.lat, lon: p.lon, d: i as f32 * 30.0, ..Spot::default() }
+            })
+            .collect::<Vec<_>>()
+    };
     // Late ones come in order.
     ann.ask(SendLive { token: live.token.clone(), spots: spots(50) }).unwrap();
     ann.ask(SendLive { token: live.token.clone(), spots: spots(0) }).unwrap();
@@ -517,7 +554,12 @@ fn a_live_position_ends_and_leaves_nothing() {
     assert!(seen.token.is_empty() && seen.spots.len() == 100 && seen.spots.windows(2).all(|s| s[0].t < s[1].t));
     assert!(cat.ask(Lives {}).unwrap().is_empty());
     let page = w.server.live_page(&live.token).unwrap();
-    assert!(page.contains("<svg") && page.contains("2.97 km") && page.contains("&lt;b&gt;Long run") && !page.contains("<b>Long"));
+    assert!(
+        page.contains("<svg")
+            && page.contains("2.97 km")
+            && page.contains("&lt;b&gt;Long run")
+            && !page.contains("<b>Long")
+    );
     ann.ask(EndLive { token: live.token.clone() }).unwrap();
     let page = w.server.live_page(&live.token).unwrap();
     assert!(page.contains("has ended") && !page.contains("<svg"));
@@ -577,7 +619,10 @@ fn leaving_takes_everything_away() {
     assert_eq!(ann.refused(GetProfile { name: "ben".into() }), Why::NotFound);
     let left = w.server.with_ask(None, |ask| {
         let tables = ask.all("SELECT name FROM sqlite_master WHERE type='table'", [], |r| r.get::<_, String>(0))?;
-        tables.into_iter().map(|t| Ok((ask.one::<i64>(&format!("SELECT COUNT(*) FROM {t}"), [])?, t))).collect::<Res<Vec<_>>>()
+        tables
+            .into_iter()
+            .map(|t| Ok((ask.one::<i64>(&format!("SELECT COUNT(*) FROM {t}"), [])?, t)))
+            .collect::<Res<Vec<_>>>()
     });
     for (count, table) in left.unwrap() {
         assert_eq!(count, i64::from(["people", "devices"].contains(&table.as_str())), "{table}");
@@ -597,7 +642,11 @@ fn it_answers_on_the_network() {
     runtime.spawn(async move { axum::serve(socket, routes).await });
     let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).build().into();
     let post = |path: &str, token: &str, body: String| {
-        let mut answer = agent.post(format!("{at}/api/{path}")).header("Authorization", format!("Bearer {token}")).send(body).unwrap();
+        let mut answer = agent
+            .post(format!("{at}/api/{path}"))
+            .header("Authorization", format!("Bearer {token}"))
+            .send(body)
+            .unwrap();
         (answer.status().as_u16(), answer.body_mut().read_to_string().unwrap())
     };
     let (code, text) = post("me", &token, json(&GetMe {}));

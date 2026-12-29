@@ -27,9 +27,19 @@ fn unpack(data: &[u8]) -> Vec<Spot> {
 /// Only sensible numbers, in order of time.
 fn checked(points: Vec<Spot>) -> Res<Vec<Spot>> {
     let good = points.len() <= MOST_POINTS
-        && points.iter().all(|p| Pos { lat: p.lat, lon: p.lon }.is_valid() && p.t.is_finite() && p.t >= 0.0 && p.d.is_finite() && p.alt.is_none_or(f32::is_finite))
+        && points.iter().all(|p| {
+            Pos { lat: p.lat, lon: p.lon }.is_valid()
+                && p.t.is_finite()
+                && p.t >= 0.0
+                && p.d.is_finite()
+                && p.alt.is_none_or(f32::is_finite)
+        })
         && points.windows(2).all(|w| w[1].t >= w[0].t);
-    if good { Ok(points) } else { no(Why::Wrong, "The track is damaged or too long.") }
+    if good {
+        Ok(points)
+    } else {
+        no(Why::Wrong, "The track is damaged or too long.")
+    }
 }
 
 fn place_at(points: &[Spot], t: f64) -> Option<Pos> {
@@ -60,7 +70,10 @@ fn beside(a: &[Spot], a_ms: i64, b: &[Spot], b_ms: i64) -> bool {
 impl Ask<'_> {
     /// Refuses when it is not for me.
     pub fn owner_of(&self, item: &str) -> Res<i64> {
-        self.one(&format!("SELECT person FROM items i WHERE id=?2 AND {VISIBLE}"), params![self.who.unwrap_or(-1), item])
+        self.one(
+            &format!("SELECT person FROM items i WHERE id=?2 AND {VISIBLE}"),
+            params![self.who.unwrap_or(-1), item],
+        )
     }
 
     pub fn points(&self, item: &str) -> Res<Vec<Spot>> {
@@ -106,7 +119,9 @@ impl Ask<'_> {
             .fine()?;
         item.by = self.person(person)?;
         item.club = club.map(|c| self.club(&c)).transpose()?;
-        let sql = format!("SELECT DISTINCT i.person FROM together t JOIN items i ON i.id=t.other WHERE t.item=?2 AND {VISIBLE}");
+        let sql = format!(
+            "SELECT DISTINCT i.person FROM together t JOIN items i ON i.id=t.other WHERE t.item=?2 AND {VISIBLE}"
+        );
         item.with = self.people(self.all(&sql, params![me, id], |r| r.get(0))?)?;
         Ok(item)
     }
@@ -129,7 +144,9 @@ impl Ask<'_> {
         let sql = format!(
             "SELECT id, start FROM items i WHERE start BETWEEN ?3 AND ?4 AND start+seconds*1000>?5 AND person!=?1 AND seen!='me' AND {VISIBLE} LIMIT 200"
         );
-        let others = self.all(&sql, params![self.who, id, start - DAY, end, start], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)));
+        let others = self.all(&sql, params![self.who, id, start - DAY, end, start], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
+        });
         for (other, other_start) in others? {
             if beside(points, start, &self.points(&other)?, other_start) {
                 self.put("INSERT OR IGNORE INTO together(item, other) VALUES(?1,?2),(?2,?1)", [id, &other])?;
@@ -146,15 +163,22 @@ impl Do for Share {
         let points = checked(self.points)?;
         let mut a = self.activity;
         let good = |v: f64, most: f64| (0.0..=most).contains(&v);
-        if !good(a.meters, 3e6) || !good(a.moving_s, 3e6) || !good(a.elapsed_s, 1e7) || !good(a.ascent.unwrap_or(0.0), 1e5) {
+        if !good(a.meters, 3e6)
+            || !good(a.moving_s, 3e6)
+            || !good(a.elapsed_s, 1e7)
+            || !good(a.ascent.unwrap_or(0.0), 1e5)
+        {
             return no(Why::Wrong, "The numbers of this activity cannot be right.");
         }
         a.key = needed(&a.key, SHORT)?;
         a.name = text(&a.name, SHORT)?;
         a.note = text(&a.note, LONG)?;
         a.gear = a.gear.map(|g| text(&g, SHORT)).transpose()?;
-        let known: Option<String> =
-            ask.db.query_row("SELECT id FROM items WHERE person=? AND key=?", params![me, a.key], |r| r.get(0)).optional().fine()?;
+        let known: Option<String> = ask
+            .db
+            .query_row("SELECT id FROM items WHERE person=? AND key=?", params![me, a.key], |r| r.get(0))
+            .optional()
+            .fine()?;
         let id = known.unwrap_or_else(new_id);
         ask.put(
             "INSERT INTO items(id, person, at, seen, club, key, activity, line, sport, start, seconds, meters, moving, ascent, effort)
@@ -289,7 +313,8 @@ impl Ask<'_> {
 impl Do for GetTogether {
     fn run(self, ask: &Ask) -> Res<Vec<Track>> {
         let me = ask.me()?;
-        let sql = format!("SELECT i.id FROM together t JOIN items i ON i.id=t.other WHERE t.item=?2 AND {VISIBLE} LIMIT 30");
+        let sql =
+            format!("SELECT i.id FROM together t JOIN items i ON i.id=t.other WHERE t.item=?2 AND {VISIBLE} LIMIT 30");
         let others = ask.all(&sql, params![me, self.id], |r| r.get::<_, String>(0))?;
         std::iter::once(&self.id).chain(&others).map(|id| ask.track(id)).collect()
     }
@@ -308,7 +333,11 @@ impl Do for MuteItem {
     fn run(self, ask: &Ask) -> Res<()> {
         let me = ask.me()?;
         ask.owner_of(&self.id)?;
-        let sql = if self.on { "INSERT OR IGNORE INTO muted_items(who, item) VALUES(?,?)" } else { "DELETE FROM muted_items WHERE who=? AND item=?" };
+        let sql = if self.on {
+            "INSERT OR IGNORE INTO muted_items(who, item) VALUES(?,?)"
+        } else {
+            "DELETE FROM muted_items WHERE who=? AND item=?"
+        };
         ask.put(sql, params![me, self.id]).map(|_| ())
     }
 }
@@ -317,7 +346,11 @@ impl Do for Cheer {
     fn run(self, ask: &Ask) -> Res<u32> {
         let me = ask.me()?;
         ask.owner_of(&self.id)?;
-        let sql = if self.on { "INSERT OR IGNORE INTO cheers(item, person, at) VALUES(?,?,?)" } else { "DELETE FROM cheers WHERE item=? AND person=? AND ?!=0" };
+        let sql = if self.on {
+            "INSERT OR IGNORE INTO cheers(item, person, at) VALUES(?,?,?)"
+        } else {
+            "DELETE FROM cheers WHERE item=? AND person=? AND ?!=0"
+        };
         ask.put(sql, params![self.id, me, ask.now])?;
         ask.one("SELECT COUNT(*) FROM cheers WHERE item=?", [&self.id])
     }
@@ -341,7 +374,10 @@ impl Do for Say {
         let me = ask.me()?;
         ask.owner_of(&self.id)?;
         let (id, text) = (new_id(), needed(&self.text, LONG)?);
-        ask.put("INSERT INTO comments(id, item, person, at, text) VALUES(?,?,?,?,?)", params![id, self.id, me, ask.now, text])?;
+        ask.put(
+            "INSERT INTO comments(id, item, person, at, text) VALUES(?,?,?,?,?)",
+            params![id, self.id, me, ask.now, text],
+        )?;
         for name in called(&text).into_iter().take(20) {
             ask.put(
                 "INSERT INTO called(comment, person) SELECT ?, id FROM people WHERE name=? AND id!=?",
@@ -398,7 +434,10 @@ impl Do for GetNews {
         let sql = format!("{} ORDER BY at DESC LIMIT 100", NEWS.replace("{VISIBLE}", VISIBLE));
         let rows = ask.all(&sql, [me], |r| {
             let kind = unword(&r.get::<_, String>(0)?);
-            Ok((r.get::<_, i64>(1)?, News { kind, at_ms: r.get(2)?, item: r.get(3)?, text: r.get(4)?, ..News::default() }))
+            Ok((
+                r.get::<_, i64>(1)?,
+                News { kind, at_ms: r.get(2)?, item: r.get(3)?, text: r.get(4)?, ..News::default() },
+            ))
         })?;
         ask.put("UPDATE people SET news=? WHERE id=?", [ask.now, me])?;
         rows.into_iter().map(|(by, n)| Ok(News { by: ask.person(by)?, ..n })).collect()

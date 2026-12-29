@@ -69,7 +69,12 @@ impl Do for SendLive {
         if live.ended {
             return no(Why::NotFound, "This live position is over.");
         }
-        if self.spots.len() > KEPT || self.spots.iter().any(|s| !Pos { lat: s.lat, lon: s.lon }.is_valid() || !s.t.is_finite() || !s.d.is_finite()) {
+        if self.spots.len() > KEPT
+            || self
+                .spots
+                .iter()
+                .any(|s| !Pos { lat: s.lat, lon: s.lon }.is_valid() || !s.t.is_finite() || !s.d.is_finite())
+        {
             return no(Why::Wrong, "These places cannot be right.");
         }
         let mut spots = live.spots;
@@ -85,13 +90,18 @@ impl Do for SendLive {
                 (i - 1) % 2 == 0 || i - 1 == last
             });
         }
-        ask.put("UPDATE lives SET spots=?, heard=? WHERE token=?", params![json(&spots), ask.now, self.token]).map(|_| ())
+        ask.put("UPDATE lives SET spots=?, heard=? WHERE token=?", params![json(&spots), ask.now, self.token])
+            .map(|_| ())
     }
 }
 
 impl Do for EndLive {
     fn run(self, ask: &Ask) -> Res<()> {
-        ask.put("UPDATE lives SET ended=1, spots='[]', heard=? WHERE token=? AND person=?", params![ask.now, self.token, ask.me()?]).map(|_| ())
+        ask.put(
+            "UPDATE lives SET ended=1, spots='[]', heard=? WHERE token=? AND person=?",
+            params![ask.now, self.token, ask.me()?],
+        )
+        .map(|_| ())
     }
 }
 

@@ -7,7 +7,11 @@ use paceborne_social::*;
 impl Ask<'_> {
     fn owner(&self) -> Res<i64> {
         let me = self.me()?;
-        if self.is_owner() { Ok(me) } else { no(Why::NotAllowed, "This is for the owner of the server.") }
+        if self.is_owner() {
+            Ok(me)
+        } else {
+            no(Why::NotAllowed, "This is for the owner of the server.")
+        }
     }
 
     /// What a report is about, in a line.
@@ -38,7 +42,9 @@ impl Do for Tell {
                 ask.about(self.about, &self.target)?;
             }
         }
-        if ask.one::<u32>("SELECT COUNT(*) FROM reports WHERE person=? AND at>?", params![me, ask.now - 86_400_000])? >= 30 {
+        if ask.one::<u32>("SELECT COUNT(*) FROM reports WHERE person=? AND at>?", params![me, ask.now - 86_400_000])?
+            >= 30
+        {
             return no(Why::TooMany, "These are many reports for one day. Please write to the owner of the server.");
         }
         ask.put(
@@ -52,17 +58,21 @@ impl Do for Tell {
 impl Do for Reports {
     fn run(self, ask: &Ask) -> Res<Vec<Report>> {
         ask.owner()?;
-        let rows = ask.all("SELECT id, person, about, target, text, at FROM reports WHERE done=0 ORDER BY at LIMIT 200", [], |r| {
-            let report = Report {
-                id: r.get(0)?,
-                about: unword(&r.get::<_, String>(2)?),
-                target: r.get(3)?,
-                text: r.get(4)?,
-                at_ms: r.get(5)?,
-                ..Report::default()
-            };
-            Ok((r.get::<_, i64>(1)?, report))
-        })?;
+        let rows = ask.all(
+            "SELECT id, person, about, target, text, at FROM reports WHERE done=0 ORDER BY at LIMIT 200",
+            [],
+            |r| {
+                let report = Report {
+                    id: r.get(0)?,
+                    about: unword(&r.get::<_, String>(2)?),
+                    target: r.get(3)?,
+                    text: r.get(4)?,
+                    at_ms: r.get(5)?,
+                    ..Report::default()
+                };
+                Ok((r.get::<_, i64>(1)?, report))
+            },
+        )?;
         rows.into_iter()
             .map(|(by, r)| {
                 let shown = ask.about(r.about, &r.target).unwrap_or_else(|_| "Gone already.".into());
@@ -75,8 +85,10 @@ impl Do for Reports {
 impl Do for Decide {
     fn run(self, ask: &Ask) -> Res<()> {
         ask.owner()?;
-        let (about, target): (String, String) =
-            ask.db.query_row("SELECT about, target FROM reports WHERE id=?", [&self.id], |r| Ok((r.get(0)?, r.get(1)?))).fine()?;
+        let (about, target): (String, String) = ask
+            .db
+            .query_row("SELECT about, target FROM reports WHERE id=?", [&self.id], |r| Ok((r.get(0)?, r.get(1)?)))
+            .fine()?;
         if self.away {
             match unword::<About>(&about) {
                 About::Item => ask.put("UPDATE items SET hidden=1 WHERE id=?", [&target])?,
@@ -87,7 +99,10 @@ impl Do for Decide {
                     if ask.put("UPDATE people SET closed=1 WHERE name=? AND owner=0", [&target])? == 0 {
                         return no(Why::NotAllowed, "The owner of the server cannot be closed out.");
                     }
-                    ask.put("UPDATE lives SET ended=1, spots='[]' WHERE person=(SELECT id FROM people WHERE name=?)", [&target])?;
+                    ask.put(
+                        "UPDATE lives SET ended=1, spots='[]' WHERE person=(SELECT id FROM people WHERE name=?)",
+                        [&target],
+                    )?;
                     ask.put("DELETE FROM devices WHERE person=(SELECT id FROM people WHERE name=?)", [&target])?
                 }
             };
@@ -109,7 +124,8 @@ impl Do for PutFile {
     fn run(self, ask: &Ask) -> Res<()> {
         let me = ask.me()?;
         let name = needed(&self.name, SHORT)?;
-        let used: u64 = ask.one("SELECT COALESCE(SUM(length(data)),0) FROM files WHERE person=? AND name!=?", params![me, name])?;
+        let used: u64 =
+            ask.one("SELECT COALESCE(SUM(length(data)),0) FROM files WHERE person=? AND name!=?", params![me, name])?;
         if used + self.data.len() as u64 > ask.conf.room {
             return no(Why::TooMany, &format!("There is room for {} MB on this server.", ask.conf.room >> 20));
         }

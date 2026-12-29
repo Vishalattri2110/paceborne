@@ -66,7 +66,9 @@ impl Ask<'_> {
         }
         let known: Option<(i64, Vec<u8>)> = self
             .db
-            .query_row("SELECT id, password FROM people WHERE name=? AND closed=0", [name], |r| Ok((r.get(0)?, r.get(1)?)))
+            .query_row("SELECT id, password FROM people WHERE name=? AND closed=0", [name], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
             .optional()
             .fine()?;
         // An unknown name takes as long as a known one.
@@ -92,8 +94,8 @@ impl Ask<'_> {
 }
 
 impl Do for Hello {
-    fn run(self, ask: &Ask) -> Res<paceborne_social::Server> {
-        Ok(paceborne_social::Server {
+    fn run(self, ask: &Ask) -> Res<paceborne_social::Greeting> {
+        Ok(paceborne_social::Greeting {
             version: VERSION,
             name: ask.conf.name.clone(),
             open: ask.conf.open,
@@ -114,7 +116,10 @@ impl Do for SignUp {
             return no(Why::NotAllowed, "This invitation is not known, or it was used already.");
         }
         if !is_name(&self.name) {
-            return no(Why::Wrong, "A name has 2 to 30 small letters, digits, dots or hyphens, and begins with a letter or digit.");
+            return no(
+                Why::Wrong,
+                "A name has 2 to 30 small letters, digits, dots or hyphens, and begins with a letter or digit.",
+            );
         }
         if ask.has("SELECT 1 FROM people WHERE name=?", [&self.name])? {
             return no(Why::Wrong, "This name is taken.");
@@ -248,7 +253,9 @@ impl Do for Leave {
     fn run(self, ask: &Ask) -> Res<()> {
         let me = ask.sure(&self.password)?;
         // A club does not stay without somebody who runs it.
-        for club in ask.all("SELECT club FROM club_people WHERE person=? AND role='owner'", [me], |r| r.get::<_, String>(0))? {
+        for club in
+            ask.all("SELECT club FROM club_people WHERE person=? AND role='owner'", [me], |r| r.get::<_, String>(0))?
+        {
             ask.hand_over(&club, me)?;
         }
         ask.put("DELETE FROM people WHERE id=?", [me])?;
@@ -260,7 +267,11 @@ impl Do for Leave {
 impl Do for Export {
     fn run(self, ask: &Ask) -> Res<serde_json::Value> {
         let me = ask.me()?;
-        let texts = |sql: &str| ask.all(sql, [me], |r| Ok(serde_json::json!({ "at_ms": r.get::<_, i64>(0)?, "text": r.get::<_, String>(1)? })));
+        let texts = |sql: &str| {
+            ask.all(sql, [me], |r| {
+                Ok(serde_json::json!({ "at_ms": r.get::<_, i64>(0)?, "text": r.get::<_, String>(1)? }))
+            })
+        };
         let mut items = Vec::new();
         for id in ask.all("SELECT id FROM items WHERE person=? ORDER BY at", [me], |r| r.get::<_, String>(0))? {
             let item = ask.item(&id)?;

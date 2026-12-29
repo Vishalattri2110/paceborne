@@ -42,7 +42,9 @@ impl Ask<'_> {
             .optional()
             .fine()?;
         match next {
-            Some(next) => self.put("UPDATE club_people SET role='owner' WHERE club=? AND person=?", params![club, next]),
+            Some(next) => {
+                self.put("UPDATE club_people SET role='owner' WHERE club=? AND person=?", params![club, next])
+            }
             None => self.put("DELETE FROM clubs WHERE id=?", [club]),
         }
         .map(|_| ())
@@ -98,7 +100,9 @@ impl Ask<'_> {
             "SELECT i.person, i.line FROM items i JOIN comers c ON c.event=?2 AND c.at=?3 AND c.person=i.person
              WHERE i.start BETWEEN ?3-3600000 AND ?3+3600000*2 AND {VISIBLE}"
         );
-        let rows = self.all(&sql, params![self.who.unwrap_or(-1), event.id, at], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
+        let rows = self.all(&sql, params![self.who.unwrap_or(-1), event.id, at], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+        })?;
         let mut came: Vec<i64> = rows
             .into_iter()
             .filter(|(_, line)| unjson::<Vec<Pos>>(line).iter().any(|p| p.distance(place) < 500.0))
@@ -109,8 +113,10 @@ impl Ask<'_> {
     }
 
     fn my_event(&self, id: &str) -> Res<()> {
-        let (person, club): (i64, Option<String>) =
-            self.db.query_row("SELECT person, club FROM events WHERE id=?", [id], |r| Ok((r.get(0)?, r.get(1)?))).fine()?;
+        let (person, club): (i64, Option<String>) = self
+            .db
+            .query_row("SELECT person, club FROM events WHERE id=?", [id], |r| Ok((r.get(0)?, r.get(1)?)))
+            .fine()?;
         if person == self.me()? {
             return Ok(());
         }
@@ -156,7 +162,10 @@ impl Do for SetClub {
             }
             None => {
                 let id = new_id();
-                ask.put("INSERT INTO clubs(id, name, text, open, made) VALUES(?,?,?,?,?)", params![id, name, words, self.open, ask.now])?;
+                ask.put(
+                    "INSERT INTO clubs(id, name, text, open, made) VALUES(?,?,?,?,?)",
+                    params![id, name, words, self.open, ask.now],
+                )?;
                 ask.put("INSERT INTO club_people(club, person, role) VALUES(?,?,'owner')", params![id, me])?;
                 id
             }
@@ -208,7 +217,10 @@ impl Do for JoinClub {
             return Ok(None);
         }
         let role = if club.open { Role::Member } else { Role::Asks };
-        ask.put("INSERT OR IGNORE INTO club_people(club, person, role) VALUES(?,?,?)", params![self.id, me, word(&role)])?;
+        ask.put(
+            "INSERT OR IGNORE INTO club_people(club, person, role) VALUES(?,?,?)",
+            params![self.id, me, word(&role)],
+        )?;
         ask.role(&self.id)
     }
 }
@@ -218,7 +230,8 @@ impl Do for SetRole {
         let mine = ask.member(&self.id)?;
         ask.leads(&self.id)?;
         let whom = ask.id_of(&self.name)?;
-        let theirs: String = ask.one("SELECT role FROM club_people WHERE club=? AND person=?", params![self.id, whom])?;
+        let theirs: String =
+            ask.one("SELECT role FROM club_people WHERE club=? AND person=?", params![self.id, whom])?;
         let theirs: Role = unword(&theirs);
         // Helpers let people in and out. Only the owner makes helpers, or gives the club away.
         let ok = whom != ask.me()?
@@ -256,7 +269,9 @@ impl Do for EndClub {
 impl Do for Events {
     fn run(self, ask: &Ask) -> Res<Vec<Event>> {
         ask.me()?;
-        let ids = ask.all("SELECT id FROM events WHERE every_days IS NOT NULL OR at>?", [ask.now - DAY], |r| r.get::<_, String>(0))?;
+        let ids = ask.all("SELECT id FROM events WHERE every_days IS NOT NULL OR at>?", [ask.now - DAY], |r| {
+            r.get::<_, String>(0)
+        })?;
         let mut events = Vec::new();
         for id in ids {
             match ask.event(&id) {
@@ -281,7 +296,11 @@ impl Do for SetEvent {
         if let Some(club) = &self.club {
             ask.leads(club)?;
         }
-        if e.pos.is_some_and(|p| !p.is_valid()) || e.way.len() > 5000 || e.way.iter().any(|p| !p.is_valid()) || e.groups.len() > 20 {
+        if e.pos.is_some_and(|p| !p.is_valid())
+            || e.way.len() > 5000
+            || e.way.iter().any(|p| !p.is_valid())
+            || e.groups.len() > 20
+        {
             return no(Why::Wrong, "The place or the way is not right.");
         }
         if e.at_ms < ask.now - 365 * DAY || e.at_ms > ask.now + 3 * 365 * DAY || e.every_days == Some(0) {
@@ -306,12 +325,30 @@ impl Do for SetEvent {
             ask.my_event(&id)?;
             ask.put(
                 "UPDATE events SET at=?2, every_days=?3, seen=?4, lat=?5, lon=?6, body=?7 WHERE id=?1",
-                params![id, e.at_ms, e.every_days, word(&e.seen), e.pos.map(|p| p.lat), e.pos.map(|p| p.lon), json(&body)],
+                params![
+                    id,
+                    e.at_ms,
+                    e.every_days,
+                    word(&e.seen),
+                    e.pos.map(|p| p.lat),
+                    e.pos.map(|p| p.lon),
+                    json(&body)
+                ],
             )?;
         } else {
             ask.put(
                 "INSERT INTO events(id, person, club, at, every_days, seen, lat, lon, body) VALUES(?,?,?,?,?,?,?,?,?)",
-                params![id, me, self.club, e.at_ms, e.every_days, word(&e.seen), e.pos.map(|p| p.lat), e.pos.map(|p| p.lon), json(&body)],
+                params![
+                    id,
+                    me,
+                    self.club,
+                    e.at_ms,
+                    e.every_days,
+                    word(&e.seen),
+                    e.pos.map(|p| p.lat),
+                    e.pos.map(|p| p.lon),
+                    json(&body)
+                ],
             )?;
         }
         ask.event(&id)
@@ -323,7 +360,9 @@ impl Do for Come {
         let me = ask.me()?;
         let event = ask.event(&self.id)?;
         match self.group {
-            None => ask.put("DELETE FROM comers WHERE event=? AND at=? AND person=?", params![self.id, event.at_ms, me])?,
+            None => {
+                ask.put("DELETE FROM comers WHERE event=? AND at=? AND person=?", params![self.id, event.at_ms, me])?
+            }
             Some(group) => {
                 if event.me.is_none() && event.places.is_some_and(|n| event.going.len() >= n as usize) {
                     return no(Why::NotAllowed, "All places are taken.");

@@ -131,7 +131,11 @@ impl Do for SetBlock {
 impl Do for SetMute {
     fn run(self, ask: &Ask) -> Res<()> {
         let both = [ask.me()?, ask.id_of(&self.name)?];
-        let sql = if self.on { "INSERT OR IGNORE INTO mutes(who, whom) VALUES(?,?)" } else { "DELETE FROM mutes WHERE who=? AND whom=?" };
+        let sql = if self.on {
+            "INSERT OR IGNORE INTO mutes(who, whom) VALUES(?,?)"
+        } else {
+            "DELETE FROM mutes WHERE who=? AND whom=?"
+        };
         ask.put(sql, both).map(|_| ())
     }
 }

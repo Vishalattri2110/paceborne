@@ -80,7 +80,9 @@ pub trait Fine<T> {
 impl<T> Fine<T> for rusqlite::Result<T> {
     fn fine(self) -> Res<T> {
         self.map_err(|e| match e {
-            rusqlite::Error::QueryReturnedNoRows => Refused { why: Why::NotFound, text: "This is not there, or not for you.".into() },
+            rusqlite::Error::QueryReturnedNoRows => {
+                Refused { why: Why::NotFound, text: "This is not there, or not for you.".into() }
+            }
             e => {
                 eprintln!("database: {e}");
                 Refused { why: Why::Broken, text: "The server has a problem. Its owner finds more in the log.".into() }
@@ -209,7 +211,9 @@ impl Server {
     pub fn tidy(&self) -> Res<()> {
         self.with_ask(None, |ask| {
             let day = 86_400_000;
-            ask.db.execute("DELETE FROM lives WHERE until<? OR (ended=1 AND heard<?)", [ask.now - day, ask.now - day]).fine()?;
+            ask.db
+                .execute("DELETE FROM lives WHERE until<? OR (ended=1 AND heard<?)", [ask.now - day, ask.now - day])
+                .fine()?;
             ask.db.execute("DELETE FROM invites WHERE made<?", [ask.now - 30 * day]).fine()?;
             ask.db.execute("DELETE FROM devices WHERE used<?", [ask.now - 400 * day]).fine()?;
             Ok(())
@@ -234,7 +238,12 @@ impl Ask<'_> {
         self.db.prepare_cached(sql).and_then(|mut q| q.query_row(with, |r| r.get(0))).fine()
     }
 
-    pub fn all<T>(&self, sql: &str, with: impl rusqlite::Params, row: impl FnMut(&rusqlite::Row) -> rusqlite::Result<T>) -> Res<Vec<T>> {
+    pub fn all<T>(
+        &self,
+        sql: &str,
+        with: impl rusqlite::Params,
+        row: impl FnMut(&rusqlite::Row) -> rusqlite::Result<T>,
+    ) -> Res<Vec<T>> {
         self.db.prepare_cached(sql).and_then(|mut q| q.query_map(with, row)?.collect()).fine()
     }
 
@@ -245,7 +254,9 @@ impl Ask<'_> {
     /// Of somebody who has not blocked me. Those are simply not there.
     pub fn id_of(&self, name: &str) -> Res<i64> {
         let id = self.one("SELECT id FROM people WHERE name=? AND closed=0", [name])?;
-        if self.who.is_some_and(|me| me != id) && self.has("SELECT 1 FROM blocks WHERE who=? AND whom=?", params![id, self.who])? {
+        if self.who.is_some_and(|me| me != id)
+            && self.has("SELECT 1 FROM blocks WHERE who=? AND whom=?", params![id, self.who])?
+        {
             return no(Why::NotFound, "This is not there, or not for you.");
         }
         Ok(id)

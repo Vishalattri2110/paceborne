@@ -50,7 +50,8 @@ fn best(line: &[Pos], sport: Sport, points: &[Point]) -> Option<f64> {
 }
 
 fn wide(b: Bounds, most: f64) -> Res<()> {
-    let good = [b.south, b.west, b.north, b.east].iter().all(|v| v.is_finite()) && b.north >= b.south && b.east >= b.west;
+    let good =
+        [b.south, b.west, b.north, b.east].iter().all(|v| v.is_finite()) && b.north >= b.south && b.east >= b.west;
     if !good || b.north - b.south > most || b.east - b.west > most {
         return no(Why::Wrong, "Zoom in: this part of the map is too large.");
     }
@@ -160,7 +161,10 @@ impl Do for AddSegment {
             }
             let spots = ask.points(&item)?;
             let holds = around(&spots).is_some_and(|t| {
-                t.south - MARGIN <= b.south && t.north + MARGIN >= b.north && t.west - MARGIN <= b.west && t.east + MARGIN >= b.east
+                t.south - MARGIN <= b.south
+                    && t.north + MARGIN >= b.north
+                    && t.west - MARGIN <= b.west
+                    && t.east + MARGIN >= b.east
             });
             if let Some(seconds) = holds.then(|| best(&way.line, self.sport, &as_points(&spots))).flatten() {
                 ask.put(

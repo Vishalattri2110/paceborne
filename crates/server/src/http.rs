@@ -68,7 +68,11 @@ async fn work(server: Arc<Server>, job: impl FnOnce(&Server) -> Res<String> + Se
 }
 
 async fn api(State(server): State<Arc<Server>>, At(path): At<String>, head: HeaderMap, body: Bytes) -> Response {
-    let token = head.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer ")).map(String::from);
+    let token = head
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .map(String::from);
     let done = work(server, move |s| answer(s, &path, token.as_deref(), &body)).await;
     let (code, text) = match done {
         Ok(text) => (StatusCode::OK, text),
@@ -85,7 +89,8 @@ fn shown(done: Res<String>, kind: &'static str) -> Response {
             (status(e.why), "text/html; charset=utf-8", pages::page("Not here", "", &body))
         }
     };
-    let safety = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+    let safety =
+        "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
     let head = [
         (header::CONTENT_TYPE, kind),
         (header::CONTENT_SECURITY_POLICY, safety),

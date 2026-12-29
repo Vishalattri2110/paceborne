@@ -18,7 +18,8 @@ docker logs paceborne-server
 
 The log shows a code. The first account needs it and is the owner of the server: in the app, *Friends*, *Use a server*.
 
-Without Docker: `cargo run --release -p paceborne-server`; `--help` lists the settings.
+Without Docker, take `paceborne-server` for Linux from the releases, or `cargo run --release -p paceborne-server`;
+`--help` lists the settings.
 
 | Setting | Meaning | Without it |
 |---|---|---|
@@ -66,6 +67,16 @@ It writes no address and no question to its log, loads nothing from other places
 - Reports go to the owner of the server, who can hide what was reported or close an account.
 
 In *Friends*, *Account*, everybody can take out all their data or delete the account with all that belongs to it.
+
+## Try it with made-up friends
+
+```sh
+PACEBORNE_DATA=/tmp/try cargo run -p paceborne-server
+paceborne --sample --server http://127.0.0.1:8080 --code CODE
+```
+
+The code is in the first lines of the server. Five made-up people sign up, follow each other, start a club and share
+runs on an island that does not exist.
 
 ## Copies
 

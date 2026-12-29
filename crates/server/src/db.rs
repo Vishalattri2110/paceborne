@@ -105,7 +105,9 @@ CREATE TABLE files(
 "];
 
 pub fn prepare(db: &mut Connection) -> Result<()> {
-    db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;")?;
+    db.execute_batch(
+        "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;",
+    )?;
     let done: usize = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     for (i, step) in STEPS.iter().enumerate().skip(done) {
         let tx = db.transaction()?;

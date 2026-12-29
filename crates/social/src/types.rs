@@ -219,7 +219,7 @@ data! {
     }
     Report { id: String, by: Person, about: About, target: String, /** What it was about. */ shown: String, text: String, at_ms: i64, }
     Device { id: String, label: String, made_ms: i64, used_ms: i64, this: bool, }
-    Server { version: u32, name: String, /** Strangers may make an account. */ open: bool, /** Nobody has an account yet. */ fresh: bool, }
+    Greeting { version: u32, name: String, /** Strangers may make an account. */ open: bool, /** Nobody has an account yet. */ fresh: bool, }
     Me { person: Person, mine: Mine, owner: bool, asks: u32, unread: u32, reports: u32, news: u32, }
     Pass { token: String, me: Me, }
     File { name: String, at_ms: i64, size: u64, }

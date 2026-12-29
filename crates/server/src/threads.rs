@@ -13,10 +13,13 @@ impl Ask<'_> {
 
     fn thread(&self, id: &str) -> Res<Thread> {
         let me = self.in_thread(id)?;
-        let others = self.all("SELECT person FROM thread_people WHERE thread=? AND person!=?", params![id, me], |r| r.get(0))?;
+        let others =
+            self.all("SELECT person FROM thread_people WHERE thread=? AND person!=?", params![id, me], |r| r.get(0))?;
         let last = self
             .db
-            .query_row("SELECT text, at FROM messages WHERE thread=? ORDER BY at DESC, id DESC LIMIT 1", [id], |r| Ok((r.get(0)?, r.get(1)?)))
+            .query_row("SELECT text, at FROM messages WHERE thread=? ORDER BY at DESC, id DESC LIMIT 1", [id], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
             .optional()
             .fine()?;
         let (last, last_ms) = last.unwrap_or_default();
@@ -63,13 +66,18 @@ impl Do for NewThread {
         if people.len() < 2 || people.len() > 50 {
             return no(Why::Wrong, "Choose between one and 49 people.");
         }
-        let two = (people.len() == 2 && self.title.trim().is_empty()).then(|| format!("{}-{}", people[0].min(people[1]), people[0].max(people[1])));
-        let known: Option<String> = ask.db.query_row("SELECT id FROM threads WHERE two=?", [&two], |r| r.get(0)).optional().fine()?;
+        let two = (people.len() == 2 && self.title.trim().is_empty())
+            .then(|| format!("{}-{}", people[0].min(people[1]), people[0].max(people[1])));
+        let known: Option<String> =
+            ask.db.query_row("SELECT id FROM threads WHERE two=?", [&two], |r| r.get(0)).optional().fine()?;
         let id = match known {
             Some(id) => id,
             None => {
                 let id = new_id();
-                ask.put("INSERT INTO threads(id, title, two) VALUES(?,?,?)", params![id, text(&self.title, SHORT)?, two])?;
+                ask.put(
+                    "INSERT INTO threads(id, title, two) VALUES(?,?,?)",
+                    params![id, text(&self.title, SHORT)?, two],
+                )?;
                 id
             }
         };
@@ -103,7 +111,10 @@ impl Do for Read {
 impl Do for Write {
     fn run(self, ask: &Ask) -> Res<Message> {
         let me = ask.in_thread(&self.thread)?;
-        let others = ask.all("SELECT person FROM thread_people WHERE thread=? AND person!=?", params![self.thread, me], |r| r.get::<_, i64>(0))?;
+        let others =
+            ask.all("SELECT person FROM thread_people WHERE thread=? AND person!=?", params![self.thread, me], |r| {
+                r.get::<_, i64>(0)
+            })?;
         if let [other] = others.as_slice() {
             if ask.blocked(me, *other)? {
                 return no(Why::NotAllowed, "This person cannot be reached.");
@@ -125,6 +136,10 @@ impl Do for LeaveThread {
     fn run(self, ask: &Ask) -> Res<()> {
         let me = ask.in_thread(&self.thread)?;
         ask.put("DELETE FROM thread_people WHERE thread=? AND person=?", params![self.thread, me])?;
-        ask.put("DELETE FROM threads WHERE id=?1 AND NOT EXISTS(SELECT 1 FROM thread_people WHERE thread=?1)", [&self.thread]).map(|_| ())
+        ask.put(
+            "DELETE FROM threads WHERE id=?1 AND NOT EXISTS(SELECT 1 FROM thread_people WHERE thread=?1)",
+            [&self.thread],
+        )
+        .map(|_| ())
     }
 }

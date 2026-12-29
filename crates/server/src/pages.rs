@@ -44,11 +44,17 @@ pub fn page(title: &str, head: &str, body: &str) -> String {
 
 fn clock(seconds: f64) -> String {
     let s = seconds.max(0.0).round() as u64;
-    if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) }
+    if s >= 3600 {
+        format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
+    } else {
+        format!("{}:{:02}", s / 60, s % 60)
+    }
 }
 
 fn when(ms: i64, offset_min: i32, shape: &str) -> String {
-    chrono::DateTime::from_timestamp_millis(ms + i64::from(offset_min) * 60_000).map(|d| d.format(shape).to_string()).unwrap_or_default()
+    chrono::DateTime::from_timestamp_millis(ms + i64::from(offset_min) * 60_000)
+        .map(|d| d.format(shape).to_string())
+        .unwrap_or_default()
 }
 
 /// The way as a small drawing, and a dot at its end while somebody is on it.
@@ -63,8 +69,16 @@ fn drawing(line: &[Pos], dot: bool) -> String {
     let (width, height) = ((e - w) * scale + 40.0, (n - s) * scale + 40.0);
     let at = |(x, y): &(f64, f64)| (20.0 + (x - w) * scale, 20.0 + (n - y) * scale);
     let d: Vec<String> = flat.iter().map(at).map(|(x, y)| format!("{x:.1} {y:.1}")).collect();
-    let end = flat.last().map(at).filter(|_| dot).map(|(x, y)| format!("<circle cx=\"{x:.1}\" cy=\"{y:.1}\" r=\"9\"/>")).unwrap_or_default();
-    format!("<svg viewBox=\"0 0 {width:.0} {height:.0}\" role=\"img\" aria-label=\"The way\"><path d=\"M{}\"/>{end}</svg>", d.join("L"))
+    let end = flat
+        .last()
+        .map(at)
+        .filter(|_| dot)
+        .map(|(x, y)| format!("<circle cx=\"{x:.1}\" cy=\"{y:.1}\" r=\"9\"/>"))
+        .unwrap_or_default();
+    format!(
+        "<svg viewBox=\"0 0 {width:.0} {height:.0}\" role=\"img\" aria-label=\"The way\"><path d=\"M{}\"/>{end}</svg>",
+        d.join("L")
+    )
 }
 
 fn facts(rows: &[(&str, String)]) -> String {
@@ -122,12 +136,22 @@ impl Server {
         rows.extend(rate(a.sport, a.meters, a.moving_s));
         rows.extend(a.ascent.map(|m| ("Ascent", format!("{m:.0} m"))));
         rows.extend(a.avg_heart.map(|h| ("Heart rate", format!("{h:.0} bpm"))));
-        let way = if item.line.len() > 1 { format!("<div class=\"card\">{}</div>", drawing(&item.line, false)) } else { String::new() };
-        let note = if a.note.is_empty() { String::new() } else { format!("<p>{}</p>", safe(&a.note).replace('\n', "<br>")) };
+        let way = if item.line.len() > 1 {
+            format!("<div class=\"card\">{}</div>", drawing(&item.line, false))
+        } else {
+            String::new()
+        };
+        let note =
+            if a.note.is_empty() { String::new() } else { format!("<p>{}</p>", safe(&a.note).replace('\n', "<br>")) };
         Ok(page(
             name,
             "",
-            &format!("<p class=\"soft\">{by}, {}, {day}</p><h1>{}</h1>{note}{way}{}", safe(a.sport.name()), safe(name), facts(&rows)),
+            &format!(
+                "<p class=\"soft\">{by}, {}, {day}</p><h1>{}</h1>{note}{way}{}",
+                safe(a.sport.name()),
+                safe(name),
+                facts(&rows)
+            ),
         ))
     }
 
@@ -146,7 +170,8 @@ impl Server {
             s if s < 3600 => format!("{} min ago", s / 60),
             s => format!("{} h {} min ago", s / 3600, s / 60 % 60),
         };
-        let mut rows = vec![("Out for", clock((now - live.started_ms) as f64 / 1000.0)), ("Last sign", ago(live.heard_ms))];
+        let mut rows =
+            vec![("Out for", clock((now - live.started_ms) as f64 / 1000.0)), ("Last sign", ago(live.heard_ms))];
         let mut place = "<p>No position has come in yet.</p>".to_string();
         if let Some(last) = live.spots.last() {
             rows.push(("Distance", format!("{:.2} km", f64::from(last.d) / 1000.0)));
@@ -162,7 +187,8 @@ impl Server {
         } else {
             ""
         };
-        let way = if line.is_empty() { String::new() } else { format!("<div class=\"card\">{}</div>", drawing(&line, true)) };
+        let way =
+            if line.is_empty() { String::new() } else { format!("<div class=\"card\">{}</div>", drawing(&line, true)) };
         let body = format!(
             "<p class=\"soft\">{by}</p><h1>{}</h1>{late}{way}{}{place}<p class=\"soft\">This page loads again every 20 seconds.</p>",
             safe(&title),
@@ -174,7 +200,9 @@ impl Server {
     /// An event for a calendar.
     pub fn event_file(&self, id: &str) -> Res<String> {
         let e = self.with_ask(None, |ask| ask.event(id))?;
-        let esc = |t: &str| t.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace('\n', "\\n").replace('\r', "");
+        let esc = |t: &str| {
+            t.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace('\n', "\\n").replace('\r', "")
+        };
         let stamp = |ms: i64| when(ms, 0, "%Y%m%dT%H%M%SZ");
         let mut lines = vec![
             "BEGIN:VCALENDAR".into(),

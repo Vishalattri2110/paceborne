@@ -161,9 +161,40 @@ jobs:
             dist/*.ipa
           if-no-files-found: error
 
+  server:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: x86_64 }
+          - { runner: ubuntu-24.04-arm, arch: aarch64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f crates/server/Dockerfile -t paceborne-server .
+      # It has to answer, and has to come back after a restart with its data.
+      - run: |
+          docker run -d --name paceborne-server -p 127.0.0.1:8080:8080 -v paceborne-data:/data paceborne-server
+          for turn in 1 2; do
+            curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/health
+            docker exec paceborne-server /paceborne-server check
+            docker restart paceborne-server
+          done
+          docker logs paceborne-server
+      - run: |
+          mkdir dist
+          docker cp paceborne-server:/paceborne-server dist/
+          cp LICENSE NOTICE docs/SERVER.md dist/
+          tar -czf paceborne-server-$PACEBORNE_VERSION-linux-${{ matrix.arch }}.tar.gz -C dist .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: server-${{ matrix.arch }}
+          path: paceborne-server-*.tar.gz
+          if-no-files-found: error
+
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, android, linux, windows, apple]
+    needs: [check, android, linux, windows, apple, server]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
