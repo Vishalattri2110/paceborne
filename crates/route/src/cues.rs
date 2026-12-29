@@ -95,7 +95,11 @@ pub fn course(graph: &Graph, profile: &Profile, route: &Route, name: &str, sport
             come = longer;
         }
         if let Some(turn) = decide(graph, profile, before, after, &come, &lines[i]) {
-            let name = next_name(graph, &route.steps[i..]).unwrap_or_default();
+            // "Turn left onto Mill Lane" would be wrong for somebody who is on it.
+            let name = near_name(graph, route.steps[i..].iter())
+                .filter(|n| near_name(graph, route.steps[..i].iter().rev()) != Some(*n))
+                .unwrap_or_default()
+                .to_string();
             turned = i;
             let cue = Cue { pos: lines[i][0], dist: way, turn, name, note: String::new() };
             cues.push(Corner { cue, arrive: in_bearing(&come), leave: out_bearing(&lines[i]) });
@@ -111,12 +115,12 @@ pub fn course(graph: &Graph, profile: &Profile, route: &Route, name: &str, sport
     course
 }
 
-/// The name of the way after a turn. A crossing or a bit of pavement before it has none.
-fn next_name(graph: &Graph, steps: &[Step]) -> Option<String> {
+/// The name of the way at a turn. A crossing or a bit of pavement next to it has none.
+fn near_name<'a>(graph: &'a Graph, steps: impl Iterator<Item = &'a Step>) -> Option<&'a str> {
     let mut way = 0.0;
     for s in steps {
         if let Some(name) = graph.name(s.edge) {
-            return Some(name.to_string());
+            return Some(name);
         }
         way += s.meters();
         if way > 30.0 {
@@ -393,6 +397,18 @@ pub(crate) mod tests {
         let c = plan(&f, &[at(1000, 200), at(1500, 1000)]);
         assert_eq!(c.cues.len(), 1);
         assert_eq!((c.cues[0].turn, c.cues[0].name.as_str()), (Turn::Left, "Cross Street"));
+    }
+
+    #[test]
+    fn a_street_that_turns_is_not_named_again() {
+        let f = town(&[
+            ("minor", "Mill Lane", &[(100, 1000), (1000, 1000), (1000, 2000)]),
+            ("minor", "High Street", &[(1000, 1000), (3000, 1000)]),
+        ]);
+        let c = plan(&f, &[at(200, 1000), at(1000, 1900)]);
+        assert_eq!(c.cues.iter().map(|c| phrase(c, None, Units::Metric)).collect::<Vec<_>>(), ["Turn right."]);
+        let c = plan(&f, &[at(1000, 1900), at(2900, 1000)]);
+        assert_eq!(phrase(&c.cues[0], None, Units::Metric), "Turn right onto High Street.");
     }
 
     #[test]

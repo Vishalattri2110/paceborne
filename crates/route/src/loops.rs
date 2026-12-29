@@ -68,7 +68,9 @@ fn one(router: &mut Router, from: &Snap, meters: f64, toward: f64, right: bool) 
         let mut used: HashSet<u32> = HashSet::new();
         let mut route = Route::default();
         for w in stops.windows(2) {
-            let leg = router.between(&w[0], &w[1], &|e| if used.contains(&e) { 4.0 } else { 1.0 })?;
+            let Some(leg) = router.between(&w[0], &w[1], &|e| if used.contains(&e) { 4.0 } else { 1.0 }) else {
+                return best;
+            };
             used.extend(leg.steps.iter().map(|s| s.edge));
             route.cost += leg.cost;
             route.steps.extend(leg.steps);

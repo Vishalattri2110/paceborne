@@ -93,10 +93,46 @@ impl PartialOrd for Next {
     }
 }
 
+/// Metres to go farther for a way that leads on.
+const ASIDE: f64 = 120.0;
+/// Metres of ways that hang together from which on they count as a network.
+const NETWORK: f64 = 5000.0;
+
+fn passes(graph: &Graph, profile: &Profile, edge: u32) -> bool {
+    profile.cost(graph, edge, true).or_else(|| profile.cost(graph, edge, false)).is_some()
+}
+
+/// For each node whether many ways can be reached from it.
+fn linked(graph: &Graph, profile: &Profile) -> Vec<bool> {
+    let mut up: Vec<u32> = (0..graph.node_count() as u32).collect();
+    fn top(up: &mut [u32], mut n: u32) -> u32 {
+        while up[n as usize] != n {
+            up[n as usize] = up[up[n as usize] as usize];
+            n = up[n as usize];
+        }
+        n
+    }
+    let open: Vec<bool> = (0..graph.edges.len() as u32).map(|e| passes(graph, profile, e)).collect();
+    for (e, _) in graph.edges.iter().zip(&open).filter(|(_, open)| **open) {
+        let (a, b) = (top(&mut up, e.a), top(&mut up, e.b));
+        up[a as usize] = b;
+    }
+    let mut long = vec![0.0; up.len()];
+    for (e, _) in graph.edges.iter().zip(&open).filter(|(_, open)| **open) {
+        long[top(&mut up, e.a) as usize] += f64::from(e.meters);
+    }
+    // In a small place the largest network is enough.
+    let enough = long.iter().copied().fold(0.0, f64::max).min(NETWORK);
+    (0..up.len() as u32).map(|n| enough > 0.0 && long[top(&mut up, n) as usize] >= enough).collect()
+}
+
 /// Finds ways in one network. It keeps its memory between searches.
 pub struct Router<'a> {
     pub graph: &'a Graph,
+    /// The wishes in it can be changed. Another mode or no steps need a new router.
     pub profile: Profile,
+    /// Nodes that hang together with much of the network, and not only with a courtyard or a roof.
+    linked: Vec<bool>,
     /// A factor for the cost of each edge, below 1 for the ones that are liked.
     pub liking: Option<&'a [f32]>,
     cost: Vec<f32>,
@@ -107,11 +143,26 @@ pub struct Router<'a> {
 
 const NONE: u32 = u32::MAX;
 
+/// Metres that a change to another street or path may cost. Between two ways that are nearly the
+/// same, the one with fewer turns is easier to follow.
+const CHANGE: f32 = 12.0;
+
+/// Nothing while the way stays on the same street or on the same kind of path.
+fn change(graph: &Graph, before: u32, after: u32) -> f32 {
+    let (a, b) = (&graph.edges[before as usize], &graph.edges[after as usize]);
+    if a.name == b.name && (a.name != u32::MAX || a.info == b.info) {
+        0.0
+    } else {
+        CHANGE
+    }
+}
+
 impl<'a> Router<'a> {
     pub fn new(graph: &'a Graph, profile: Profile) -> Router<'a> {
         let n = graph.node_count();
         Router {
             graph,
+            linked: linked(graph, &profile),
             profile,
             liking: None,
             cost: vec![f32::INFINITY; n],
@@ -126,10 +177,17 @@ impl<'a> Router<'a> {
         Some(cost * liking)
     }
 
+    /// The nearest place on a way. A few ways that lead nowhere else are passed over when a way out
+    /// is not much farther.
     pub fn snap(&self, pos: Pos, meters: f64) -> Option<Snap> {
-        self.graph.snap(pos, meters, |e| {
-            self.profile.cost(self.graph, e, true).or_else(|| self.profile.cost(self.graph, e, false)).is_some()
-        })
+        let first = self.graph.snap(pos, meters, |e| passes(self.graph, &self.profile, e))?;
+        let leads_on = |e: u32| self.linked[self.graph.edges[e as usize].a as usize];
+        if leads_on(first.edge) {
+            return Some(first);
+        }
+        let farther = meters.min(first.off + ASIDE);
+        let other = self.graph.snap(pos, farther, |e| leads_on(e) && passes(self.graph, &self.profile, e));
+        Some(other.unwrap_or(first))
     }
 
     /// From place to place in order.
@@ -206,6 +264,10 @@ impl<'a> Router<'a> {
                     }
                 }
             }
+            let came = match self.by[next.node as usize].0 {
+                NONE => from.edge,
+                edge => edge,
+            };
             for &edge in graph.links(next.node) {
                 let e = &graph.edges[edge as usize];
                 for (here, there, forward) in [(e.a, e.b, true), (e.b, e.a, false)] {
@@ -213,7 +275,7 @@ impl<'a> Router<'a> {
                         continue;
                     }
                     let Some(c) = price(self, edge, forward) else { continue };
-                    let c = next.cost + c;
+                    let c = next.cost + c + change(graph, came, edge);
                     if c < self.cost[there as usize] {
                         if self.cost[there as usize].is_infinite() {
                             self.touched.push(there);
@@ -418,6 +480,34 @@ pub(crate) mod tests {
         assert!((way.mix(&g).busy - way.meters()).abs() < 1.0);
         let line = way.line(&g);
         assert!(line[0].distance(at(600, 2200)) < 1.0 && line[line.len() - 1].distance(at(3400, 2200)) < 1.0);
+    }
+
+    #[test]
+    fn of_equal_ways_the_one_with_few_turns_is_taken() {
+        let f = grid();
+        let g = Graph::new(&[(T, &f)]);
+        let mut r = Router::new(&g, Profile { quiet: 0.0, ..Profile::new(Mode::Run) });
+        // Any staircase through the grid is as long as the way round one corner.
+        let way = r.route(&[at(300, 200), at(1800, 1700)]).unwrap();
+        let streets: Vec<_> = way.steps.iter().map(|s| g.name(s.edge).unwrap()).collect();
+        assert_eq!(streets.windows(2).filter(|w| w[0] != w[1]).count(), 1, "{streets:?}");
+    }
+
+    #[test]
+    fn a_courtyard_without_a_way_out_is_passed_over() {
+        let f = town(&[
+            ("path", "", &[(1000, 1000), (1100, 1000), (1100, 1100), (1000, 1000)]),
+            ("minor", "Mill Lane", &[(200, 1200), (3800, 1200)]),
+            ("path", "", &[(3000, 3000), (3100, 3000)]),
+        ]);
+        let g = Graph::new(&[(T, &f)]);
+        let mut r = Router::new(&g, Profile::default());
+        // It starts in the yard and still finds the street beside it.
+        let way = r.route(&[at(1050, 1010), at(3000, 1210)]).unwrap();
+        assert_eq!(g.name(way.steps[0].edge), Some("Mill Lane"));
+        // A path far from everything is not left for a street on the other side of a river.
+        let alone = r.snap(at(3050, 2990), REACH).unwrap();
+        assert!(alone.pos.distance(at(3050, 3000)) < 2.0);
     }
 
     #[test]
