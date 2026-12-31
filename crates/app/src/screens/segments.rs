@@ -580,8 +580,8 @@ pub fn RaceStrip(race: RaceState, units: Units) -> Element {
                     if race.finished {
                         match race.ahead {
                             Some(a) if a > 0.0 => format!("{} faster than before", versus(a).1.trim_end_matches(" ahead")),
-                            Some(_) if race.other => format!("Against your best time, {}", units.distance_named(race.done)),
-                            _ => units.distance_named(race.done),
+                            Some(_) => format!("Against your best time, {}", units.distance_named(race.done)),
+                            None => units.distance_named(race.done),
                         }
                     } else if first { "No time to beat yet" } else if race.other { "Your last time, {units.distance_named(race.left)} left" } else { "{units.distance_named(race.left)} left" }
                 }
