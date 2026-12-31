@@ -22,6 +22,7 @@ Paceborne is not a medical device.
 - [Files that can be imported and exported](docs/IMPORT.md)
 - [Backups](docs/BACKUP.md) and [your own server](docs/SERVER.md)
 - [Write your own mission](docs/MISSIONS.md)
+- [Help with Paceborne](CONTRIBUTING.md), with or without code
 
 ## Licence
 
