@@ -231,9 +231,14 @@ impl Host {
     }
 
     fn with(dir: &Path, session: Session, journal: Option<Journal>) -> Host {
+        let mut player = Player::new(voices(dir));
+        let loud = session.plan().cues.loud;
+        let part = |percent: u8| f32::from(percent.min(100)) / 100.0;
+        (player.story_gain, player.cue_gain) = (part(loud.story), part(loud.cues));
+        (player.effect_gain, player.music_gain) = (part(loud.effects), part(loud.effects));
         Host {
             dir: dir.into(),
-            player: Mutex::new(Player::new(voices(dir))),
+            player: Mutex::new(player),
             sensors: Mutex::default(),
             inner: Mutex::new(Inner {
                 session,

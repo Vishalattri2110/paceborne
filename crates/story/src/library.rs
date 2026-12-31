@@ -73,6 +73,10 @@ impl Library {
     }
 }
 
+/// The seasons of the story in order, with their names.
+pub const SEASONS: [&str; 5] =
+    ["Somebody Answers", "Voices by Hand", "The Standing Winter", "The Boats", "Slack Water"];
+
 /// `## id: Title`, then paragraphs, up to the next heading.
 fn pages(text: &str) -> Vec<Page> {
     text.split("\n## ")
@@ -262,6 +266,15 @@ mod tests {
         for name in SFX.iter().chain(&MUSIC).chain(&STYLES).chain(&items).filter(|n| !n.is_empty()) {
             assert!(guide.contains(&format!("`{name}`")), "the guide does not name {name}");
         }
+    }
+
+    #[test]
+    fn every_season_has_a_name_and_missions() {
+        let library = library();
+        for (i, name) in SEASONS.iter().enumerate() {
+            assert!(library.season(i as u32 + 1).count() >= 30, "{name}");
+        }
+        assert_eq!(library.season(SEASONS.len() as u32 + 1).count(), 0);
     }
 
     #[test]

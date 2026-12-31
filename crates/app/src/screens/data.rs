@@ -358,7 +358,7 @@ pub fn YourData() -> Element {
     let mut backing = use_signal(|| false);
     let busy = data.is_busy();
     // A recording writes to the same data, and a restore would pull it away.
-    let running = app.live.read().is_some();
+    let running = crate::run::is_on(&app.live.read()) || crate::run::is_waiting(app);
     let last = {
         data.doing.read();
         app.store().borrow().get::<Option<i64>>("backed-up").ok().flatten()
@@ -517,7 +517,7 @@ fn Taken(report: Report) -> Element {
         lines.push(format!("{} got more details", count(report.fuller, "activity", "activities")));
     }
     if report.known > 0 {
-        lines.push(format!("{} were here already", count(report.known, "activity", "activities")));
+        lines.push(count(report.known, "activity was here already", "activities were here already"));
     }
     if report.readings > 0 {
         lines.push(count(report.readings, "measured value", "measured values"));
@@ -536,7 +536,7 @@ fn Taken(report: Report) -> Element {
                 p { "There was nothing in it that Paceborne can use." }
             }
             ul { class: "data-list", for line in lines { li { key: "{line}", "{line}" } } }
-            if let Some((from, to)) = span { p { class: "fine", if from == to { "From {from}." } else { "From {from} to {to}." } } }
+            if let Some((from, to)) = span { p { class: "fine", if from == to { "{from}." } else { "From {from} to {to}." } } }
             if !report.left_out.is_empty() {
                 details {
                     summary { "Left out" }

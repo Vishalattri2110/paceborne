@@ -8,6 +8,7 @@ mod apple;
 mod buckets;
 mod daily;
 mod garmin;
+mod own;
 mod seen;
 mod table;
 mod tracker;
@@ -41,6 +42,9 @@ pub type Zone<'a> = dyn Fn(i64) -> i32 + 'a;
 
 /// The origin of an activity whose file does not say what recorded it.
 pub(crate) const ACCOUNT: &str = "Account export";
+
+/// `source` of the values in an archive that this app wrote.
+pub const OWN: &str = "own archive";
 
 /// One file in memory has at most this many bytes. More is no activity but damage or an attack.
 const MOST: u64 = 1 << 30;
@@ -191,6 +195,9 @@ fn archive(from: impl Read + Seek, zone: &Zone, sink: &mut Sink) -> Result<()> {
     if let Some(e) = list.iter().find(|e| base(&e.name) == "activities.csv") {
         let mut head = [0; 4096];
         let n = zip.read(e).and_then(|mut from| fill(&mut from, &mut head)).unwrap_or(0);
+        if own::has_columns(&head[..n]) {
+            return own::read(&mut zip, &list, e, sink);
+        }
         if has(&|n| in_folder(n, "activities")) || activities::has_columns(&head[..n]) {
             return activities::read(&mut zip, &list, zone, sink);
         }

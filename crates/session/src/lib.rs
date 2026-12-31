@@ -7,7 +7,7 @@ pub mod cues;
 pub mod journal;
 mod session;
 
-pub use cues::{CueSettings, Every};
+pub use cues::{CueSettings, Every, Loud};
 pub use journal::Journal;
 pub use session::{
     Buzz, ChaseState, ChoiceState, Effect, MissionPlan, MissionState, Notice, Plan, Race, RaceState, Recording,

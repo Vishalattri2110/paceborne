@@ -31,6 +31,23 @@ pub struct CueSettings {
     pub heart: bool,
     /// Start, pause, satellites and sensors.
     pub events: bool,
+    pub loud: Loud,
+}
+
+/// How loud each part is, in per cent of its full strength.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Loud {
+    pub story: u8,
+    pub cues: u8,
+    /// Effects, music and the pursuers.
+    pub effects: u8,
+}
+
+impl Default for Loud {
+    fn default() -> Self {
+        Loud { story: 100, cues: 100, effects: 100 }
+    }
 }
 
 impl Default for CueSettings {
@@ -43,6 +60,7 @@ impl Default for CueSettings {
             split: false,
             heart: false,
             events: true,
+            loud: Loud::default(),
         }
     }
 }

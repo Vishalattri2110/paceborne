@@ -25,6 +25,7 @@ enum Voice {
     Clip {
         sound: Vec<f32>,
         at: usize,
+        gain: f32,
     },
     Wait(usize),
 }
@@ -49,7 +50,8 @@ pub struct Player {
     near_at: usize,
     done: Vec<u32>,
     held: bool,
-    pub voice_gain: f32,
+    pub story_gain: f32,
+    pub cue_gain: f32,
     pub effect_gain: f32,
     pub music_gain: f32,
 }
@@ -82,7 +84,8 @@ impl Player {
             near_at: 0,
             done: Vec::new(),
             held: false,
-            voice_gain: 1.0,
+            story_gain: 1.0,
+            cue_gain: 1.0,
             effect_gain: 1.0,
             music_gain: 1.0,
         }
@@ -198,7 +201,11 @@ impl Player {
                     let gap = if is_story { GAP } else { CUE_GAP };
                     if let Some(mut sound) = self.voices.load(&clip) {
                         sound.resize(sound.len() + frames(gap), 0.0);
-                        self.voice = Some(Voice::Clip { sound, at: 0 });
+                        self.voice = Some(Voice::Clip {
+                            sound,
+                            at: 0,
+                            gain: if is_story { self.story_gain } else { self.cue_gain },
+                        });
                     } else if is_story {
                         // Without a voice the line stays on the screen for as long as it takes to say.
                         let words = text.split_whitespace().count() as f32;
@@ -237,8 +244,8 @@ impl Player {
             }
             let mut talk = 0.0;
             match &mut self.voice {
-                Some(Voice::Clip { sound, at }) => {
-                    talk = sound.get(*at).copied().unwrap_or(0.0) * self.voice_gain;
+                Some(Voice::Clip { sound, at, gain }) => {
+                    talk = sound.get(*at).copied().unwrap_or(0.0) * *gain;
                     *at += 1;
                     if *at >= sound.len() {
                         self.voice = None;
@@ -311,6 +318,19 @@ mod tests {
         assert!(sound.iter().any(|x| x.abs() > 1500));
         play(&mut p, 1.0);
         assert!(!p.is_active(), "music fades out with the scene");
+    }
+
+    #[test]
+    fn effects_can_be_quieter() {
+        let loudest = |gain: f32| {
+            let mut p = Player::new(Voices::default());
+            (p.effect_gain, p.music_gain) = (gain, gain);
+            p.story(1, vec![Sound::Sfx("radio-on".into()), Sound::Music("calm".into())]);
+            play(&mut p, 1.5).iter().map(|x| x.unsigned_abs()).max().unwrap()
+        };
+        let (full, half) = (loudest(1.0), loudest(0.5));
+        assert!(half > 0 && half < full * 2 / 3, "{full} {half}");
+        assert_eq!(loudest(0.0), 0);
     }
 
     #[test]

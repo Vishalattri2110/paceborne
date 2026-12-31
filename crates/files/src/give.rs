@@ -265,6 +265,18 @@ mod tests {
             })
             .unwrap();
         let data = everything(&store, Vec::new(), &[], &mut |_, _| true).unwrap();
+        let mut store = store;
+        let take = |store: &mut Store| {
+            crate::take::take(store, "a.zip", Cursor::new(data.clone()), &|_| 60, &mut |_| true).unwrap()
+        };
+        let same = take(&mut store);
+        assert_eq!((same.activities, same.known, same.readings), (0, 6, 0), "{same:?}");
+        let mut other = Store::in_memory().unwrap();
+        let new = take(&mut other);
+        assert_eq!((new.activities, new.readings, new.problems.len()), (6, 1, 0), "{new:?}");
+        assert_eq!(other.activities().unwrap()[0].name, "Hill: \"steep\", / long");
+        assert_eq!(other.readings_of(Kind::Weight, at - 1, at + 1).unwrap()[0].value, 70.25);
+
         let mut zip = Zip::open(Cursor::new(data)).unwrap();
         let list = zip.entries().to_vec();
         let text = |zip: &mut Zip<_>, name: &str| {
