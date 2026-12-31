@@ -156,6 +156,20 @@ fn all_right(length: f64, usual: f64) -> bool {
     length < usual * 1.75
 }
 
+/// How far through its cycle each day was, from 0 on the first day of a period to 1 on the first day
+/// of the next. Only cycles that have ended and can be believed count.
+pub fn progress(periods: &[Period]) -> Numbers {
+    let usual = median(&lengths(periods)).unwrap_or(28.0).min(45.0);
+    let mut out = Numbers::new();
+    for w in periods.windows(2) {
+        let long = (w[1].start - w[0].start).num_days();
+        if long >= SHORTEST && all_right(long as f64, usual) {
+            out.extend((0..long).map(|i| (w[0].start + Days::new(i as u64), i as f64 / long as f64)));
+        }
+    }
+    out
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct Around {
     pub likely: NaiveDate,
@@ -365,6 +379,17 @@ mod tests {
             outlook(&bleeding(&FOUR), &Numbers::new(), Mode::Hormonal, true, date("2026-05-01")).unwrap().fertile,
             None
         );
+    }
+
+    #[test]
+    fn days_have_a_place_in_their_cycle() {
+        let entries = bleeding(&["2026-01-01", "2026-01-29", "2026-02-26", "2026-05-25"]);
+        let place = progress(&periods(&flows(&entries)));
+        assert_eq!(place[&date("2026-01-01")], 0.0);
+        assert_eq!(place[&date("2026-01-15")], 0.5);
+        assert_eq!(place[&date("2026-01-29")], 0.0);
+        // The long one was not written down in full, and the last one has not ended.
+        assert_eq!(place.len(), 56);
     }
 
     #[test]

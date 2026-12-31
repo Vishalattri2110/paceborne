@@ -8,7 +8,7 @@ use crate::{
     system,
     ui::{
         icons::{Glyph, Icon},
-        parts::{Head, Row, Sheet},
+        parts::{Head, Row, Sheet, Switch},
     },
 };
 use dioxus::core::spawn_forever;
@@ -268,12 +268,12 @@ impl Data {
         self.doing.set(Doing::Nothing);
     }
 
-    fn give_all(self) {
+    fn give_all(self, cycle: bool) {
         self.run("Writing", move |store, tell| {
             let name = format!("paceborne-{}.zip", chrono::Local::now().format("%Y-%m-%d"));
             let to = system::share_dir().join(&name);
             let file = BufWriter::new(File::create(&to)?);
-            let written = give::everything(store, file, &mut |i, of| {
+            let written = give::everything(store, file, if cycle { &[] } else { &["cycle"] }, &mut |i, of| {
                 tell(Doing::Busy(format!("Writing activity {} of {of}", i + 1), Some(i as f64 / of.max(1) as f64)))
             });
             if written.is_err() {
@@ -363,6 +363,12 @@ pub fn YourData() -> Element {
         data.doing.read();
         app.store().borrow().get::<Option<i64>>("backed-up").ok().flatten()
     };
+    let mut with_cycle = use_signal(|| true);
+    let (cycle, hides) = {
+        let daily = use_context::<Daily>();
+        let entries = &daily.diary.read().entries;
+        (entries.iter().any(|e| e.item.kind() == "cycle"), crate::lock::hides_cycle(app, entries))
+    };
     let choose = move |_| {
         data.takes_routes();
         system::ask(json!({ "do": "pick" }));
@@ -382,7 +388,12 @@ pub fn YourData() -> Element {
                 section { class: "card data",
                     h2 { "Take everything out" }
                     p { "An archive with your activities as FIT files, and tables of your measured values, your nights and your diary." }
-                    button { class: "button second", disabled: busy, onclick: move |_| data.give_all(), Glyph { icon: Icon::Share, size: 20 } "Make an archive" }
+                    if hides {
+                        p { class: "fine", "What you noted about your cycle stays out while that page is locked." }
+                    } else if cycle {
+                        Switch { title: "With the cycle", text: "Off leaves out what you noted there", on: *with_cycle.read(), onchange: move |on| with_cycle.set(on) }
+                    }
+                    button { class: "button second", disabled: busy, onclick: move |_| data.give_all(!hides && *with_cycle.peek()), Glyph { icon: Icon::Share, size: 20 } "Make an archive" }
                 }
             }
             div {

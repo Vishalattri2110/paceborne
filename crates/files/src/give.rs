@@ -79,8 +79,13 @@ fn row(w: &mut Rows, cells: impl IntoIterator<Item = String>) -> Result<()> {
     w.write_record(cells).map_err(|e| Error::Io(e.into()))
 }
 
-/// Writes the archive. `tell` hears the activities done and in all, and ends the work with `false`.
-pub fn everything<W: Write>(store: &Store, out: W, tell: &mut dyn FnMut(usize, usize) -> bool) -> Result<W> {
+/// Writes the archive, but no entries of the kinds in `without`. `tell` hears the activities done and in all, and ends the work with `false`.
+pub fn everything<W: Write>(
+    store: &Store,
+    out: W,
+    without: &[&str],
+    tell: &mut dyn FnMut(usize, usize) -> bool,
+) -> Result<W> {
     let mut zip = ZipWriter::to(out);
     zip.add("README.txt", README.as_bytes())?;
     let activities = store.activities()?;
@@ -212,7 +217,7 @@ pub fn everything<W: Write>(store: &Store, out: W, tell: &mut dyn FnMut(usize, u
         }
         zip.add("health/sleep.csv", &close(w)?)?;
     }
-    for (name, json) in store.written_by_hand()? {
+    for (name, json) in store.written_by_hand(without)? {
         zip.add(&format!("{name}.json"), json.as_bytes())?;
     }
     Ok(zip.close()?)
@@ -259,7 +264,7 @@ mod tests {
                 record: "w".into(),
             })
             .unwrap();
-        let data = everything(&store, Vec::new(), &mut |_, _| true).unwrap();
+        let data = everything(&store, Vec::new(), &[], &mut |_, _| true).unwrap();
         let mut zip = Zip::open(Cursor::new(data)).unwrap();
         let list = zip.entries().to_vec();
         let text = |zip: &mut Zip<_>, name: &str| {
@@ -275,6 +280,6 @@ mod tests {
         assert_eq!(back.recordings.len(), 1);
         assert!(String::from_utf8(text(&mut zip, "health/weight.csv")).unwrap().contains("70.25"));
         text(&mut zip, "settings.json");
-        assert!(matches!(everything(&store, Vec::new(), &mut |_, _| false), Err(Error::Stopped)));
+        assert!(matches!(everything(&store, Vec::new(), &[], &mut |_, _| false), Err(Error::Stopped)));
     }
 }

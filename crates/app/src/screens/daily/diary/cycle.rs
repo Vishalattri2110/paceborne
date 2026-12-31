@@ -3,7 +3,8 @@
 
 use super::moment;
 use crate::{
-    model::{today, week_of},
+    lock,
+    model::{today, week_of, App},
     screens::daily::{
         data::{number, Daily},
         parts::{Choice, DayPick, Field, Why},
@@ -44,7 +45,16 @@ const HORMONAL: &str = "Counted from your past bleedings alone. With hormones it
 #[component]
 pub fn CyclePage() -> Element {
     let daily = use_context::<Daily>();
+    let app = use_context::<App>();
     let mut setting = use_signal(|| false);
+    // Asked for each time the page opens, and again when the app was left.
+    let mut open = use_signal(|| false);
+    use_effect(move || {
+        if !*app.awake.read() {
+            open.set(false);
+        }
+    });
+    let closed = !*open.read() && lock::hides_cycle(app, &daily.diary.read().entries);
     let (mode, fertile) = {
         let s = daily.settings.read();
         (s.cycle, s.fertile)
@@ -57,6 +67,12 @@ pub fn CyclePage() -> Element {
     let flows = cycle::flows(&diary.entries);
     let periods = cycle::periods(&flows);
     let lengths = cycle::lengths(&periods);
+    if closed {
+        return rsx! {
+            Head { title: "Cycle" }
+            lock::CycleClosed { onopen: move |()| open.set(true) }
+        };
+    }
     if mode == Mode::Off {
         return rsx! {
             Head { title: "Cycle" }
@@ -103,6 +119,9 @@ pub fn CyclePage() -> Element {
             }
             div {
                 SignsForm { key: "{daily.day}", mode }
+                if mode == Mode::Natural && !lengths.is_empty() {
+                    crate::screens::daily::pairs::OverCycle { days: cycle::progress(&periods) }
+                }
                 if lengths.len() > 1 {
                     section { class: "card",
                         h2 { "Past cycles" }
@@ -128,6 +147,8 @@ pub fn CyclePage() -> Element {
                 if mode == Mode::Natural {
                     div { class: "rows", Switch { title: "Show fertile days", text: "An estimate. It is no birth control.", on: fertile, onchange: move |on| daily.set(|s| s.fertile = on) } }
                 }
+                // Whoever sets a lock is already in.
+                div { class: "rows", lock::CycleSetting { onset: move |()| open.set(true) } }
                 button { class: "button lamp full", onclick: move |_| setting.set(false), "Done" }
             }
         }

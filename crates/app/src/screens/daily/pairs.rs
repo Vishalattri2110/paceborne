@@ -235,6 +235,48 @@ pub fn PairsPage() -> Element {
     }
 }
 
+/// Sleep and the values of the night in the first and in the second half of the cycle.
+#[component]
+pub fn OverCycle(days: Numbers) -> Element {
+    let app = use_context::<App>();
+    let daily = use_context::<Daily>();
+    let units = app.profile.read().units;
+    let known = daily.known.read();
+    let Some(k) = known.as_ref() else { return rsx! {} };
+    let kinds = [
+        ("Resting pulse", Kind::RestingHeart),
+        ("Heart-rate variability", Kind::Hrv),
+        ("Skin temperature", Kind::SkinTemperature),
+        ("Body temperature", Kind::BodyTemperature),
+    ];
+    let mut found = vec![("Asleep", Unit::Time, pair(&days, k.facts.numbers(What::Sleep), 0))];
+    found.extend(kinds.map(|(name, kind)| (name, Unit::Of(kind), pair(&days, &k.numbers(kind), 0))));
+    let good: Vec<(&str, Unit, Pair)> = found.into_iter().filter_map(|(n, u, p)| Some((n, u, p.ok()?))).collect();
+    rsx! {
+        section { class: "card",
+            h2 { "Your body over the cycle" }
+            if good.is_empty() {
+                p { class: "muted", "For this, a finished cycle and twenty days with sleep, pulse or temperature are needed." }
+            } else {
+                table { class: "plain",
+                    thead { tr { th { scope: "col", "On average" } th { scope: "col", "First half" } th { scope: "col", "Second half" } } }
+                    tbody {
+                        for (name, unit, p) in good.iter() {
+                            tr { key: "{name}",
+                                td { "{name}" if !p.sure { span { class: "muted", " (can be chance)" } } }
+                                td { "{unit.text(p.little, units)}" }
+                                td { "{unit.text(p.much, units)}" }
+                            }
+                        }
+                    }
+                }
+                p { class: "fine", "After ovulation the temperature and the resting pulse are often a little higher. The last {super::known::DAYS} days count." }
+            }
+            Why { topic: "pairs" }
+        }
+    }
+}
+
 #[component]
 fn Answer(
     question: String,

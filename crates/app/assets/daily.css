@@ -61,6 +61,8 @@
 .trend-table th, table.plain th { text-align: left; font-weight: 560; font-size: .8125rem; color: var(--soft); padding: .375rem 0; }
 .trend-table td, table.plain td { padding: .4375rem 0; border-top: 1px solid var(--line); }
 .trend-table :is(td, th):not(:first-child), table.plain :is(td, th):not(:first-child) { text-align: right; }
+table.plain :is(td, th):not(:first-child) { padding-left: .75rem; }
+table.plain td:not(:first-child) { white-space: nowrap; }
 
 .score-parts { list-style: none; padding: 0; margin: .25rem 0 0; display: grid; gap: 1rem; }
 .score-parts li > div:first-child { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .3125rem; }

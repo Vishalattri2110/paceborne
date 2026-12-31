@@ -133,9 +133,13 @@ pub fn DayLinePage() -> Element {
         });
     }
 
+    let hides = crate::lock::hides_cycle(app, &diary.entries);
     let names = |id: &str| diary.medicines.iter().find(|m| m.id == id).map(|m| m.name.clone());
     let (mut moods, mut calm, mut notes) = (Vec::new(), Vec::new(), Vec::new());
     for e in diary.entries.iter().filter(|e| (from_ms..to_ms).contains(&e.at_ms)) {
+        if hides && matches!(e.item, Item::Cycle(_)) {
+            continue;
+        }
         let left = (e.at_ms - from_ms) as f64 / (to_ms - from_ms) as f64 * 100.0;
         match &e.item {
             Item::Mood(m) => moods.push((left, m.mood.clamp(1, 5))),
