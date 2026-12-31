@@ -140,7 +140,14 @@ pub fn begin_plan(mut app: App, plan: Plan) -> bool {
         there(app)
     } else {
         let dir = if sample {
-            std::env::temp_dir().join(format!("paceborne-sample-{}", std::process::id()))
+            if system::IS_ANDROID {
+                // Android has no folder that every app may write to.
+                let dir = app.dir().join("sample-run");
+                let _ = std::fs::remove_dir_all(&dir);
+                dir
+            } else {
+                std::env::temp_dir().join(format!("paceborne-sample-{}", std::process::id()))
+            }
         } else {
             app.dir()
         };
