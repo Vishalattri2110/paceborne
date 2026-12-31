@@ -15,9 +15,9 @@ This page lists what Paceborne does or will do, part by part, and how far each p
 
 | State | Features |
 |---|---|
-| done | 235 |
-| partial | 66 |
-| planned | 209 |
+| done | 238 |
+| partial | 67 |
+| planned | 205 |
 | needs a sensor | 4 |
 | needs other people | 10 |
 | not possible | 26 |
@@ -204,7 +204,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Satellite images | Only where an open source allows it | planned | Free sources have less detail |
 | Full-screen map | On all map views | done |  |
 | Slope, aspect and avalanche slope layers | Drawn from open height data | done | No avalanche forecast, says so |
-| Points such as water, toilets, cafes and bike shops | From OpenStreetMap | partial | Water and a cafe were seen on the map; toilets and bike shops not yet |
+| Points such as water, toilets, cafes and bike shops | From OpenStreetMap | partial | Water, toilets and a cafe were seen on the map; bike shops not yet |
 | Create a route on the map | Tap points, joined along paths on the device | done |  |
 | Draw a route by hand | Free line, with or without snapping | done | Drawn with a finger, fitted to the ways or as a free line |
 | Route choice by surface, climb and directness | Preferences for the router | done |  |
@@ -250,11 +250,11 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Full leaderboard with filters by date, sex, age, weight, club and followed people | Same filters on the server | partial | Date, sex, age, club and followed people; no weight. Sex and age were not seen with people in the list |
 | Best of all time on a segment | Course record of one server | done |  |
 | Most visits in 90 days | Regular of the segment | planned |  |
-| Live segment with time ahead or behind | Against own best, last time or a chosen person | partial | Against the own best time only |
+| Live segment with time ahead or behind | Against own best, last time or a chosen person | partial | Against the own best or the last time; not against another person |
 | Chime or voice at start, half and end of a segment | Part of the audio cues | planned |  |
 | Two efforts compared on map and chart | Own efforts or shared ones | done |  |
 | Segment goal | Target time | done |  |
-| Why a segment did not match | Shows the part that is off | partial | Says why in words; does not show the part on the map |
+| Why a segment did not match | Shows the part that is off | done | In words, and drawn with a ring where the way leaves the segment |
 | Mark a segment as dangerous | No times and no live mode there | done |  |
 | Report a false activity | Report and review by the server owner | done | The owner of the server can look at it, keep it or hide it |
 | Automatic check for car or e-bike data | Speed and sport check before ranking | planned |  |
@@ -311,7 +311,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 |---|---|---|---|
 | Steps per day and hour | Phone steps joined with imported ones | partial | Shown from other apps and trackers; the step counter of the phone itself is not read yet |
 | Distance per day | From steps, stride and GPS | done |  |
-| Own stride length | Entry or learned from GPS | planned |  |
+| Own stride length | Entry or learned from GPS | partial | Entry by hand; it is learned from positions for runs without them, not for the steps of the day |
 | Floors climbed | Barometer of the phone or import | partial | From a tracker or another app, not from the barometer of the phone |
 | Energy used per day | Resting and active parts, labelled estimate | done |  |
 | Active minutes | From intensity by public levels | done |  |
@@ -383,7 +383,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Skin temperature change at night | Difference from own normal | done |  |
 | Body temperature log | Entry, thermometer or import | partial | By hand; no thermometer yet |
 | Notice when a value leaves the own range | Off by default | partial | Switch and plan; the notice itself is not yet tried on a phone |
-| High and low heart-rate notice | From data that arrives, with own limits | planned | Not live and not an alarm |
+| High and low heart-rate notice | From data that arrives, with own limits | partial | Switch and own limits; neither the note on the page nor the notice was seen yet with values beyond them |
 | Notice of irregular rhythm | Shows notices the maker made | planned | Only over an online connection, we do not analyse rhythm |
 | Heart trace with a 30-second reading | Shows readings made on the tracker | planned | Only over an online connection, taking one needs the sensors of the tracker |
 | Own analysis for irregular rhythm | None | not possible | A medical function that needs approval |
@@ -453,9 +453,9 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Birth-control method noted | Changes predictions | done |  |
 | Reminder before a period | Hidden wording on the lock screen | partial | Switch and plan; the notice itself is not yet tried on a phone |
 | Cycle length and trends | Charts | done |  |
-| Cycle against sleep, pulse and temperature | Pairs of values | planned |  |
+| Cycle against sleep, pulse and temperature | Pairs of values | done | Mean values by part of the cycle, marked when it can be chance |
 | Pregnancy mode | Stops predictions, week view | done |  |
-| Extra lock for this section | Own lock and separate export choice | planned |  |
+| Extra lock for this section | Own lock and separate export choice | done | Own code, and a switch that leaves the cycle out of the archive |
 
 ## Medicines and records
 
