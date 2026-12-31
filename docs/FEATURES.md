@@ -15,9 +15,9 @@ This page lists what Paceborne does or will do, part by part, and how far each p
 
 | State | Features |
 |---|---|
-| done | 183 |
-| partial | 57 |
-| planned | 270 |
+| done | 187 |
+| partial | 58 |
+| planned | 265 |
 | needs a sensor | 4 |
 | needs other people | 10 |
 | not possible | 26 |
@@ -206,7 +206,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Slope, aspect and avalanche slope layers | Drawn from open height data | done | No avalanche forecast, says so |
 | Points such as water, toilets, cafes and bike shops | From OpenStreetMap | partial | Water and a cafe were seen on the map; toilets and bike shops not yet |
 | Create a route on the map | Tap points, joined along paths on the device | done |  |
-| Draw a route by hand | Free line, with or without snapping | partial | Drawn with a finger and fitted to the ways; the free line was not tried yet |
+| Draw a route by hand | Free line, with or without snapping | done | Drawn with a finger, fitted to the ways or as a free line |
 | Route choice by surface, climb and directness | Preferences for the router | done |  |
 | Suggested round trips by distance and climb | Made on the device from paths | done | Not based on other people's data |
 | Suggested routes by popularity | Own past routes first, server heatmap when used | needs other people | Popularity needs many users |
@@ -256,7 +256,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Segment goal | Target time | done |  |
 | Why a segment did not match | Shows the part that is off | partial | Says why in words; does not show the part on the map |
 | Mark a segment as dangerous | No times and no live mode there | done |  |
-| Report a false activity | Report and review by the server owner | planned |  |
+| Report a false activity | Report and review by the server owner | done | The owner of the server can look at it, keep it or hide it |
 | Automatic check for car or e-bike data | Speed and sport check before ranking | planned |  |
 | Reviewed segments on well-known roads | None | needs other people | Needs local experts and many users |
 | Jersey for professionals in big races | None | not possible | Depends on professional riders |
@@ -679,14 +679,14 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 |---|---|---|---|
 | Android phone | First and main platform | planned |  |
 | iPhone | Same app | planned | Needs own signing without a paid account |
-| Tablet layout | Wide layout | planned |  |
+| Tablet layout | Wide layout | done | One to four columns by width, map with a panel beside it |
 | Windows | Native app on two processor types | planned |  |
 | macOS | Native app | planned |  |
 | Linux | Native app on two processor types | partial | Used in a window on one processor type |
 | Dark and light look | Both | done |  |
-| Screen reader and large text | Labels, 200 % text, contrast | planned |  |
-| Reduced motion | Follows the system | planned |  |
-| Captions for all speech | Text view for missions and workouts | planned |  |
+| Screen reader and large text | Labels, 200 % text, contrast | partial | Names on all buttons, keyboard use and 200 % text; not yet tried with a screen reader |
+| Reduced motion | Follows the system | done |  |
+| Captions for all speech | Text view for missions and workouts | partial | Words of missions and calm sessions; the cues of the coach were not looked at |
 | Several languages | English first, ready for more | planned |  |
 | Help pages | In the app, offline | done |  |
 | Choice of notices | Per kind, with quiet hours | partial | A switch for each kind, quiet hours and at most so many a day; the notices are not yet tried on a phone |
