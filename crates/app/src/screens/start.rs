@@ -185,7 +185,7 @@ pub fn Start(mission: Option<String>) -> Element {
                         },
                     }
                     if *goal.read() != Goal::Open && outdoor {
-                        Switch { title: "There and back", text: "The voice tells you half-way when to turn round.", on: *and_back.read(), onchange: move |on| and_back.set(on) }
+                        div { class: "in-card", Switch { title: "There and back", text: "The voice tells you at half of it to turn round.", on: *and_back.read(), onchange: move |on| and_back.set(on) } }
                     }
                     if sport.read().rate() != Rate::None { Keep { key: "{sport.read().rate() == Rate::Speed}", sport: *sport.read(), chosen: keep } }
                 }
@@ -197,7 +197,7 @@ pub fn Start(mission: Option<String>) -> Element {
                         h2 { style: "font-size:1.375rem", "{m.title}" }
                         p { class: "muted", "{m.summary}" }
                         if let Some(meters) = way() {
-                            Switch { title: "As long as the route", text: "It ends with your way of {units.distance_named(meters)}.", on: *whole_way.read(), onchange: move |on| whole_way.set(on) }
+                            div { class: "in-card", Switch { title: "As long as the route", text: "It ends with your way of {units.distance_named(meters)}.", on: *whole_way.read(), onchange: move |on| whole_way.set(on) } }
                         }
                         if way().is_none() || !*whole_way.read() { Stepper { label: "Minutes", text: "{planned} min", onstep: move |d: i32| planned.with_mut(|t| *t = (*t + d * 5).clamp(10, 240)) } }
                         p { class: "fine", "The story spreads over all of it. Between its parts you hear your own music: start it now in your usual player." }

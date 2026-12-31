@@ -757,7 +757,7 @@ pub fn ChosenRoute() -> Element {
         }
         if *asks.read() {
             Sheet { title: "Follow a route", onclose: move |()| asks.set(false),
-                div { class: "rows flat sheet-list",
+                div { class: "rows flat",
                     for r in atlas.book.routes.read().iter() {
                         {
                             let id = r.id.clone();

@@ -183,3 +183,7 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5
 .reasons { list-style: none; padding: 0; display: flex; flex-direction: column; }
 .reasons li { display: flex; flex-direction: column; padding: .75rem 0; border-top: 1px solid var(--line); }
 .reasons span { color: var(--soft); font-size: .9375rem; }
+
+.paper.tall { height: max(34rem, 78vh); }
+/* A switch in a card lines up with the text above it. */
+.in-card > .row { padding-inline: 0; }
