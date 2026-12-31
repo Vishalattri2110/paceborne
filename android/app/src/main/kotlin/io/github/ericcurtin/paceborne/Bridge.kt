@@ -93,6 +93,7 @@ object Bridge {
                 val (name, type) = ask.getString("name") to ask.getString("type")
                 activity.runOnUiThread { activity.save(name, type) }
             }
+            "photo" -> activity.runOnUiThread { activity.photo() }
             "pick" -> activity.runOnUiThread { activity.pick(arrayOf("*/*")) }
             "meters" -> meters(activity, ask.getJSONArray("devices"))
             "scan" -> scan(activity, ask.getBoolean("on"))

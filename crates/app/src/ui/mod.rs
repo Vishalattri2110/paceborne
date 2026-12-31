@@ -3,6 +3,7 @@ pub mod charts;
 pub mod icons;
 pub mod map;
 pub mod parts;
+pub mod pictures;
 
 pub const CSS: &str = concat!(
     include_str!("../../assets/app.css"),

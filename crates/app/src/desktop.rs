@@ -54,10 +54,9 @@ mod dialogs {
     pub fn pick() {
         let dialog = AsyncFileDialog::new().set_title("Choose files for Paceborne").pick_files();
         spawn_forever(async move {
-            if let Some(files) = dialog.await {
-                let files: Vec<_> = files.iter().map(|f| f.path().to_string_lossy().into_owned()).collect();
-                system::event(&json!({ "picked": files }).to_string());
-            }
+            let files = dialog.await.unwrap_or_default();
+            let files: Vec<_> = files.iter().map(|f| f.path().to_string_lossy().into_owned()).collect();
+            system::event(&json!({ "picked": files }).to_string());
         });
     }
 

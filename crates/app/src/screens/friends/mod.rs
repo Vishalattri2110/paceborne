@@ -213,8 +213,8 @@ pub fn Face(person: Person, #[props(default)] big: bool) -> Element {
     let mut friends = use_context::<Friends>();
     let name = person.name.clone();
     let has = person.has_picture;
-    use_effect(move || {
-        if has && !friends.faces.peek().contains_key(&name) {
+    use_effect(use_reactive((&name, &has), move |(name, has)| {
+        if has && !friends.faces.read().contains_key(&name) {
             friends.faces.write().insert(name.clone(), None);
             let name = name.clone();
             spawn(async move {
@@ -223,7 +223,7 @@ pub fn Face(person: Person, #[props(default)] big: bool) -> Element {
                 }
             });
         }
-    });
+    }));
     let picture = friends.faces.read().get(&person.name).cloned().flatten().filter(|_| has);
     let letters: String = person.shown.split_whitespace().filter_map(|w| w.chars().next()).take(2).collect();
     let mixed = person.name.bytes().fold(0u32, |n, b| n.wrapping_mul(31).wrapping_add(u32::from(b)));

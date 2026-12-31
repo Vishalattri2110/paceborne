@@ -7,6 +7,7 @@ use crate::{
     ui::{
         icons::{Glyph, Icon},
         parts::Sheet,
+        pictures::{self, Picture},
     },
 };
 use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -18,13 +19,12 @@ use serde::Deserialize;
 
 /// A photo this long before the start or after the end still belongs to the activity.
 const AROUND_MS: i64 = 30 * 60_000;
+/// The camera writes the time and the place into the first part of a file.
+const HEAD: usize = 262_144;
 
-/// What the page hands over for each file. Everything is base64.
+/// The picture as it is kept, and a small one. Both are base64.
 #[derive(Deserialize)]
-struct Read {
-    /// The first part of the file, with what the camera wrote.
-    head: String,
-    changed_ms: f64,
+struct Drawn {
     small: String,
     data: String,
 }
@@ -51,53 +51,40 @@ fn taken_ms(found: &exif::Taken, changed_ms: i64, activity: &Activity) -> Option
     found.at_ms(activity.offset_min).or(Some(changed_ms).filter(fits))
 }
 
-const READ: &str = "
-const input = document.getElementById(ID), b64 = c => c.toDataURL('image/jpeg', 0.85).split(',')[1];
-const files = [...input.files];
-input.value = '';
-for (const file of files) {
-    try {
-        const url = URL.createObjectURL(file), img = new Image();
-        img.src = url;
-        await img.decode();
-        const draw = most => {
-            const by = Math.min(1, most / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
-            c.width = Math.max(1, Math.round(img.naturalWidth * by));
-            c.height = Math.max(1, Math.round(img.naturalHeight * by));
-            const d = c.getContext('2d');
-            d.fillStyle = '#fff';
-            d.fillRect(0, 0, c.width, c.height);
-            d.drawImage(img, 0, 0, c.width, c.height);
-            return b64(c);
-        };
-        const bytes = new Uint8Array(await file.slice(0, 262144).arrayBuffer());
-        let head = '';
-        for (let i = 0; i < bytes.length; i += 8192) head += String.fromCharCode(...bytes.subarray(i, i + 8192));
-        dioxus.send({ head: btoa(head), changed_ms: file.lastModified, small: draw(480), data: draw(1920) });
-        URL.revokeObjectURL(url);
-    } catch (_) { dioxus.send(null); }
-}
-dioxus.send('end');
+const DRAW: &str = "
+const draw = most => {
+    const by = Math.min(1, most / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * by));
+    c.height = Math.max(1, Math.round(img.naturalHeight * by));
+    const d = c.getContext('2d');
+    d.fillStyle = '#fff';
+    d.fillRect(0, 0, c.width, c.height);
+    d.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+};
+return { small: draw(480), data: draw(1920) };
 ";
 
 #[component]
 pub fn Photos(activity: Activity, photos: Signal<Vec<Photo>>) -> Element {
     let app = use_context::<App>();
-    let id = use_hook(|| format!("photos-{}", dioxus::core::current_scope_id().0));
     let mut busy = use_signal(|| false);
     let mut open = use_signal(|| None::<usize>);
-    let (to, about) = (id.clone(), activity.clone());
+    let about = activity.clone();
     let read = move |_| {
         let about = about.clone();
-        let mut script = document::eval(&READ.replace("ID", &serde_json::json!(to).to_string()));
-        busy.set(true);
         spawn(async move {
+            let chosen = pictures::choose(false).await;
+            busy.set(true);
             let mut failed = 0;
-            while let Ok(got) = script.recv::<serde_json::Value>().await {
-                if got == "end" {
-                    break;
-                }
-                let kept = serde_json::from_value::<Read>(got).ok().and_then(|r| keep(app, &about, &r));
+            for picture in chosen {
+                let kept = match picture {
+                    Some(picture) => {
+                        let drawn = pictures::draw::<Drawn>(&picture.bytes, DRAW).await;
+                        drawn.and_then(|d| keep(app, &about, &picture, &d))
+                    }
+                    None => None,
+                };
                 failed += usize::from(kept.is_none());
             }
             busy.set(false);
@@ -114,9 +101,7 @@ pub fn Photos(activity: Activity, photos: Signal<Vec<Photo>>) -> Element {
         section { class: "card",
             div { class: "section-head", style: "margin:0",
                 h2 { "Photos" }
-                label { class: "text-button file-button", if *busy.read() { "One moment\u{2026}" } else { "Add" }
-                    input { id: "{id}", r#type: "file", accept: "image/*", multiple: true, disabled: *busy.read(), "aria-label": "Add photos", onchange: read }
-                }
+                button { class: "text-button", disabled: busy(), "aria-label": "Add photos", onclick: read, if busy() { "One moment\u{2026}" } else { "Add" } }
             }
             if list.is_empty() {
                 p { class: "fine", "They stay on this device and find their place on the map by the time they were taken." }
@@ -140,17 +125,17 @@ pub fn Photos(activity: Activity, photos: Signal<Vec<Photo>>) -> Element {
     }
 }
 
-fn keep(app: App, activity: &Activity, read: &Read) -> Option<()> {
-    let found = exif::read(&STANDARD.decode(&read.head).ok()?);
+fn keep(app: App, activity: &Activity, picture: &Picture, drawn: &Drawn) -> Option<()> {
+    let found = exif::read(&picture.bytes[..picture.bytes.len().min(HEAD)]);
     let photo = Photo {
         id: new_id(paceborne_tracker::link::now_ms()),
         activity: activity.id.clone(),
-        taken_ms: taken_ms(&found, read.changed_ms as i64, activity),
+        taken_ms: taken_ms(&found, picture.changed_ms.unwrap_or(0), activity),
         pos: found.pos,
         text: String::new(),
-        small: STANDARD.decode(&read.small).ok()?,
+        small: STANDARD.decode(&drawn.small).ok()?,
     };
-    let data = STANDARD.decode(&read.data).ok()?;
+    let data = STANDARD.decode(&drawn.data).ok()?;
     app.store().borrow().add_photo(&photo, &data).ok()
 }
 

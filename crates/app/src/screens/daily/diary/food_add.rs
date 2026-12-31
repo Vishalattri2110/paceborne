@@ -14,9 +14,11 @@ use crate::{
         parts::{use_settled, Area, Choice, Field, Typed},
         Page,
     },
+    system,
     ui::{
         icons::{Glyph, Icon},
         parts::{Empty, Head, Row, Segments, Sheet, Switch},
+        pictures,
     },
 };
 use dioxus::prelude::*;
@@ -252,26 +254,18 @@ fn points(hex: &str) -> Vec<u8> {
 }
 
 const READ_PICTURE: &str = "
-const field = document.getElementById('barcode-photo');
-const file = field && field.files[0];
-if (!file) { dioxus.send(null); } else {
-  try {
-    const picture = await createImageBitmap(file);
-    const scale = Math.min(1, 1280 / Math.max(picture.width, picture.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(picture.width * scale); canvas.height = Math.round(picture.height * scale);
-    const pen = canvas.getContext('2d');
-    pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
-    const data = pen.getImageData(0, 0, canvas.width, canvas.height).data;
-    const parts = [];
-    for (let i = 0; i < data.length; i += 4) {
-      const grey = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
-      parts.push((grey < 16 ? '0' : '') + grey.toString(16));
-    }
-    dioxus.send({ width: canvas.width, height: canvas.height, hex: parts.join('') });
-  } catch (e) { dioxus.send(null); }
-  field.value = '';
-}";
+const scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+const canvas = document.createElement('canvas');
+canvas.width = Math.round(img.naturalWidth * scale); canvas.height = Math.round(img.naturalHeight * scale);
+const pen = canvas.getContext('2d');
+pen.drawImage(img, 0, 0, canvas.width, canvas.height);
+const data = pen.getImageData(0, 0, canvas.width, canvas.height).data, parts = [];
+for (let i = 0; i < data.length; i += 4) {
+  const grey = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
+  parts.push((grey < 16 ? '0' : '') + grey.toString(16));
+}
+return { width: canvas.width, height: canvas.height, hex: parts.join('') };
+";
 
 #[component]
 fn Barcode(onfound: EventHandler<Food>) -> Element {
@@ -339,10 +333,14 @@ fn Barcode(onfound: EventHandler<Food>) -> Element {
             }
         });
     };
-    let photo = move |_| {
-        state.set(Some(Ok("Reading the picture".into())));
+    let photo = move |camera: bool| {
         spawn(async move {
-            let grey = document::eval(READ_PICTURE).recv::<Option<Grey>>().await.ok().flatten();
+            let Some(picture) = pictures::choose(camera).await.into_iter().next() else { return };
+            state.set(Some(Ok("Reading the picture".into())));
+            let grey = match picture {
+                Some(p) => pictures::draw::<Grey>(&p.bytes, READ_PICTURE).await,
+                None => None,
+            };
             let code = grey.and_then(|g| {
                 let bytes = points(&g.hex);
                 barcode::read(&barcode::Picture::new(&bytes, g.width, g.height, g.width)?)
@@ -357,8 +355,8 @@ fn Barcode(onfound: EventHandler<Food>) -> Element {
     };
     rsx! {
         section { class: "card form",
-            label { class: "button second full pick", r#for: "barcode-photo", "Take or choose a picture" }
-            input { id: "barcode-photo", class: "sr", r#type: "file", accept: "image/*", capture: "environment", onchange: photo }
+            if system::IS_ANDROID { button { class: "button second full", onclick: move |_| photo(true), "Take a picture" } }
+            button { class: "button second full", onclick: move |_| photo(false), "Choose a picture" }
             Field { label: "Digits under the lines", number: true, value: digits }
             SaveButton { text: "Look it up", disabled: digits.read().trim().is_empty(), onclick: move |()| { let code = digits.peek().clone(); look(code); } }
             match state.read().as_ref() {

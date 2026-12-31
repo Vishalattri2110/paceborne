@@ -20,6 +20,8 @@ mod screens;
 mod segments;
 pub mod sending;
 mod sim;
+#[cfg(debug_assertions)]
+mod steps;
 pub mod system;
 mod tour;
 mod town;

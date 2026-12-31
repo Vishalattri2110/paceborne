@@ -112,8 +112,6 @@ textarea { resize: vertical; line-height: 1.45; }
 .nutrition small { display: block; color: var(--soft); font-size: .8125rem; }
 .search { position: sticky; top: 0; z-index: 3; background: var(--page); padding: .25rem 0 .5rem; }
 .sheet .search { background: inherit; }
-label.pick { display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.sr:focus-visible + .pick, .pick:has(+ .sr:focus-visible) { outline: 2px solid var(--lamp); outline-offset: 2px; }
 .grams { display: flex; align-items: center; gap: .375rem; color: var(--soft); }
 .grams input { width: 4.5rem; min-height: 2.75rem; padding: .25rem .625rem; text-align: right; color: var(--ink); border: 1.5px solid var(--line); border-radius: 11px; background: var(--card); }
 .with-button { display: flex; align-items: flex-end; gap: .5rem; }

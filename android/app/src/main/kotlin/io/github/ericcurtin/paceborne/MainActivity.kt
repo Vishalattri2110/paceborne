@@ -3,6 +3,7 @@ package io.github.ericcurtin.paceborne
 
 import android.annotation.SuppressLint
 import android.app.KeyguardManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -17,11 +18,13 @@ import android.os.Process
 import android.webkit.WebView
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.dioxus.main.WryActivity
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -37,6 +40,12 @@ class MainActivity : WryActivity() {
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         Bridge.picked(this, uris)
+    }
+
+    private val camera = registerForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        val files = JSONArray()
+        if (taken) files.put(shot().path)
+        Native.event(JSONObject().put("picked", files).toString())
     }
 
     private var saving: String? = null
@@ -182,6 +191,15 @@ class MainActivity : WryActivity() {
     }
 
     fun pick(types: Array<String>) = picker.launch(types)
+
+    private fun shot() = File(File(cacheDir, "share").apply { mkdirs() }, "shot.jpg")
+
+    /** Takes a picture with the camera app. Without one it can still be chosen. */
+    fun photo() = try {
+        camera.launch(FileProvider.getUriForFile(this, "$packageName.files", shot()))
+    } catch (_: ActivityNotFoundException) {
+        pick(arrayOf("image/*"))
+    }
 
     fun has(name: String) = checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
 }
