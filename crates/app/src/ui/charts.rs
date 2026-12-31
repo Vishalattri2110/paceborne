@@ -109,6 +109,40 @@ fn unbroken(points: &[Pos]) -> Vec<&[Pos]> {
     points.chunk_by(|a, b| a.distance(*b) <= far).collect()
 }
 
+/// A segment, a way beside it and the place where they part. North is at the top.
+#[component]
+pub fn Beside(segment: Vec<Pos>, way: Vec<Pos>, at: Option<Pos>) -> Element {
+    let Some(bounds) = Bounds::of(segment.iter().copied()).filter(|_| segment.len() > 1) else { return rsx! {} };
+    let center = bounds.center();
+    let (half_x, half_y) = Pos::new(bounds.north, bounds.east).flat(center);
+    let scale = (130.0 / half_x.max(40.0)).min(60.0 / half_y.max(40.0));
+    let place = |p: Pos| {
+        let (x, y) = p.flat(center);
+        (160.0 + x * scale, 80.0 - y * scale)
+    };
+    let draw = |line: &[Pos]| {
+        let mut d = String::new();
+        let mut last: Option<Pos> = None;
+        for p in line {
+            // A way that comes back later is another part of it.
+            let begins = last.is_none_or(|l| l.distance(*p) > 120.0);
+            let (x, y) = place(*p);
+            let _ = write!(d, "{}{x:.1} {y:.1}", if begins { "M" } else { "L" });
+            last = Some(*p);
+        }
+        d
+    };
+    let start = place(segment[0]);
+    rsx! {
+        svg { class: "beside", view_box: "0 0 320 160", role: "img", "aria-label": "The segment and your way beside it",
+            path { class: "beside-segment", d: "{draw(&segment)}" }
+            path { class: "beside-way", d: "{draw(&way)}" }
+            circle { class: "beside-start", cx: "{start.0:.1}", cy: "{start.1:.1}", r: "5" }
+            if let Some((x, y)) = at.map(place) { circle { class: "beside-at", cx: "{x:.1}", cy: "{y:.1}", r: "12" } }
+        }
+    }
+}
+
 /// A route on plain ground, with north at the top.
 #[component]
 pub fn RouteShape(

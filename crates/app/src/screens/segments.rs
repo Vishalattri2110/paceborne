@@ -10,7 +10,7 @@ use crate::{
     model::{local, App, Screen},
     segments::{same_kind, Mine, Try},
     ui::{
-        charts::RouteShape,
+        charts::{Beside, RouteShape},
         icons::{Glyph, Icon},
         map::{use_chart, Layers, Tap},
         parts::{Empty, Head, Row, Segments, Sheet, Stat, Stepper, Switch},
@@ -234,6 +234,33 @@ fn reason(why: NoMatch, units: Units) -> String {
     }
 }
 
+/// A segment without a time, for the user to see.
+#[derive(Clone, PartialEq)]
+struct Miss {
+    name: String,
+    why: String,
+    segment: Vec<Pos>,
+    /// The part of the way near it.
+    way: Vec<Pos>,
+    /// Where it does not fit.
+    at: Option<Pos>,
+}
+
+fn miss(s: &Segment, way: &[Pos], why: NoMatch, units: Units) -> Miss {
+    let near = |p: &&Pos| s.line.iter().step_by(3).any(|a| a.distance(**p) < 200.0);
+    let at = match why {
+        NoMatch::Start => s.line.first(),
+        NoMatch::End => s.line.last(),
+        NoMatch::Direction => None,
+        NoMatch::Left { after, .. } => {
+            let last = s.line.len().saturating_sub(1);
+            s.line.get(((after / s.meters.max(1.0) * last as f64).round() as usize).min(last))
+        }
+    };
+    let way = way.iter().filter(near).copied().collect();
+    Miss { name: s.name.clone(), why: reason(why, units), segment: s.line.clone(), way, at: at.copied() }
+}
+
 /// The segments near a way that got no time from it, each with the reason.
 #[component]
 fn Missed(id: String, segments: Vec<Segment>, onclose: EventHandler<()>) -> Element {
@@ -243,13 +270,23 @@ fn Missed(id: String, segments: Vec<Segment>, onclose: EventHandler<()>) -> Elem
         let points = app.store().borrow().points(&id).unwrap_or_default();
         let way: Vec<Pos> = points.iter().filter_map(|p| p.pos).step_by(5).collect();
         let near = |s: &&Segment| s.line.iter().step_by(4).any(|a| way.iter().any(|b| a.distance(*b) < 60.0));
-        let why = |s: &Segment| Some((s.name.clone(), reason(s.find(&points).err()?, units)));
+        let why = |s: &Segment| Some(miss(s, &way, s.find(&points).err()?, units));
         segments.iter().filter(near).filter_map(why).collect::<Vec<_>>()
     });
     rsx! {
         Sheet { title: "Segments without a time", onclose,
-            if found.is_empty() { p { class: "muted", "No other segment is near this way." } }
-            ul { class: "reasons", for (name, why) in found { li { b { "{name}" } span { "{why}" } } } }
+            if found.is_empty() {
+                p { class: "muted", "No other segment is near this way." }
+            } else {
+                p { class: "fine", "The wide line is the segment, the thin one is your way. The ring shows where they part." }
+            }
+            ul { class: "reasons",
+                for m in found {
+                    li { b { "{m.name}" } span { "{m.why}" }
+                        Beside { segment: m.segment, way: m.way, at: m.at }
+                    }
+                }
+            }
         }
     }
 }
@@ -543,6 +580,7 @@ pub fn RaceStrip(race: RaceState, units: Units) -> Element {
                     if race.finished {
                         match race.ahead {
                             Some(a) if a > 0.0 => format!("{} faster than before", versus(a).1.trim_end_matches(" ahead")),
+                            Some(_) if race.other => format!("Against your best time, {}", units.distance_named(race.done)),
                             _ => units.distance_named(race.done),
                         }
                     } else if first { "No time to beat yet" } else if race.other { "Your last time, {units.distance_named(race.left)} left" } else { "{units.distance_named(race.left)} left" }
@@ -555,6 +593,17 @@ pub fn RaceStrip(race: RaceState, units: Units) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shows_where_a_way_leaves_a_segment() {
+        let here = Pos::new(52.0, 4.0);
+        let line: Vec<Pos> = (0..=50).map(|i| here.moved(90.0, f64::from(i) * 10.0)).collect();
+        let s = Segment { line: line.clone(), meters: 500.0, ..Segment::default() };
+        let far = here.moved(0.0, 5000.0);
+        let m = miss(&s, &[line[3], far], NoMatch::Left { after: 250.0, by: 70.0 }, Units::Metric);
+        assert_eq!((m.at, m.way.len()), (Some(line[25]), 1));
+        assert_eq!(miss(&s, &line, NoMatch::End, Units::Metric).at, Some(line[50]));
+    }
 
     #[test]
     fn a_list_can_be_made_shorter() {
