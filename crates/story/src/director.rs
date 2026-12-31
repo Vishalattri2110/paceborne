@@ -322,7 +322,9 @@ impl Director {
     fn stray(&mut self) {
         let wanted = self.setup.chase.on && self.setup.chase.many == HowMany::Many;
         let rested = self.last.seconds - self.quiet_since >= REST;
-        if !wanted || !rested || self.ending || self.last.seconds < self.next_stray {
+        // Nobody comes any more once the last scene has begun, however long the run goes on.
+        let ended = self.scene >= self.mission.scenes.len();
+        if !wanted || !rested || ended || self.last.seconds < self.next_stray {
             return;
         }
         self.next_stray = self.last.seconds + STRAY + self.next_random(120) as f64;
@@ -591,6 +593,8 @@ scene end
             let (said, all) = play(&mut d, 2000, |_, _| 2.5);
             assert!(d.is_finished(), "{many:?}");
             assert_eq!(said.iter().filter(|s| *s == "Run!").count(), scenes);
+            let ended = all.iter().position(|a| *a == Action::Finished).unwrap();
+            assert!(!all[ended..].iter().any(|a| matches!(a, Action::ChaseStarted { .. })), "a chase after the end");
             all.iter().filter(|a| matches!(a, Action::ChaseStarted { .. })).count()
         };
         assert_eq!((chases(HowMany::Few, 3), chases(HowMany::Normal, 3)), (2, 3));

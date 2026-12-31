@@ -472,6 +472,13 @@ fn Forget(off: bool, running: bool, onbackup: EventHandler<()>) -> Element {
 #[component]
 fn Progress() -> Element {
     let data = use_context::<Data>();
+    // The buttons are further down on a small screen, and whoever pressed one must see the answer.
+    let kind = use_memo(move || std::mem::discriminant(&*data.doing.read()));
+    use_effect(move || {
+        if kind() != std::mem::discriminant(&Doing::Nothing) {
+            document::eval("document.querySelector('.card.data[role]')?.scrollIntoView({ block: 'center' })");
+        }
+    });
     let doing = data.doing.read().clone();
     let close = rsx! { button { class: "button second", onclick: move |_| data.close(), "Close" } };
     match doing {
