@@ -26,9 +26,12 @@ pub fn ask(what: &Value) -> Option<Value> {
             "gps": true, "location_on": place::is_on(), "steps": steps::is_there(), "battery_free": true,
             "notifications": true, "bluetooth": true, "bluetooth_on": true,
         }),
-        "permissions" => {
-            what["names"].as_array()?.iter().filter_map(Value::as_str).map(|n| (n.to_string(), Value::from(may(n)))).collect()
-        }
+        "permissions" => what["names"]
+            .as_array()?
+            .iter()
+            .filter_map(Value::as_str)
+            .map(|n| (n.to_string(), Value::from(may(n))))
+            .collect(),
         "request" => {
             let names = what["names"].as_array()?.iter().filter_map(|n| Some(n.as_str()?.to_string())).collect();
             request(names, Vec::new(), Vec::new());
