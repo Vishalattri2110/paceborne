@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 use crate::{
     model::{local, today, App, Screen},
-    screens::{maps::TraceCard, photos, private, tags},
+    screens::{
+        edit::manual::seconds,
+        maps::TraceCard,
+        photos, private, tags,
+        training::{parts::Why, session::goal_text},
+    },
     system,
     ui::{
         charts::Line,
+        counted,
         icons::{Glyph, Icon},
         parts::{Empty, Head, Sheet, Stat, Switch},
     },
@@ -14,12 +20,16 @@ use paceborne_core::{
     splits::splits,
     sport::Rate,
     units::{clock, count, Units},
-    Activity, Lap, Point, Sport,
+    workout::{Goal, Workout},
+    Activity, Lap, Point,
 };
 use paceborne_diary::gear::{Gear, Sort};
 use paceborne_files::give::{file_name, Format};
 use paceborne_story::{base::item_name, director::Outcome};
-use paceborne_train::insight::NO_RECORDS;
+use paceborne_train::{
+    best::{climbs, Climb, RIDES, RUNS},
+    insight::{official, NO_RECORDS, OFFICIAL},
+};
 
 /// A mean for each of about 120 parts of the time.
 fn thin(points: &[Point], value: impl Fn(&Point) -> Option<f64>) -> Vec<Option<f64>> {
@@ -33,6 +43,19 @@ fn thin(points: &[Point], value: impl Fn(&Point) -> Option<f64>) -> Vec<Option<f
         .collect()
 }
 
+/// Metres from one step to the next: from the counted steps, or else from the cadence.
+fn step_length(a: &Activity) -> Option<f64> {
+    let s = &a.summary;
+    let counted = s.steps.filter(|n| *n >= 100).map(f64::from);
+    let steps = counted.or_else(|| s.avg_cadence.map(|c| c * s.moving_s / 60.0).filter(|n| *n >= 100.0))?;
+    let length = s.meters / steps;
+    (a.sport.has_steps() && a.sport.is_outdoor() && (0.3..3.0).contains(&length)).then_some(length)
+}
+
+fn lengths(meters: f64, pool: f64) -> String {
+    counted((meters / pool).round() as usize, "length", "lengths")
+}
+
 #[component]
 pub fn ActivityPage(id: String) -> Element {
     let app = use_context::<App>();
@@ -42,6 +65,7 @@ pub fn ActivityPage(id: String) -> Element {
     let key = id.clone();
     let photos = use_signal(move || app.store().borrow().photos(&key).unwrap_or_default());
     let mut menu = use_signal(|| false);
+    let at = use_signal(|| None::<usize>);
     let Some(a) = app.activity(&id) else {
         return rsx! {
             Head { title: "Activity" }
@@ -52,6 +76,7 @@ pub fn ActivityPage(id: String) -> Element {
     let points = points.read();
     let s = a.summary.clone();
     let has_route = points.iter().filter(|p| p.pos.is_some()).nth(1).is_some();
+    let hills = if a.sport.is_outdoor() { climbs(&points) } else { Vec::new() };
     let has_rate = a.sport.rate() != Rate::None && s.meters > 10.0;
     let parts = if has_rate { splits(&points, units.long()) } else { Vec::new() };
     let best = parts.iter().filter(|p| p.meters > units.long() * 0.98).filter_map(|p| p.speed()).fold(0.0, f64::max);
@@ -60,6 +85,9 @@ pub fn ActivityPage(id: String) -> Element {
     let pace = thin(&points, |p| p.speed.map(f64::from).filter(|v| *v > 0.3));
     let heart = thin(&points, |p| p.heart.map(f64::from));
     let height = thin(&points, |p| p.alt.map(f64::from));
+    let cadence = thin(&points, |p| p.cadence.map(f64::from).filter(|c| *c > 0.0));
+    let power = thin(&points, |p| p.power.map(f64::from));
+    let sport = a.sport;
     let has = |v: &Vec<Option<f64>>| v.iter().flatten().count() > 3;
     let waits = a.extra.contains_key("route_waiting");
     rsx! {
@@ -80,29 +108,37 @@ pub fn ActivityPage(id: String) -> Element {
                         if has_rate {
                             Stat { name: if a.sport.rate() == Rate::Speed { "Average speed" } else { "Average pace" }, value: units.rate(a.sport, s.avg_speed), unit: units.rate_name(a.sport) }
                         }
+                        if best > 0.0 && parts.len() > 1 {
+                            Stat { name: if units == Units::Metric { "Best kilometre" } else { "Best mile" }, value: units.rate(a.sport, Some(best)), unit: units.rate_name(a.sport) }
+                        }
+                        if let Some((_, seconds)) = official(&a) { Stat { name: "Official time", value: clock(seconds) } }
                         if s.elapsed_s - s.moving_s > 30.0 { Stat { name: "Elapsed", value: clock(s.elapsed_s) } }
                         if let Some(h) = s.avg_heart { Stat { name: "Heart rate", value: "{h.round()}", unit: "bpm" } }
                         if let Some(h) = s.max_heart { Stat { name: "Highest", value: "{h.round()}", unit: "bpm" } }
                         if let Some(up) = s.ascent.filter(|u| *u >= 1.0) { Stat { name: "Climbed", value: units.height(up) } }
                         if let Some(c) = s.avg_cadence { Stat { name: "Cadence", value: "{c.round()}", unit: "/min" } }
+                        if let Some(l) = step_length(&a) { Stat { name: "Step length", value: units.step(l) } }
                         if let Some(n) = s.steps { Stat { name: "Steps", value: count(i64::from(n)) } }
                         if let Some(k) = s.kcal { Stat { name: "Energy, estimate", value: "{k.round()}", unit: "kcal" } }
                     }
                     tags::Tags { activity: a.clone() }
                     if !a.note.is_empty() { p { class: "prose", "{a.note}" } }
-                    if a.source != "paceborne" && a.source != "sample" {
+                    if a.source == paceborne_diary::SOURCE {
+                        p { class: "fine", "Added by hand" }
+                    } else if a.source != "paceborne" && a.source != "sample" {
                         p { class: "fine", "From {system::origin_name(&a.origin)}" }
                     }
                     if a.extra.contains_key("pace_by_hand") {
                         p { class: "fine", "The distance comes from the speed that you set by hand." }
                     }
                     if let Some(m) = a.extra.get("pool_m").and_then(|m| m.as_f64()).filter(|m| *m > 0.0) {
-                        p { class: "fine", "{(s.meters / m).round()} lengths of {(m * 10.0).round() / 10.0} m, counted by hand." }
+                        p { class: "fine", "{lengths(s.meters, m)} of {(m * 10.0).round() / 10.0} m, counted by hand." }
                     }
                     if waits {
                         p { class: "fine", "The route of this activity has not arrived yet. Android hands it over only while Paceborne is open." }
                     }
                 }
+                super::training::extra::InShort { id: a.id.clone(), points: track }
                 if let Some(outcome) = outcome { StoryResult { outcome } }
                 if a.sport.is_run() && local(a.start_ms, a.offset_min).date_naive() == today() { super::daily::gym::BesideRun { after: true } }
                 photos::Photos { activity: a.clone(), photos }
@@ -128,15 +164,28 @@ pub fn ActivityPage(id: String) -> Element {
                 }
             }
             div {
-                if a.laps.iter().any(|l| l.by_hand || !l.label.is_empty()) { Laps { laps: a.laps.clone(), sport: a.sport, units } }
+                if a.laps.iter().any(|l| l.by_hand || !l.label.is_empty()) { Laps { activity: a.clone(), units } }
+                super::training::extra::PowerCard { sport: a.sport, points: track }
+                if !hills.is_empty() { Climbs { hills, units } }
                 if has_rate && has(&pace) {
-                    Chart { title: if a.sport.rate() == Rate::Speed { "Speed" } else { "Pace" }, values: pace, tone: "lamp", low: format!("{} {}", units.rate(a.sport, s.avg_speed), units.rate_name(a.sport)), seconds: s.elapsed_s }
+                    Chart { title: if a.sport.rate() == Rate::Speed { "Speed" } else { "Pace" }, values: pace, tone: "lamp", low: format!("{} {}", units.rate(a.sport, s.avg_speed), units.rate_name(a.sport)), seconds: s.elapsed_s, at,
+                        show: move |v| format!("{} {}", units.rate(sport, Some(v)), units.rate_name(sport)) }
                 }
                 if has(&heart) {
-                    Chart { title: "Heart rate", values: heart, tone: "heart", low: s.avg_heart.map_or_else(String::new, |h| format!("{} bpm on average", h.round())), seconds: s.elapsed_s }
+                    Chart { title: "Heart rate", values: heart, tone: "heart", low: s.avg_heart.map_or_else(String::new, |h| format!("{} bpm on average", h.round())), seconds: s.elapsed_s, at,
+                        show: |v: f64| format!("{} bpm", v.round()) }
                 }
                 if has(&height) {
-                    Chart { title: "Height", values: height, tone: "move", low: s.ascent.map_or_else(String::new, |u| format!("{} up", units.height(u))), seconds: s.elapsed_s }
+                    Chart { title: "Height", values: height, tone: "move", low: s.ascent.map_or_else(String::new, |u| format!("{} up", units.height(u))), seconds: s.elapsed_s, at,
+                        show: move |v| units.height(v) }
+                }
+                if has(&cadence) {
+                    Chart { title: "Cadence", values: cadence, tone: "water", low: s.avg_cadence.map_or_else(String::new, |c| format!("{} /min on average", c.round())), seconds: s.elapsed_s, at,
+                        show: |v: f64| format!("{} /min", v.round()) }
+                }
+                if has(&power) {
+                    Chart { title: "Power", values: power, tone: "lamp", low: "", seconds: s.elapsed_s, at,
+                        show: |v: f64| format!("{} W", v.round()) }
                 }
             }
         }
@@ -144,12 +193,32 @@ pub fn ActivityPage(id: String) -> Element {
     }
 }
 
+/// One value over the time of the activity. A finger on any of the charts moves the mark on all.
 #[component]
-fn Chart(title: String, values: Vec<Option<f64>>, tone: String, low: String, seconds: f64) -> Element {
+fn Chart(
+    title: String,
+    values: Vec<Option<f64>>,
+    tone: String,
+    low: String,
+    seconds: f64,
+    mut at: Signal<Option<usize>>,
+    show: Callback<f64, String>,
+) -> Element {
+    let last = values.len().saturating_sub(1).max(1);
+    let marked: Option<usize> = (*at.read()).map(|i| i.min(last));
+    let words = marked.map(|i| {
+        let value = values.get(i).copied().flatten().map_or_else(|| "\u{2013}".to_string(), |v| show.call(v));
+        format!("{value} at {}", clock(seconds * i as f64 / last as f64))
+    });
     rsx! {
         section { class: "card",
-            div { class: "section-head", style: "margin:0", h2 { "{title}" } span { class: "muted", "{low}" } }
-            Line { values, label: title.clone(), tone }
+            div { class: "section-head", style: "margin:0", h2 { "{title}" } span { class: "muted", {words.clone().unwrap_or(low)} } }
+            div { class: "scrub",
+                Line { values, label: title.clone(), tone }
+                if let Some(i) = marked { i { style: "left:{i as f64 / last as f64 * 100.0:.1}%" } }
+                input { r#type: "range", min: "0", max: "{last}", value: "{marked.unwrap_or(0)}", "aria-label": "{title} along the way", "aria-valuetext": words.unwrap_or_default(),
+                    oninput: move |e| at.set(e.value().parse().ok()) }
+            }
             div { class: "chart-names", span { "0:00" } span { "{clock(seconds / 2.0)}" } span { "{clock(seconds)}" } }
         }
     }
@@ -185,6 +254,13 @@ fn StoryResult(outcome: Outcome) -> Element {
     }
 }
 
+/// The time in a list of results. Two numbers are minutes and seconds, or hours and minutes where
+/// nobody is that fast.
+fn race_time(text: &str, meters: f64) -> Option<f64> {
+    let short = (text.matches(':').count() == 1).then(|| seconds(&format!("0:{}", text.trim()))).flatten();
+    short.filter(|s| meters / s < 20.0).or_else(|| seconds(text))
+}
+
 #[component]
 fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
     let app = use_context::<App>();
@@ -197,6 +273,11 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
     let mut no_records = use_signal(|| activity.extra.contains_key(NO_RECORDS));
     let hidden = use_hook(|| private::is_hidden(app, &activity.id));
     let leave_out = use_signal(|| true);
+    let before = official(&activity);
+    let mut race_m = use_signal(|| before.map_or(0.0, |o| o.0));
+    let mut race_s = use_signal(|| before.map_or_else(String::new, |o| clock(o.1)));
+    let is_race = words_on_it.read().iter().any(|t| t == tags::RACE);
+    let races: &[(f64, &str)] = if activity.sport.is_ride() { RIDES } else { RUNS };
     let things: Vec<Gear> = app.store().borrow().kept().unwrap_or_default();
     let changed = !paceborne_core::edit::made_from(&activity).is_empty();
     let (drawn, cut, undone, post) =
@@ -230,6 +311,26 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
                 }
             }
             tags::TagInput { tags: words_on_it }
+            if is_race {
+                div { class: "pair",
+                    label { class: "field", span { "Official distance" }
+                        select { onchange: move |e| race_m.set(e.value().parse().unwrap_or(0.0)),
+                            option { value: "0", selected: *race_m.read() == 0.0, "Not given" }
+                            for (m, name) in races.iter().filter(|r| r.0 >= 1000.0) {
+                                option { key: "{name}", value: "{m}", selected: *race_m.read() == *m, "{name}" }
+                            }
+                        }
+                    }
+                    label { class: "field", span { "Official time" }
+                        input { inputmode: "numeric", placeholder: "42:10 or 1:45:30", initial_value: "{race_s}", oninput: move |e| race_s.set(e.value()) }
+                        if *race_m.read() == 0.0 && !race_s.read().is_empty() {
+                            small { "Choose the distance too." }
+                        } else if let Some(s) = race_time(&race_s.read(), *race_m.read()) {
+                            small { "{clock(s)}" }
+                        }
+                    }
+                }
+            }
             Switch {
                 title: "Leave out of the records",
                 text: "For a wrong distance or a ride in a car. The totals keep it.",
@@ -243,6 +344,10 @@ fn Edit(activity: Activity, onclose: EventHandler<()>) -> Element {
                     new.extra.insert(NO_RECORDS.into(), true.into());
                 } else {
                     new.extra.remove(NO_RECORDS);
+                }
+                match race_time(&race_s.read(), *race_m.read()).filter(|_| new.race && *race_m.read() > 0.0) {
+                    Some(s) => drop(new.extra.insert(OFFICIAL.into(), serde_json::json!([*race_m.read(), s]))),
+                    None => drop(new.extra.remove(OFFICIAL)),
                 }
                 app.save_activity(new);
                 onclose.call(());
@@ -293,11 +398,46 @@ fn share(app: App, activity: &Activity, format: Format, private: bool) {
     system::ask(serde_json::json!({ "do": what, "name": name, "type": format.media() }));
 }
 
-/// Laps taken by hand and the steps of a workout.
+/// The goals of a workout for the laps that were its steps.
+fn goals(a: &Activity) -> Vec<Option<Goal>> {
+    let workout = a.extra.get("workout").and_then(|w| serde_json::from_value::<Workout>(w.clone()).ok());
+    let steps = workout.map(|w| w.steps()).unwrap_or_default();
+    let mut left = steps.iter();
+    // A step can be missing among the laps, but the order stays.
+    a.laps
+        .iter()
+        .map(|l| {
+            let mut ahead = left.clone();
+            let goal = ahead.find(|s| !l.label.is_empty() && s.label() == l.label)?.step.goal;
+            left = ahead;
+            goal
+        })
+        .collect()
+}
+
+/// Laps taken by hand and the steps of a workout, these with what was asked.
 #[component]
-fn Laps(laps: Vec<Lap>, sport: Sport, units: Units) -> Element {
+fn Laps(activity: Activity, units: Units) -> Element {
+    let (laps, sport) = (&activity.laps, activity.sport);
     let rated = sport.rate() != Rate::None;
     let hearts = laps.iter().any(|l| l.avg_heart.is_some());
+    let watts = laps.iter().any(|l| l.avg_power.is_some());
+    let speed = |l: &Lap| (l.moving_s > 1.0 && l.meters > 5.0).then_some(l.meters / l.moving_s);
+    let fastest = laps.iter().filter_map(speed).fold(0.1, f64::max);
+    let goals = goals(&activity);
+    let asked = goals.iter().any(Option::is_some);
+    let verdict = |l: &Lap, goal: Goal| {
+        let side = goal.side(speed(l), l.avg_heart.map(|h| h.round() as u8), l.avg_power.map(|p| p.round() as u16));
+        match (side, goal) {
+            (None, _) => "not measured",
+            (Some(0), _) => "met",
+            (Some(1..), Goal::Speed(..)) => "faster",
+            (Some(_), Goal::Speed(..)) => "slower",
+            (Some(1..), _) => "above",
+            (Some(_), _) => "below",
+        }
+    };
+    let none = || "\u{2013}".to_string();
     rsx! {
         section { class: "card",
             h2 { "Laps" }
@@ -308,22 +448,114 @@ fn Laps(laps: Vec<Lap>, sport: Sport, units: Units) -> Element {
                         th { scope: "col", "Time" }
                         if rated { th { scope: "col", "{units.long_name()}" } th { scope: "col", "{units.rate_name(sport)}" } }
                         if hearts { th { scope: "col", "bpm" } }
+                        if watts { th { scope: "col", "W" } }
                     } }
                     tbody {
                         for (i, l) in laps.iter().enumerate() {
                             tr { key: "{i}",
-                                th { scope: "row", if l.label.is_empty() { "{i + 1}" } else { "{l.label}" } }
+                                th { scope: "row",
+                                    if l.label.is_empty() { "{i + 1}" } else { "{l.label}" }
+                                    if let Some(v) = speed(l).filter(|_| rated) {
+                                        span { class: "meter lap", i { style: "width:{(v / fastest * 100.0):.0}%" } }
+                                    }
+                                    if let Some(goal) = goals.get(i).copied().flatten() {
+                                        small { "{goal_text(goal, sport, units)}: {verdict(l, goal)}" }
+                                    }
+                                }
                                 td { "{clock(l.moving_s)}" }
                                 if rated {
                                     td { "{units.distance(l.meters)}" }
-                                    td { "{units.rate(sport, (l.moving_s > 1.0 && l.meters > 5.0).then(|| l.meters / l.moving_s))}" }
+                                    td { "{units.rate(sport, speed(l))}" }
                                 }
-                                if hearts { td { {l.avg_heart.map_or_else(|| "\u{2013}".to_string(), |h| format!("{h:.0}"))} } }
+                                if hearts { td { {l.avg_heart.map_or_else(none, |h| format!("{h:.0}"))} } }
+                                if watts { td { {l.avg_power.map_or_else(none, |p| format!("{p:.0}"))} } }
                             }
                         }
                     }
                 }
             }
+            if asked { p { class: "fine", "Below a part stands what the workout asked for, against the average of the lap." } }
         }
+    }
+}
+
+#[component]
+fn Climbs(hills: Vec<Climb>, units: Units) -> Element {
+    rsx! {
+        section { class: "card",
+            h2 { "Climbs" }
+            div { style: "overflow-x:auto",
+                table { class: "plain",
+                    thead { tr {
+                        th { scope: "col", "At {units.long_name()}" }
+                        th { scope: "col", "Length" }
+                        th { scope: "col", "Up" }
+                        th { scope: "col", "Slope" }
+                        th { scope: "col", "Per hour" }
+                        th { scope: "col", "Level" }
+                    } }
+                    tbody {
+                        for (i, c) in hills.iter().enumerate() {
+                            tr { key: "{i}",
+                                th { scope: "row", "{units.distance(c.from_m)}" }
+                                td { "{units.distance(c.length())}" }
+                                td { "{units.height(c.height)}" }
+                                td { "{c.slope() * 100.0:.1} %" }
+                                td { "{units.height(c.per_hour())}" }
+                                td { "{c.level()}" }
+                            }
+                        }
+                    }
+                }
+            }
+            Why { topic: "climbs" }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use paceborne_core::{workout::Length, Sport};
+
+    #[test]
+    fn times_of_races() {
+        assert_eq!(race_time("9:50", 3218.0), Some(590.0));
+        assert_eq!(race_time("42:10", 10_000.0), Some(2530.0));
+        assert_eq!(race_time("1:45", 21_097.5), Some(6300.0));
+        assert_eq!(race_time("75:30", 15_000.0), Some(4530.0));
+        assert_eq!(race_time("3:10:49", 42_195.0), Some(11_449.0));
+        assert_eq!(race_time("", 5000.0), None);
+    }
+
+    #[test]
+    fn laps_find_their_goals() {
+        let mut workout = Workout::intervals("2 x 1 min", 60.0, 2, Length::Seconds(60.0), Length::Seconds(60.0), 60.0);
+        for part in &mut workout.parts {
+            if let paceborne_core::workout::Part::Repeat { steps, .. } = part {
+                steps[0].goal = Some(Goal::Speed(3.0, 4.0));
+            }
+        }
+        let lap = |label: &str| Lap { label: label.into(), ..Lap::default() };
+        let mut a = Activity {
+            laps: vec![lap("Warm up"), lap("Work 1 of 2"), lap("Work 2 of 2"), lap("")],
+            ..Activity::default()
+        };
+        a.extra.insert("workout".into(), serde_json::to_value(&workout).unwrap());
+        assert_eq!(goals(&a).iter().map(Option::is_some).collect::<Vec<_>>(), [false, true, true, false]);
+    }
+
+    #[test]
+    fn steps_have_a_length_outdoors_only() {
+        let mut a = Activity { sport: Sport::Run, ..Activity::default() };
+        a.summary.meters = 5000.0;
+        a.summary.moving_s = 1800.0;
+        assert_eq!(step_length(&a), None);
+        a.summary.avg_cadence = Some(160.0);
+        assert!((step_length(&a).unwrap() - 1.04).abs() < 0.01);
+        a.summary.steps = Some(4000);
+        assert_eq!(step_length(&a), Some(1.25));
+        a.sport = Sport::Treadmill;
+        assert_eq!(step_length(&a), None);
     }
 }

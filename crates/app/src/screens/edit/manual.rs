@@ -8,7 +8,7 @@ use dioxus::prelude::*;
 use paceborne_core::{splits::calories, sport::Rate, Activity, Sport, Summary};
 
 /// `45` are minutes, `1:05` hours and minutes, `42:10` minutes and seconds, `1:02:30` all three.
-fn seconds(text: &str) -> Option<f64> {
+pub fn seconds(text: &str) -> Option<f64> {
     let parts: Vec<u32> = text.trim().split(':').map(|p| p.trim().parse().ok()).collect::<Option<_>>()?;
     let s = match parts[..] {
         [m] => m.checked_mul(60)?,

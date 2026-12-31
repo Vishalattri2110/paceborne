@@ -369,6 +369,8 @@ pub fn Summary(log: Log) -> Element {
         }
     }
     let energy = log.energy(weight(app));
+    let parts = log.parts();
+    let most = parts.first().map_or(1, |p| p.1);
     rsx! {
         dl { class: "stats",
             Stat { name: "Time", value: "{log.minutes():.0}", unit: "min" }
@@ -377,6 +379,16 @@ pub fn Summary(log: Log) -> Element {
             if let Some(k) = energy.value { Stat { name: "Energy, an estimate", value: "{k:.0}", unit: "kcal" } }
         }
         ul { class: "plain-list sets", for (name, sets) in lines { li { key: "{name}", b { "{name}" } span { "{sets.join(\", \")}" } } } }
+        if !parts.is_empty() {
+            h2 { "What worked" }
+            for (part, n) in parts.into_iter().take(8) {
+                div { key: "{part}", class: "split worked",
+                    span { "{part}" }
+                    span { class: "meter", i { style: "width:{n * 100 / most}%" } }
+                    b { {crate::ui::counted(n, "set", "sets")} }
+                }
+            }
+        }
         if let Some(p) = log.pain { p { "Pain afterwards: {p} of 10" } }
         if !log.note.is_empty() { p { "{log.note}" } }
         Why { topic: "workout-energy" }

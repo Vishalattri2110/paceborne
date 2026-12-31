@@ -101,6 +101,24 @@ impl Log {
         self.sets.iter().map(|s| s.kg.unwrap_or(0.0) * f64::from(s.reps())).sum()
     }
 
+    /// How many sets each part of the body had, the most first.
+    pub fn parts(&self) -> Vec<(String, usize)> {
+        let mut out: Vec<(String, usize)> = Vec::new();
+        for e in self.sets.iter().filter_map(|s| moves::find(&s.exercise)) {
+            for part in e.works.split(',').map(|p| p.trim().to_lowercase()) {
+                if ["heart", "breath", "rest", "posture", "balance"].contains(&part.as_str()) {
+                    continue;
+                }
+                match out.iter_mut().find(|o| o.0 == part) {
+                    Some(o) => o.1 += 1,
+                    None => out.push((part, 1)),
+                }
+            }
+        }
+        out.sort_by_key(|o| std::cmp::Reverse(o.1));
+        out
+    }
+
     /// Energy above rest in the time of the sets. The rests between them are not counted.
     pub fn energy(&self, weight_kg: Option<f64>) -> Figure {
         let Some(kg) = weight_kg else {
@@ -288,6 +306,15 @@ mod tests {
             rehab: false,
             pain: None,
         }
+    }
+
+    #[test]
+    fn sets_are_counted_for_the_parts_that_worked() {
+        let mut both = log(3, "bridge", &[10, 10], None, None);
+        let bridge = both.parts();
+        assert!(!bridge.is_empty() && bridge.iter().all(|p| p.1 == 2), "{bridge:?}");
+        both.sets.extend(log(3, "nothing-like-it", &[10], None, None).sets);
+        assert_eq!(both.parts(), bridge);
     }
 
     #[test]

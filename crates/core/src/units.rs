@@ -54,6 +54,14 @@ impl Units {
         }
     }
 
+    /// The length of one step.
+    pub fn step(self, meters: f64) -> String {
+        match self {
+            Units::Metric => format!("{} cm", (meters * 100.0).round()),
+            Units::Imperial => format!("{} in", (meters / 0.0254).round()),
+        }
+    }
+
     /// Pace or speed for a sport, without its unit. A dash when it is not known.
     pub fn rate(self, sport: Sport, speed: Option<f64>) -> String {
         let Some(speed) = speed.filter(|s| s.is_finite() && *s > 0.2) else { return "\u{2013}".into() };

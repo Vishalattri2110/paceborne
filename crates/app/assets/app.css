@@ -184,6 +184,7 @@ button.card, .tile { width: 100%; align-items: stretch; }
 .line-chart.sleep .line { stroke: var(--sleep); } .line-chart.sleep .area { fill: var(--sleep); opacity: .13; }
 .line-chart.move .line { stroke: var(--move); } .line-chart.move .area { fill: var(--move); opacity: .13; }
 .line-chart.lamp .line { stroke: var(--lamp); } .line-chart.lamp .area { fill: var(--lamp); opacity: .16; }
+.line-chart.water .line { stroke: var(--water); } .line-chart.water .area { fill: var(--water); opacity: .13; }
 .chart-names { display: flex; justify-content: space-between; font-size: .75rem; color: var(--soft); }
 .bars-plot { position: relative; display: flex; align-items: flex-end; gap: .3125rem; }
 .bar { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 2px; }
@@ -199,6 +200,8 @@ button.card, .tile { width: 100%; align-items: stretch; }
 .bars-names span:last-child { justify-content: flex-end; }
 .bars-names .strong { color: var(--ink); font-weight: 640; }
 .split { display: grid; grid-template-columns: 2rem 1fr 4rem 3.75rem; align-items: center; gap: .625rem; min-height: 2.25rem; font-size: .9375rem; }
+.meter.lap { display: block; height: .25rem; margin-top: .375rem; min-width: 6rem; }
+table.plain th small { display: block; font-weight: 400; }
 .split .meter { height: 1.125rem; border-radius: .375rem; }
 .split .meter i { background: var(--hold); }
 .split.best .meter i { background: var(--lamp); }

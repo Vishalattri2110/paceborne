@@ -381,6 +381,20 @@ impl Recorder {
         out.push(Event::Phase(phase));
     }
 
+    /// Ends a lap without news, as when the step of a workout is over. A lap that was ended by hand
+    /// in the same moment only gets the name.
+    pub fn end_step(&mut self, label: &str) {
+        self.end_lap(false, &mut Vec::new());
+        self.name_lap(label);
+    }
+
+    /// Names the last lap, unless it has a name.
+    pub fn name_lap(&mut self, label: &str) {
+        if let Some(lap) = self.laps.last_mut().filter(|l| l.label.is_empty()) {
+            lap.label = label.into();
+        }
+    }
+
     fn end_lap(&mut self, by_hand: bool, out: &mut Vec<Event>) {
         let (from, dist, moving, up) = self.lap_from;
         let to = self.t();

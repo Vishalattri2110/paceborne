@@ -186,6 +186,29 @@ fn intervals_are_announced() {
     };
     assert_eq!((count("hard-now"), count("easy-now"), count("last-one"), count("cool-down")), (3, 3, 1, 1));
     assert!(host.session.state().workout_done);
+    host.command(Command::Finish);
+    let laps = host.session.recording().activity.laps;
+    let names: Vec<&str> = laps.iter().map(|l| l.label.as_str()).collect();
+    assert_eq!(names[..3], ["Warm up", "Work 1 of 3", "Recover 1 of 3"]);
+    assert!((58.0..63.0).contains(&laps[1].moving_s), "{:?}", laps[1]);
+    // No lap is cut by the kilometre, and what comes after the workout has no name.
+    assert_eq!(names.iter().filter(|n| n.is_empty()).count(), 1, "{names:?}");
+}
+
+#[test]
+fn steps_ended_by_hand_are_named_once() {
+    let once = |kind, s| workout::Part::Once(workout::Step { kind, length: workout::Length::Seconds(s), goal: None });
+    let parts = vec![once(workout::StepKind::WarmUp, 600.0), once(workout::StepKind::Work, 600.0)];
+    let workout = workout::Workout { name: "Two".into(), parts, ..workout::Workout::default() };
+    let mut host = Host::new(Plan { workout: Some(workout), ..Plan::default() });
+    host.command(Command::Start);
+    host.go(60, 3.0);
+    host.command(Command::Lap);
+    host.go(60, 3.0);
+    host.command(Command::Finish);
+    let laps = host.session.recording().activity.laps;
+    let of: Vec<(&str, bool)> = laps.iter().map(|l| (l.label.as_str(), l.by_hand)).collect();
+    assert_eq!(of, [("Warm up", true), ("Work", false)]);
 }
 
 #[test]

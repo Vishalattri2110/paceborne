@@ -353,7 +353,11 @@ impl Session {
             ..MissionState::default()
         });
         Session {
-            recorder: Recorder::new(plan.settings.clone()),
+            // The steps of a workout are its laps.
+            recorder: Recorder::new(Settings {
+                auto_lap: plan.settings.auto_lap.filter(|_| plan.workout.is_none()),
+                ..plan.settings.clone()
+            }),
             director,
             guide: plan.workout.as_ref().map(Guide::new),
             hold: plan.hold.filter(|_| plan.workout.is_none()).map(Hold::new),
@@ -535,16 +539,29 @@ impl Session {
                 let actions = self.director.as_mut().map_or_else(Vec::new, |d| d.choose(*option));
                 self.act(actions, &mut out);
             }
-            SessionInput::Skip => {
-                let said = self.guide.as_mut().and_then(Guide::skip);
-                self.guide_said(said.into_iter().collect());
-            }
+            SessionInput::Skip => self.next_step(),
         }
         self.speak(&mut out);
         out
     }
 
+    /// The name of the step that is on, where steps are laps. In a pool the laps are lengths.
+    fn step_name(&self) -> Option<String> {
+        let guide = self.guide.as_ref().filter(|_| self.plan.settings.pool.is_none())?;
+        guide.position().map(|p| p.label)
+    }
+
+    fn next_step(&mut self) {
+        let name = self.step_name();
+        let said = self.guide.as_mut().and_then(Guide::skip);
+        if let Some(name) = name {
+            self.recorder.end_step(&name);
+        }
+        self.guide_said(said.into_iter().collect());
+    }
+
     fn sensor(&mut self, ms: i64, input: &Input, out: &mut Vec<Effect>) {
+        let laps = self.recorder.laps().len();
         let events = self.recorder.input(ms, input);
         for event in events {
             self.on_event(&event, out);
@@ -556,11 +573,11 @@ impl Session {
             Input::Do(Command::Finish) if self.phase() == Phase::Finished => {
                 let actions = self.director.as_mut().map_or_else(Vec::new, Director::finish);
                 self.act(actions, out);
+                if let Some(name) = self.step_name().filter(|_| self.recorder.laps().len() > laps) {
+                    self.recorder.name_lap(&name);
+                }
             }
-            Input::Do(Command::Lap) => {
-                let said = self.guide.as_mut().and_then(Guide::skip);
-                self.guide_said(said.into_iter().collect());
-            }
+            Input::Do(Command::Lap) => self.next_step(),
             Input::Tick if self.phase() == Phase::Running => self.tick(out),
             _ => {}
         }
@@ -654,10 +671,14 @@ impl Session {
             self.state.progress = d.progress().min(1.0);
         }
         self.act(actions, out);
+        let name = self.step_name();
         if let Some(guide) = &mut self.guide {
             let said = guide.tick(live.moving_s, live.meters, live.speed, live.heart, live.power);
             if said.iter().any(|s| matches!(s, Say::Step(_) | Say::Done)) {
                 out.push(Effect::Buzz(Buzz::Long));
+                if let Some(name) = name {
+                    self.recorder.end_step(&name);
+                }
             }
             self.guide_said(said);
         }

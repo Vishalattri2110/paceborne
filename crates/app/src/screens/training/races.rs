@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 use super::{
+    curves::{ticks, Curves, Series},
     parts::{Nothing, Why, Working},
     Training,
 };
@@ -10,6 +11,7 @@ use crate::{
         parts::{Empty, Head, Stat},
     },
 };
+use chrono::Days;
 use dioxus::prelude::*;
 use paceborne_core::{units::clock, Sport};
 use paceborne_train::{
@@ -61,6 +63,7 @@ pub fn Races() -> Element {
                 }
             }
         }
+        Trend {}
         section { class: "card",
             h2 { "Where this comes from" }
             p { "Your 5 km estimate rests on {units.distance_named(from.meters)} in {clock(from.seconds)}, {day_name(from.day)}"
@@ -74,6 +77,48 @@ pub fn Races() -> Element {
                 }
             }
             Why { topic: "race-times" }
+        }
+    }
+}
+
+const WEEKS: usize = 26;
+
+/// What the page would have said on the last day of each week of half a year.
+#[component]
+fn Trend() -> Element {
+    let training = use_context::<Training>();
+    let weeks = use_memo(move || {
+        let shown = insight::shown(&training.all.read());
+        let day = |back: usize| today() - Days::new(back as u64 * 7);
+        let of = |back| (day(back), race::predict(&shown, 10_000.0, day(back)).map(|p| p.likely));
+        (0..WEEKS).rev().map(of).collect::<Vec<_>>()
+    });
+    let weeks = weeks.read();
+    let values: Vec<Option<f64>> = weeks.iter().map(|w| w.1).collect();
+    let known = || values.iter().flatten().copied();
+    if known().count() < 4 {
+        return rsx! {};
+    }
+    let (low, high) = (known().fold(f64::MAX, f64::min), known().fold(0.0, f64::max));
+    // Whole minutes on the axis, and at least two of them.
+    let (low, high) = ((low / 60.0).floor(), (high / 60.0).ceil());
+    let mut grid: Vec<(f64, String)> =
+        ticks(low, high).into_iter().filter(|m| m.fract() == 0.0).map(|m| (m * 60.0, clock(m * 60.0))).collect();
+    if grid.len() < 2 {
+        grid = [low, high].map(|m| (m * 60.0, clock(m * 60.0))).to_vec();
+    }
+    let series = Series {
+        name: "10 km".into(),
+        tone: "one",
+        texts: values.iter().map(|v| v.map_or_else(String::new, rough)).collect(),
+        values: values.clone(),
+    };
+    let marks = [0, WEEKS / 2, WEEKS - 1].map(|i| (i, weeks[i].0.format("%-d %b").to_string())).to_vec();
+    rsx! {
+        section { class: "card",
+            h2 { "Over half a year" }
+            Curves { label: "Likely time for 10 km by week", series: vec![series], names: weeks.iter().map(|w| day_name(w.0)).collect::<Vec<_>>(), marks, grid }
+            p { class: "fine", "The likely time for 10 km at the end of each week, from the runs of the three months before it. Lower is faster." }
         }
     }
 }
