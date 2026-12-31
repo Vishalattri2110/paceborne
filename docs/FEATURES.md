@@ -16,8 +16,8 @@ This page lists what Paceborne does or will do, part by part, and how far each p
 | State | Features |
 |---|---|
 | done | 244 |
-| partial | 71 |
-| planned | 195 |
+| partial | 72 |
+| planned | 194 |
 | needs a sensor | 4 |
 | needs other people | 10 |
 | not possible | 26 |
@@ -582,7 +582,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Beginner programme in story form | Eight weeks, three sessions a week | planned |  |
 | Drills such as heel lifts, knee lifts and squats in the programme | Shown by the drawn figure before the start | planned |  |
 | Radio show after a mission | Own presenters, plays until you stop | planned |  |
-| Radio show on its own | From the story page | planned |  |
+| Radio show on its own | From the story page | partial | Chosen on the story page and played as a recording. It cannot be heard without one yet |
 | Radio that fits time of day and story progress | Clip rules | planned |  |
 | Several missions in a row | Queue | planned |  |
 | Repeat a mission | At any time | done |  |
