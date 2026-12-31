@@ -15,9 +15,9 @@ This page lists what Paceborne does or will do, part by part, and how far each p
 
 | State | Features |
 |---|---|
-| done | 222 |
-| partial | 59 |
-| planned | 229 |
+| done | 232 |
+| partial | 61 |
+| planned | 217 |
 | needs a sensor | 4 |
 | needs other people | 10 |
 | not possible | 26 |
@@ -43,7 +43,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Structured intervals with run and rest parts | Interval builder used by free runs, plans and missions | done |  |
 | Move to the next interval by itself or by hand | Setting per workout | done |  |
 | Goal for one workout by time, distance, energy or zone minutes | Goal with half-way and finished cues | partial | Time and distance; not yet energy or zone minutes |
-| Pace target with alerts above, in and below the range | Spoken and vibrating pace guard | planned |  |
+| Pace target with alerts above, in and below the range | Spoken and vibrating pace guard | done |  |
 | Heart-rate zone target with alerts | Zone guard from any connected heart-rate source | planned | Needs a heart-rate source |
 | Spoken cues for time, distance, pace and splits | Choice of what is said and how often | planned |  |
 | Half-way notice | Cue at half of the time or distance goal | planned |  |
@@ -60,16 +60,16 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Confirm, change or refuse a detected activity | Review card with one tap | planned |  |
 | Minimum time per sport for detection | Setting | planned |  |
 | Treadmill and indoor runs by step count | Step-based distance with calibration | planned |  |
-| Simulated pace for machines and bikes without sensors | Set a pace, the run and the mission advance with it | planned |  |
-| Correct indoor distance after the run | Edit distance, stride length learns from it | planned |  |
-| Pool swim with pool length and lengths | Manual lengths on the phone, automatic from imports | planned | Automatic counting needs a worn sensor |
+| Simulated pace for machines and bikes without sensors | Set a pace, the run and the mission advance with it | done |  |
+| Correct indoor distance after the run | Edit distance, stride length learns from it | partial | The distance can be put right; the stride length does not learn from it |
+| Pool swim with pool length and lengths | Manual lengths on the phone, automatic from imports | done | Lengths are counted by a tap; automatic counting needs a worn sensor |
 | Open-water swim | Import, or phone in a dry bag | planned |  |
 | Manual entry of an activity | Form with sport, time, distance and effort | done |  |
 | Edit title, notes, private notes and sport | Full edit screen | done |  |
 | Quick edit right after an upload | Short sheet after saving or import | planned |  |
 | Crop start and end | Slider on map and chart, original kept | done |  |
-| Split one activity into several | Split at any point | planned |  |
-| Merge several activities | Join parts of one outing | planned |  |
+| Split one activity into several | Split at any point | done |  |
+| Merge several activities | Join parts of one outing | done |  |
 | Link a watch recording to the planned workout | Match by time, fix by hand | planned |  |
 | Undo an edit or restore a deleted activity | Trash kept for 30 days | done |  |
 | Correct distance or height from map data | Recalculate button, original kept | planned |  |
@@ -81,7 +81,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Bike parts tracked separately | Chain, tyres and others under a bike | done |  |
 | Weather of the activity | Optional lookup, off by default | planned | Sends a rough place and time to the weather service |
 | Record without a network | Always, nothing depends on a network | planned |  |
-| Recover a recording after a crash | Every few seconds on disk, continues after restart | planned |  |
+| Recover a recording after a crash | Every few seconds on disk, continues after restart | done |  |
 | Voice control to start, pause and resume | System shortcuts for start, pause and resume | planned | Depends on the assistant of the phone |
 | Choose tracking by GPS, steps or simulated pace | One switch on the start screen | planned |  |
 | Hybrid race and circuit logging by exercise | Stations with time, load, distance and repeats | planned |  |
@@ -177,7 +177,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Beginner plan to a first 5 km | Eight-week plan, with or without the story | planned |  |
+| Beginner plan to a first 5 km | Eight-week plan, with or without the story | done |  |
 | Plans for 5 km, 10 km, half and marathon | Plans by goal, level and days per week | done |  |
 | Cycling plans by weekly hours | Four-week blocks by type of effort | done |  |
 | Weekly plan from goals, time and equipment | Plan made by open rules on the device | planned |  |
@@ -187,10 +187,10 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Workout suggestions for the day | Easier, steady, harder or something else | planned |  |
 | Set a focus: fitter, active, event or recovery | Focus steers suggestions | planned |  |
 | Workout with warm-up, main part and cool-down | All plan sessions have the three parts | done |  |
-| Custom workout builder | Editor for run, ride and strength | planned |  |
-| Repeat blocks and circuits | Groups with a repeat count | planned |  |
-| Save favourite workouts | Saved list | planned |  |
-| Follow a workout step by step on phone and watch | Phone first, watch with our own app | planned |  |
+| Custom workout builder | Editor for run, ride and strength | done |  |
+| Repeat blocks and circuits | Groups with a repeat count | done |  |
+| Save favourite workouts | Saved list | done |  |
+| Follow a workout step by step on phone and watch | Phone first, watch with our own app | partial | On the phone; our own watch app does not show it yet |
 | Plan sessions combined with story missions | Any plan session can carry a mission | planned |  |
 | Leave or restart a plan | At any time, history kept | done |  |
 | Send workouts to other devices | Workout files for export | planned | Direct sending needs contracts with makers |
