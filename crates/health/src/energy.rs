@@ -10,6 +10,8 @@ use serde::Serialize;
 pub struct Body {
     pub weight_kg: Option<f64>,
     pub height_cm: Option<f64>,
+    /// The length of a step, when somebody measured it.
+    pub step_cm: Option<f64>,
     pub age: Option<f64>,
     /// 0.0 for women, 1.0 for men, nothing when it was not said.
     pub male: Option<f64>,
@@ -44,9 +46,10 @@ pub fn walking(meters: f64, weight_kg: f64) -> f64 {
     (meters * 0.1 * weight_kg / 1000.0 * 5.0).max(0.0)
 }
 
-/// Metres for a number of steps when nothing measured the way: 41.4 % of the height for each step.
-pub fn meters_of_steps(steps: f64, height_cm: Option<f64>) -> f64 {
-    steps * height_cm.unwrap_or(170.0) / 100.0 * 0.414
+/// Metres for a number of steps when nothing measured the way: the own length of a step, else 41.4 %
+/// of the height.
+pub fn meters_of_steps(steps: f64, body: &Body) -> f64 {
+    steps * body.step_cm.unwrap_or(body.height_cm.unwrap_or(170.0) * 0.414) / 100.0
 }
 
 /// Kilocalories above resting for `minutes` of something with a value from the compendium.
@@ -87,7 +90,14 @@ pub fn day(body: &Body, share: f64, walked: Option<f64>, exercise: f64) -> Day {
 mod tests {
     use super::*;
 
-    const BODY: Body = Body { weight_kg: Some(70.0), height_cm: Some(175.0), age: Some(40.0), male: Some(1.0) };
+    const BODY: Body =
+        Body { weight_kg: Some(70.0), height_cm: Some(175.0), step_cm: None, age: Some(40.0), male: Some(1.0) };
+
+    #[test]
+    fn an_own_step_counts_before_the_height() {
+        assert!((meters_of_steps(1000.0, &BODY) - 724.5).abs() < 0.01);
+        assert_eq!(meters_of_steps(1000.0, &Body { step_cm: Some(80.0), ..BODY }), 800.0);
+    }
 
     #[test]
     fn resting_energy_follows_the_formula() {
@@ -108,6 +118,6 @@ mod tests {
         assert!(day(&BODY, 0.5, None, 0.0).total.value.unwrap() < 900.0);
         assert!(day(&Body::default(), 1.0, None, 0.0).total.value.is_none());
         assert!((by_met(4.0, 30.0, 70.0) - 105.0).abs() < 1e-9);
-        assert!((meters_of_steps(10_000.0, Some(170.0)) - 7038.0).abs() < 1.0);
+        assert!((meters_of_steps(10_000.0, &Body { height_cm: Some(170.0), ..BODY }) - 7038.0).abs() < 1.0);
     }
 }

@@ -4,7 +4,7 @@ use crate::{
     model::{App, Screen},
     ui::{
         icons::{Glyph, Icon},
-        parts::{Head, Row, Stat, TabHead},
+        parts::{Head, Row, Segments, Sheet, Stat, TabHead},
     },
 };
 use dioxus::prelude::*;
@@ -12,7 +12,7 @@ use paceborne_store::StoryProgress;
 use paceborne_story::{
     base::{item_name, Cannot, BUILDINGS},
     format::{Beat, Kind, Mission},
-    library::library,
+    library::{library, SEASONS},
 };
 
 /// The mission to go on with: one that was left, or the first of the story that was not heard.
@@ -66,22 +66,30 @@ pub fn Story() -> Element {
     let app = use_context::<App>();
     let story = app.story.read();
     let all = library();
-    let done = all.season(1).filter(|m| story.is_done(&m.id)).count();
-    let count = all.season(1).count();
     let next = next_mission(&story);
+    // Opens on the season that is being played.
+    let playing = next.map_or(1, |(m, _)| m.season.max(1));
+    let mut chosen = use_signal(|| playing);
+    let season = *chosen.read();
+    let name = SEASONS[season as usize - 1];
+    let done = all.season(season).filter(|m| story.is_done(&m.id)).count();
+    let count = all.season(season).count();
     let mut every = use_signal(|| false);
-    let here = next.and_then(|(n, _)| all.season(1).position(|m| m.id == n.id)).unwrap_or(0);
+    let here = all.season(season).position(|m| next.is_some_and(|(n, _)| n.id == m.id)).unwrap_or(0);
     let listed: Vec<&'static Mission> = all
-        .season(1)
+        .season(season)
         .enumerate()
         .filter(|(i, _)| *every.read() || (*i + 1 >= here && *i < here + 4))
         .map(|(_, m)| m)
         .collect();
+    let listed_len = listed.len();
+    let heard = all.missions.iter().filter(|m| story.is_done(&m.id)).count();
     let extra: Vec<(&str, Vec<&'static Mission>)> = [
         ("Side missions", Kind::Side),
         ("With intervals", Kind::Interval),
         ("Race day", Kind::Race),
         ("Eight weeks to half an hour", Kind::Beginner),
+        ("Slack Water, the radio show", Kind::Radio),
     ]
     .into_iter()
     .map(|(name, kind)| (name, all.missions.iter().filter(|m| m.kind == kind).collect::<Vec<_>>()))
@@ -94,7 +102,7 @@ pub fn Story() -> Element {
                 if let Some((mission, scene)) = next {
                     section { class: "scene",
                         Coast {}
-                        p { class: "over", if scene > 0 { "Go on at part {scene + 1}" } else { "Season 1, mission {mission.number}" } }
+                        p { class: "over", if scene > 0 { "Go on at part {scene + 1}" } else { "Season {mission.season}, mission {mission.number}" } }
                         h2 { "{mission.title}" }
                         p { "{mission.summary}" }
                         div { class: "actions",
@@ -103,17 +111,29 @@ pub fn Story() -> Element {
                     }
                 }
                 section {
-                    div { class: "section-head", style: "margin-bottom:.5rem", h2 { "Season 1" } span { class: "muted", "{done} of {count}" } }
+                    Segments { label: "Season", options: (1..=SEASONS.len()).map(|n| n.to_string()).collect::<Vec<_>>(), chosen: season as usize - 1,
+                        onchange: move |i: usize| { chosen.set(i as u32 + 1); every.set(false); } }
+                    div { class: "section-head", style: "margin:1rem 0 .5rem", h2 { "Season {season}: {name}" } span { class: "muted", "{done} of {count}" } }
                     div { class: "rows",
                         for m in listed { MissionRow { key: "{m.id}", mission: m.clone() } }
                     }
-                    if !*every.read() && count > 5 {
+                    if !*every.read() && listed_len < count {
                         button { class: "text-button", onclick: move |_| every.set(true), "Show all {count}" }
                     }
                 }
             }
             div {
                 BaseCard {}
+                if heard > 0 {
+                    section { class: "card",
+                        h2 { "So far" }
+                        dl { class: "stats",
+                            Stat { name: "Missions", value: "{heard}" }
+                            Stat { name: "Chases escaped", value: "{story.escaped}" }
+                            Stat { name: "Times caught", value: "{story.caught}" }
+                        }
+                    }
+                }
                 div { class: "rows",
                     Row { icon: Icon::Book, title: "Codex", text: "People, places and what is known", value: format!("{}", all.codex.iter().filter(|p| story.codex.contains(&p.id)).count()), onclick: move |()| app.open(Screen::Codex) }
                     Row { icon: Icon::Edit, title: "Your missions", text: "Write one, or open one from a friend", onclick: move |()| app.open(Screen::Builder(builder::Page::List)) }
@@ -198,7 +218,10 @@ pub fn MissionPage(id: String) -> Element {
                     button { class: "button lamp", onclick: move |_| app.open(Screen::Start(Some(start.clone()))), Glyph { icon: Icon::Go, size: 20 } if done { "Run it again" } else { "Start" } }
                 }
             } else {
-                p { class: "over", "First finish \u{201c}{before}\u{201d}." }
+                p { class: "over", "It follows on \u{201c}{before}\u{201d}, which you have not heard." }
+                div { class: "actions",
+                    button { class: "button second", onclick: move |_| app.open(Screen::Start(Some(start.clone()))), "Start it all the same" }
+                }
             }
         }
         section { class: "card",
@@ -212,10 +235,36 @@ pub fn MissionPage(id: String) -> Element {
                 p { class: "muted", "Worth looking for: {mission.want.iter().map(|w| item_name(w).to_lowercase()).collect::<Vec<_>>().join(\", \")}." }
             }
             if !voices.is_empty() { p { class: "muted", "With {voices.join(\", \")}." } }
+            Before { id: id.clone() }
         }
         if !builder::is_own(&id) { super::voices::Unvoiced { mission: id.clone() } }
         if builder::is_own(&id) { builder::OwnActions { id: id.clone() } }
         if done || builder::is_own(&id) { Script { mission: mission.clone() } }
+    }
+}
+
+/// The missions that led to this one, the last first, at most three.
+fn led_to(id: &str) -> Vec<&'static Mission> {
+    let all = library();
+    let before = |m: &Mission| m.needs.as_deref().and_then(|n| all.mission(n));
+    std::iter::successors(all.mission(id).and_then(before), |m| before(m)).take(3).collect()
+}
+
+/// What happened in the missions before this one, for somebody who was away for a while.
+#[component]
+fn Before(id: String) -> Element {
+    let app = use_context::<App>();
+    let story = app.story.read();
+    let list: Vec<&Mission> = led_to(&id).into_iter().filter(|m| story.is_done(&m.id)).rev().collect();
+    rsx! {
+        if !list.is_empty() {
+            details {
+                summary { b { "What came before" } }
+                div { class: "prose",
+                    for m in list { p { key: "{m.id}", b { "{m.title}. " } "{m.summary}" } }
+                }
+            }
+        }
     }
 }
 
@@ -262,6 +311,7 @@ fn BaseCard() -> Element {
 #[component]
 pub fn BasePage() -> Element {
     let app = use_context::<App>();
+    let mut asking = use_signal(|| false);
     let story = app.story.read();
     let base = &story.base;
     rsx! {
@@ -309,6 +359,22 @@ pub fn BasePage() -> Element {
                 }
             }
         }
+        if !base.built.is_empty() {
+            button { class: "text-button", onclick: move |_| asking.set(true), "Start the base again" }
+        }
+        if *asking.read() {
+            Sheet { title: "Start the base again?", onclose: move |()| asking.set(false),
+                p { class: "muted", "Every building is taken down, and all that it cost goes back into the store. The missions you finished stay finished." }
+                button { class: "button full",
+                    onclick: move |_| {
+                        app.set_story(|s| s.base.restart());
+                        asking.set(false);
+                        app.say("Everything is back in the store".to_string());
+                    },
+                    "Take it all down"
+                }
+            }
+        }
     }
 }
 
@@ -329,5 +395,18 @@ pub fn CodexPage() -> Element {
                 div { class: "prose", for (i, part) in page.text.split("\n\n").enumerate() { p { key: "{i}", "{part}" } } }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_mission_knows_what_led_to_it() {
+        let ids = |id| led_to(id).iter().map(|m| m.id.as_str()).collect::<Vec<_>>();
+        assert_eq!(ids("s01m03"), ["s01m02", "s01m01"]);
+        assert_eq!(ids("s02m01"), ["s01m40", "s01m39", "s01m38"]);
+        assert!(ids("nobody").is_empty());
     }
 }

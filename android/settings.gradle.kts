@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "paceborne"
-include(":app")
+include(":app", ":wear")

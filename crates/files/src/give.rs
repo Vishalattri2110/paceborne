@@ -79,8 +79,13 @@ fn row(w: &mut Rows, cells: impl IntoIterator<Item = String>) -> Result<()> {
     w.write_record(cells).map_err(|e| Error::Io(e.into()))
 }
 
-/// Writes the archive. `tell` hears the activities done and in all, and ends the work with `false`.
-pub fn everything<W: Write>(store: &Store, out: W, tell: &mut dyn FnMut(usize, usize) -> bool) -> Result<W> {
+/// Writes the archive, but no entries of the kinds in `without`. `tell` hears the activities done and in all, and ends the work with `false`.
+pub fn everything<W: Write>(
+    store: &Store,
+    out: W,
+    without: &[&str],
+    tell: &mut dyn FnMut(usize, usize) -> bool,
+) -> Result<W> {
     let mut zip = ZipWriter::to(out);
     zip.add("README.txt", README.as_bytes())?;
     let activities = store.activities()?;
@@ -212,7 +217,7 @@ pub fn everything<W: Write>(store: &Store, out: W, tell: &mut dyn FnMut(usize, u
         }
         zip.add("health/sleep.csv", &close(w)?)?;
     }
-    for (name, json) in store.written_by_hand()? {
+    for (name, json) in store.written_by_hand(without)? {
         zip.add(&format!("{name}.json"), json.as_bytes())?;
     }
     Ok(zip.close()?)
@@ -259,7 +264,19 @@ mod tests {
                 record: "w".into(),
             })
             .unwrap();
-        let data = everything(&store, Vec::new(), &mut |_, _| true).unwrap();
+        let data = everything(&store, Vec::new(), &[], &mut |_, _| true).unwrap();
+        let mut store = store;
+        let take = |store: &mut Store| {
+            crate::take::take(store, "a.zip", Cursor::new(data.clone()), &|_| 60, &mut |_| true).unwrap()
+        };
+        let same = take(&mut store);
+        assert_eq!((same.activities, same.known, same.readings), (0, 6, 0), "{same:?}");
+        let mut other = Store::in_memory().unwrap();
+        let new = take(&mut other);
+        assert_eq!((new.activities, new.readings, new.problems.len()), (6, 1, 0), "{new:?}");
+        assert_eq!(other.activities().unwrap()[0].name, "Hill: \"steep\", / long");
+        assert_eq!(other.readings_of(Kind::Weight, at - 1, at + 1).unwrap()[0].value, 70.25);
+
         let mut zip = Zip::open(Cursor::new(data)).unwrap();
         let list = zip.entries().to_vec();
         let text = |zip: &mut Zip<_>, name: &str| {
@@ -275,6 +292,6 @@ mod tests {
         assert_eq!(back.recordings.len(), 1);
         assert!(String::from_utf8(text(&mut zip, "health/weight.csv")).unwrap().contains("70.25"));
         text(&mut zip, "settings.json");
-        assert!(matches!(everything(&store, Vec::new(), &mut |_, _| false), Err(Error::Stopped)));
+        assert!(matches!(everything(&store, Vec::new(), &[], &mut |_, _| false), Err(Error::Stopped)));
     }
 }

@@ -15,11 +15,14 @@ use crate::{
     zones::{intensity_minutes, intensity_minutes_by_sport, IntensityMinutes, Zones},
 };
 use chrono::NaiveDate;
-use paceborne_core::track::{Activity, Point};
+use paceborne_core::{
+    sport::Sport,
+    track::{Activity, Point},
+};
 use serde::{Deserialize, Serialize};
 
 /// Goes up when a method changes, so that kept values are worked out again.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -49,8 +52,9 @@ pub fn stamp(a: &Activity, who: &Athlete) -> String {
     let round = |v: Option<f64>, step: f64| v.map_or(-1, |v| (v / step).round() as i64);
     let own = who.own_heart.map_or(0, |l| l.iter().fold(0, |sum, v| sum * 251 + *v as i64));
     let left_out = if is_left_out(a) { ".no-records" } else { "" };
+    let official = official(a).map_or(String::new(), |(m, s)| format!(".{m:.0}-{s:.0}"));
     format!(
-        "{VERSION}.{own}.{:?}.{}.{:.0}.{:.0}.{}.{}.{}.{}.{}.{}.{}{left_out}",
+        "{VERSION}.{own}.{:?}.{}.{:.0}.{:.0}.{}.{}.{}.{}.{}.{}.{}{left_out}{official}",
         a.sport,
         crate::day_of(a),
         a.summary.meters,
@@ -74,6 +78,29 @@ pub fn is_left_out(a: &Activity) -> bool {
     has(NO_RECORDS) || has("pace_by_hand")
 }
 
+/// The key in `Activity::extra` of the metres and seconds in the list of results of a race.
+pub const OFFICIAL: &str = "official";
+
+/// The official distance and time of a race.
+pub fn official(a: &Activity) -> Option<(f64, f64)> {
+    let (meters, seconds) = serde_json::from_value(a.extra.get(OFFICIAL)?.clone()).ok()?;
+    (a.race && meters > 0.0 && seconds > 0.0).then_some((meters, seconds))
+}
+
+/// The time over the usual distance that a result stands for: up to 1 % more, as roads are never
+/// exact, and a little less, as 13.1 miles are not quite a half marathon.
+fn result(sport: Sport, meters: f64, seconds: f64) -> Option<(Kind, f64)> {
+    let list = match sport {
+        s if s.is_run() => best::RUNS,
+        s if s.is_ride() && s != Sport::EBike => best::RIDES,
+        _ => return None,
+    };
+    let (m, _) = list.iter().find(|(m, _)| (0.998..=1.01).contains(&(meters / m)))?;
+    let name = m.round() as u32;
+    let kind = if sport.is_run() { Kind::RunTime(name) } else { Kind::RideTime(name) };
+    Some((kind, seconds * m / meters))
+}
+
 impl Insight {
     pub fn new(a: &Activity, points: &[Point], who: &Athlete) -> Insight {
         let effort = effort::score(who, a.sport, a.summary.moving_s, a.felt, points);
@@ -85,7 +112,7 @@ impl Insight {
         let day = crate::day_of(a);
         let mut marks = best::marks(&a.id, day, a.sport, points);
         if points.is_empty() && a.summary.meters > 0.0 {
-            // Entered by hand: only the length can be a record.
+            // Entered by hand: the length, and the time where it was a usual distance.
             let kind = match a.sport {
                 s if s.is_run() => Some(Kind::LongestRun),
                 s if s.is_ride() => Some(Kind::LongestRide),
@@ -93,6 +120,14 @@ impl Insight {
                 _ => None,
             };
             marks.extend(kind.map(|kind| Mark { kind, value: a.summary.meters, activity: a.id.clone(), day }));
+            if a.summary.moving_s > 0.0 {
+                let time = result(a.sport, a.summary.meters, a.summary.moving_s);
+                marks.extend(time.map(|(kind, value)| Mark { kind, value, activity: a.id.clone(), day }));
+            }
+        }
+        if let Some((kind, value)) = official(a).and_then(|(m, s)| result(a.sport, m, s)) {
+            marks.retain(|m| m.kind != kind);
+            marks.push(Mark { kind, value, activity: a.id.clone(), day });
         }
         let left_out = is_left_out(a);
         if left_out {
@@ -185,8 +220,34 @@ mod tests {
         let before = Insight::new(&a, &[], &who);
         a.extra.insert(NO_RECORDS.into(), true.into());
         let after = Insight::new(&a, &[], &who);
-        assert_eq!((before.marks.len(), after.marks.len()), (1, 0));
+        assert_eq!((before.marks.len(), after.marks.len()), (2, 0));
         assert!(before.stamp != after.stamp && before.entry == after.entry);
+    }
+
+    #[test]
+    fn results_count_as_times() {
+        let mut a = Activity { sport: Sport::Run, race: true, ..Activity::default() };
+        (a.summary.meters, a.summary.moving_s) = (10_050.0, 3015.0);
+        let who = Athlete::default();
+        let times = |a: &Activity| -> Vec<(u32, f64)> {
+            let all = Insight::new(a, &[], &who).marks.into_iter();
+            all.filter_map(|m| if let Kind::RunTime(d) = m.kind { Some((d, m.value.round())) } else { None }).collect()
+        };
+        assert_eq!(times(&a), [(10_000, 3000.0)]);
+        let before = stamp(&a, &who);
+        a.extra.insert(OFFICIAL.into(), serde_json::json!([10_000.0, 2990.0]));
+        assert_eq!(times(&a), [(10_000, 2990.0)]);
+        assert_ne!(before, stamp(&a, &who));
+        // Only for a race, and only for a usual distance.
+        a.race = false;
+        assert_eq!(times(&a), [(10_000, 3000.0)]);
+        a.summary.meters = 8300.0;
+        assert_eq!(times(&a), []);
+        let index = |a: &Activity| running_index(&[Insight::new(a, &[], &who)], crate::day_of(a));
+        assert_eq!(index(&a), None);
+        a.summary.meters = 5000.0;
+        a.summary.moving_s = 1500.0;
+        assert!((36.0..41.0).contains(&index(&a).unwrap()));
     }
 
     #[test]
@@ -216,7 +277,8 @@ mod tests {
         a.summary.meters = 10_000.0;
         a.summary.moving_s = 3600.0;
         let i = Insight::new(&a, &[], &Athlete::default());
-        assert_eq!((i.effort.unwrap().score.round(), i.marks.len()), (100.0, 1));
+        // The length and the time over 10 km.
+        assert_eq!((i.effort.unwrap().score.round(), i.marks.len()), (100.0, 2));
         assert!(i.entry.intensity > 0.0);
         let same = stamp(&a, &Athlete { weight_kg: Some(80.0), ..Athlete::default() });
         assert_eq!(i.stamp, same, "the weight changes nothing here");

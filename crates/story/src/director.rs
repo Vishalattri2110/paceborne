@@ -4,7 +4,7 @@
 //! so a whole run can be played in a test within a moment.
 
 use crate::{
-    chase::{Chase, ChaseEnd, ChaseSettings},
+    chase::{Chase, ChaseEnd, ChaseSettings, HowMany},
     format::{clip_id, Beat, Effort, Mission},
 };
 use serde::{Deserialize, Serialize};
@@ -120,6 +120,10 @@ enum Doing {
 const REST: f64 = 40.0;
 /// Seconds of motion between two finds.
 const FIND: f64 = 150.0;
+/// Seconds between two chases that belong to no scene, for those who want many.
+const STRAY: f64 = 300.0;
+/// How long one of them lasts.
+const STRAY_LONG: u32 = 45;
 
 pub struct Director {
     mission: Mission,
@@ -131,6 +135,9 @@ pub struct Director {
     last: Tick,
     recent: VecDeque<(f32, Option<f32>)>,
     next_find: f64,
+    /// Chases of the mission that have come up.
+    met: usize,
+    next_stray: f64,
     number: u32,
     random: u64,
     outcome: Outcome,
@@ -163,6 +170,8 @@ impl Director {
             last: Tick::default(),
             recent: VecDeque::new(),
             next_find: FIND * 0.6,
+            met: 0,
+            next_stray: STRAY * 0.6,
             number: 0,
             ending: false,
             open: false,
@@ -224,6 +233,9 @@ impl Director {
         self.go_on(dt as f32, &mut out);
         if matches!(self.doing, Doing::Nothing) && self.queue.is_empty() {
             self.start_scene(false, &mut out);
+            if !self.is_busy() {
+                self.stray();
+            }
             if !self.is_busy() {
                 self.find(&mut out);
             }
@@ -304,6 +316,28 @@ impl Director {
             out.push(Action::SceneStarted(self.scene));
             self.scene += 1;
         }
+    }
+
+    /// Now and then somebody comes after the runner between two scenes, when many chases are wanted.
+    fn stray(&mut self) {
+        let wanted = self.setup.chase.on && self.setup.chase.many == HowMany::Many;
+        let rested = self.last.seconds - self.quiet_since >= REST;
+        // Nobody comes any more once the last scene has begun, however long the run goes on.
+        let ended = self.scene >= self.mission.scenes.len();
+        if !wanted || !rested || ended || self.last.seconds < self.next_stray {
+            return;
+        }
+        self.next_stray = self.last.seconds + STRAY + self.next_random(120) as f64;
+        self.queue.extend([
+            Beat::Sfx("drift-near".into()),
+            Beat::Chase { name: "stray".into(), seconds: STRAY_LONG, win: Vec::new(), lose: Vec::new() },
+        ]);
+    }
+
+    /// With few chases the second, the fourth and so on do not come.
+    fn left_out(&mut self) -> bool {
+        self.met += 1;
+        self.setup.chase.many == HowMany::Few && self.met % 2 == 0
     }
 
     fn find(&mut self, out: &mut Vec<Action>) {
@@ -445,7 +479,7 @@ impl Director {
                     }
                     None
                 }
-                Beat::Chase { win, .. } if self.over => {
+                Beat::Chase { win, .. } if self.over || (sounds.is_empty() && self.left_out()) => {
                     for beat in win.into_iter().rev() {
                         self.queue.push_front(beat);
                     }
@@ -541,6 +575,32 @@ scene end
 "#,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn few_and_many_chases() {
+        let chases = |many, scenes: usize| {
+            let run =
+                "scene 20%\n  IONA: Run!\n  chase walkers 60\n  win\n    IONA: Away.\n  lose\n    IONA: No.\n  end\n";
+            let mut text = "mission t\ntitle T\nscene start\n  IONA: Hello.\n".to_string();
+            for i in 0..scenes {
+                text += &run.replace("20%", &format!("{}%", 20 + i * 20));
+            }
+            text += "scene end\n  IONA: Home.\n";
+            let mut setup = setup(30.0);
+            setup.chase.many = many;
+            let mut d = Director::new(parse(&text).unwrap(), setup);
+            let (said, all) = play(&mut d, 2000, |_, _| 2.5);
+            assert!(d.is_finished(), "{many:?}");
+            assert_eq!(said.iter().filter(|s| *s == "Run!").count(), scenes);
+            let ended = all.iter().position(|a| *a == Action::Finished).unwrap();
+            assert!(!all[ended..].iter().any(|a| matches!(a, Action::ChaseStarted { .. })), "a chase after the end");
+            all.iter().filter(|a| matches!(a, Action::ChaseStarted { .. })).count()
+        };
+        assert_eq!((chases(HowMany::Few, 3), chases(HowMany::Normal, 3)), (2, 3));
+        assert_eq!((chases(HowMany::Few, 1), chases(HowMany::Normal, 0)), (1, 0));
+        assert!((2..=5).contains(&chases(HowMany::Many, 0)));
+        assert!(chases(HowMany::Many, 3) > 3);
     }
 
     fn setup(minutes: f64) -> Setup {

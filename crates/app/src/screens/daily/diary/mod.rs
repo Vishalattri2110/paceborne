@@ -138,12 +138,14 @@ pub fn Entries(#[props(default)] kinds: Vec<&'static str>, #[props(default)] tit
     let units = app.profile.read().units;
     let mg = daily.settings.read().mg;
     let diary = daily.diary.read();
+    let hides = crate::lock::hides_cycle(app, &diary.entries);
     let names = |id: &str| diary.medicines.iter().find(|m| m.id == id).map(|m| m.name.clone());
     let lines: Vec<(String, String, Line)> = diary
         .entries
         .iter()
         .rev()
         .filter(|e| e.day() == day && (kinds.is_empty() || kinds.contains(&e.item.kind())))
+        .filter(|e| !(hides && matches!(e.item, Item::Cycle(_))))
         .map(|e| (e.id.clone(), clock_of(e), line(e, units, mg, &names)))
         .collect();
     if lines.is_empty() {

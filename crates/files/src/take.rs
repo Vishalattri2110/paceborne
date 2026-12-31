@@ -12,7 +12,7 @@ use paceborne_formats::{
 use paceborne_health::{connect::Batch, Kind, Reading, Sleep, Stage, StageKind};
 use paceborne_store::{new_id, Store, StoreError};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashMap, HashSet},
     io::{Read, Seek},
 };
 
@@ -156,6 +156,8 @@ struct Taking<'a> {
     batch: Batch,
     report: Report,
     failed: Option<StoreError>,
+    /// What was here before an own archive came in: second, value and origin.
+    here: HashMap<Kind, HashSet<(i64, i64, String)>>,
 }
 
 impl Taking<'_> {
@@ -164,6 +166,8 @@ impl Taking<'_> {
             Item::Recording(r) => self.recording(*r)?,
             Item::Course(c) => self.report.courses.push(*c),
             Item::Reading(r) => match reading(&r) {
+                // The archive of this device holds values that are still here.
+                Ok(Some(new)) if r.source == export::OWN && self.has(&new)? => {}
                 Ok(Some(r)) => {
                     self.report.span(r.start_ms, r.end_ms);
                     self.report.readings += 1;
@@ -172,6 +176,7 @@ impl Taking<'_> {
                 Ok(None) => *self.report.left_out.entry("values that cannot be true").or_default() += 1,
                 Err(why) => *self.report.left_out.entry(why).or_default() += 1,
             },
+            Item::Sleep(s) if s.source == export::OWN && self.has_night(&s)? => {}
             Item::Sleep(s) => {
                 self.report.span(s.start_ms, s.end_ms);
                 self.report.nights += 1;
@@ -185,6 +190,22 @@ impl Taking<'_> {
             self.write()?;
         }
         Ok(())
+    }
+
+    /// Whether the store has this value from before. The archive has whole seconds and two places after
+    /// the point.
+    fn has(&mut self, new: &Reading) -> std::result::Result<bool, StoreError> {
+        let mark = |r: &Reading| (r.start_ms.div_euclid(1000), (r.value * 100.0).round() as i64, r.origin.clone());
+        if !self.here.contains_key(&new.kind) {
+            let all = self.store.readings_of(new.kind, i64::MIN / 4, i64::MAX / 4)?;
+            self.here.insert(new.kind, all.iter().map(mark).collect());
+        }
+        Ok(self.here[&new.kind].contains(&mark(new)))
+    }
+
+    fn has_night(&self, new: &FromSleep) -> std::result::Result<bool, StoreError> {
+        let near = |s: &Sleep| s.start_ms / 1000 == new.start_ms / 1000 && s.origin == new.origin;
+        Ok(self.store.sleeps(new.start_ms, new.end_ms)?.iter().any(near))
     }
 
     fn write(&mut self) -> std::result::Result<(), StoreError> {
@@ -279,7 +300,15 @@ pub fn take(
     tell: &mut dyn FnMut(&Report) -> bool,
 ) -> Result<Report> {
     let known = store.activities()?.into_iter().map(|a| ((a.start_ms, a.id.clone()), a)).collect();
-    let mut taking = Taking { store, zone, known, batch: Batch::default(), report: Report::default(), failed: None };
+    let mut taking = Taking {
+        store,
+        zone,
+        known,
+        batch: Batch::default(),
+        report: Report::default(),
+        failed: None,
+        here: HashMap::new(),
+    };
     let mut on = true;
     let mut count = 0u32;
     let read = export::read(name, from, zone, &mut |item| {

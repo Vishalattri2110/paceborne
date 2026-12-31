@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 use super::{
+    compare::Compare,
     parts::{Nothing, Working},
     Training,
 };
@@ -111,7 +112,7 @@ pub fn Log() -> Element {
                 }
             }
         }
-        Segments { label: "View", options: vec!["Weeks".into(), "Months".into(), "Years".into()], chosen: *view.read(), onchange: move |i| view.set(i) }
+        Segments { label: "View", options: vec!["Weeks".into(), "Months".into(), "Years".into(), "Compare".into()], chosen: *view.read(), onchange: move |i| view.set(i) }
         if *view.read() == 0 {
             section { class: "card log",
                 div { class: "log-days", "aria-hidden": "true", for d in ["M", "T", "W", "T", "F", "S", "S"] { span { "{d}" } } }
@@ -142,6 +143,8 @@ pub fn Log() -> Element {
                 }
             }
             if from > week_of(first) { button { class: "button second full", onclick: move |_| weeks += 26, "Show earlier weeks" } }
+        } else if *view.read() == 3 {
+            Compare { entries: entries.clone() }
         } else {
             section { class: "card",
                 for (start, t) in periods {

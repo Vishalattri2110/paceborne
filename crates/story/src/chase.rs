@@ -8,10 +8,22 @@
 
 use serde::{Deserialize, Serialize};
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum HowMany {
+    /// Every second one of the mission.
+    Few,
+    /// Those of the mission.
+    #[default]
+    Normal,
+    /// Those of the mission, and short ones without words between its parts.
+    Many,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ChaseSettings {
     pub on: bool,
+    pub many: HowMany,
     /// How much faster than usual, 0.05 to 0.5.
     pub threshold: f32,
     /// Count a rise in heart rate as well as speed.
@@ -20,7 +32,7 @@ pub struct ChaseSettings {
 
 impl Default for ChaseSettings {
     fn default() -> Self {
-        ChaseSettings { on: true, threshold: 0.15, heart: true }
+        ChaseSettings { on: true, many: HowMany::Normal, threshold: 0.15, heart: true }
     }
 }
 

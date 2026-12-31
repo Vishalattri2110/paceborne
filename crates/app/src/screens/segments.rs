@@ -10,7 +10,7 @@ use crate::{
     model::{local, App, Screen},
     segments::{same_kind, Mine, Try},
     ui::{
-        charts::RouteShape,
+        charts::{Beside, RouteShape},
         icons::{Glyph, Icon},
         map::{use_chart, Layers, Tap},
         parts::{Empty, Head, Row, Segments, Sheet, Stat, Stepper, Switch},
@@ -33,8 +33,8 @@ use paceborne_route::{
 use paceborne_session::RaceState;
 use std::sync::Arc;
 
-const LONG: [&str; 4] = ["Any length", "Short", "Middle", "Long"];
-const STEEP: [&str; 3] = ["Any ground", "Flat", "Hilly"];
+const LONG: [&str; 4] = ["Any", "Short", "Middle", "Long"];
+const STEEP: [&str; 3] = ["Any", "Flat", "Hilly"];
 
 /// Short is under a kilometre, long is over three. Hilly climbs two metres in a hundred.
 fn fits(s: &Segment, long: usize, steep: usize) -> bool {
@@ -76,9 +76,9 @@ pub fn SegmentList() -> Element {
             button { class: "button full", onclick: move |_| app.open(Screen::Map(Page::CutActivity(id.clone()))), Glyph { icon: Icon::Plus, size: 20 } "Make one from my last activity" }
         }
         if all.len() > 1 {
-            Row { icon: Icon::Map, title: "All on one map", text: "Touch a line to open it", onclick: move |()| app.open(Screen::Map(Page::SegmentMap)) }
-            Segments { label: "Length", options: LONG.map(String::from).to_vec(), chosen: long(), onchange: move |i| long.set(i) }
-            Segments { label: "Ground", options: STEEP.map(String::from).to_vec(), chosen: steep(), onchange: move |i| steep.set(i) }
+            div { class: "rows", Row { icon: Icon::Map, title: "All on one map", text: "Touch a line to open it", onclick: move |()| app.open(Screen::Map(Page::SegmentMap)) } }
+            div { class: "field", span { "Length" } Segments { label: "Length", options: LONG.map(String::from).to_vec(), chosen: long(), onchange: move |i| long.set(i) } }
+            div { class: "field", span { "Ground" } Segments { label: "Ground", options: STEEP.map(String::from).to_vec(), chosen: steep(), onchange: move |i| steep.set(i) } }
         }
         if order.is_empty() && !all.is_empty() {
             p { class: "muted", role: "status", "No segment of yours is like that." }
@@ -234,6 +234,33 @@ fn reason(why: NoMatch, units: Units) -> String {
     }
 }
 
+/// A segment without a time, for the user to see.
+#[derive(Clone, PartialEq)]
+struct Miss {
+    name: String,
+    why: String,
+    segment: Vec<Pos>,
+    /// The part of the way near it.
+    way: Vec<Pos>,
+    /// Where it does not fit.
+    at: Option<Pos>,
+}
+
+fn miss(s: &Segment, way: &[Pos], why: NoMatch, units: Units) -> Miss {
+    let near = |p: &&Pos| s.line.iter().step_by(3).any(|a| a.distance(**p) < 200.0);
+    let at = match why {
+        NoMatch::Start => s.line.first(),
+        NoMatch::End => s.line.last(),
+        NoMatch::Direction => None,
+        NoMatch::Left { after, .. } => {
+            let last = s.line.len().saturating_sub(1);
+            s.line.get(((after / s.meters.max(1.0) * last as f64).round() as usize).min(last))
+        }
+    };
+    let way = way.iter().filter(near).copied().collect();
+    Miss { name: s.name.clone(), why: reason(why, units), segment: s.line.clone(), way, at: at.copied() }
+}
+
 /// The segments near a way that got no time from it, each with the reason.
 #[component]
 fn Missed(id: String, segments: Vec<Segment>, onclose: EventHandler<()>) -> Element {
@@ -243,13 +270,23 @@ fn Missed(id: String, segments: Vec<Segment>, onclose: EventHandler<()>) -> Elem
         let points = app.store().borrow().points(&id).unwrap_or_default();
         let way: Vec<Pos> = points.iter().filter_map(|p| p.pos).step_by(5).collect();
         let near = |s: &&Segment| s.line.iter().step_by(4).any(|a| way.iter().any(|b| a.distance(*b) < 60.0));
-        let why = |s: &Segment| Some((s.name.clone(), reason(s.find(&points).err()?, units)));
+        let why = |s: &Segment| Some(miss(s, &way, s.find(&points).err()?, units));
         segments.iter().filter(near).filter_map(why).collect::<Vec<_>>()
     });
     rsx! {
         Sheet { title: "Segments without a time", onclose,
-            if found.is_empty() { p { class: "muted", "No other segment is near this way." } }
-            ul { class: "reasons", for (name, why) in found { li { b { "{name}" } span { "{why}" } } } }
+            if found.is_empty() {
+                p { class: "muted", "No other segment is near this way." }
+            } else {
+                p { class: "fine", "The wide line is the segment, the thin one is your way. The ring shows where they part." }
+            }
+            ul { class: "reasons",
+                for m in found {
+                    li { b { "{m.name}" } span { "{m.why}" }
+                        Beside { segment: m.segment, way: m.way, at: m.at }
+                    }
+                }
+            }
         }
     }
 }
@@ -287,7 +324,7 @@ pub fn SegmentPage(id: String) -> Element {
     let s = m.segment.clone();
     let shown = if every() { m.tries.len() } else { 5 };
     let best = m.best().map_or(0.0, |t| t.seconds);
-    let latest = m.tries.iter().enumerate().max_by_key(|(_, t)| (t.start_ms, t.from)).map(|(i, t)| (i, t.clone()));
+    let latest = m.last().and_then(|l| m.tries.iter().position(|t| t == l)).map(|i| (i, m.tries[i].clone()));
     let keep = {
         let s = s.clone();
         move |change: &dyn Fn(&mut Segment)| {
@@ -349,6 +386,7 @@ pub fn SegmentPage(id: String) -> Element {
                 div { class: "rows flat",
                     Row { icon: Icon::Edit, title: "Change the name", onclick: move |()| { more.set(false); renames.set(true); } }
                     if !s.dangerous { Row { icon: Icon::Flag, title: "Set a goal", value: s.goal_s.map(clock).unwrap_or_default(), onclick: move |()| { more.set(false); goal.set(Some((start / 5.0).round() * 5.0)); } } }
+                    if !s.dangerous && m.tries.len() > 1 { Switch { title: "Race the last time", text: "And not your best one", on: m.chase_last, onchange: { let id = s.id.clone(); move |on| atlas.segments.chase_last(&id, on) } } }
                     Switch { title: "Dangerous", text: "Hides the times and stops the race there", on: s.dangerous, onchange: move |on| danger(&|s| s.dangerous = on) }
                     Row { icon: Icon::Trash, tone: "heart", title: "Delete", onclick: move |()| {
                         more.set(false);
@@ -517,7 +555,7 @@ fn versus(ahead: f64) -> (&'static str, String) {
     }
 }
 
-/// The race with the best time on a segment, while recording.
+/// The race with the best or the last time on a segment, while recording.
 #[component]
 pub fn RaceStrip(race: RaceState, units: Units) -> Element {
     let part = race.done / (race.done + race.left).max(1.0) * 100.0;
@@ -542,9 +580,10 @@ pub fn RaceStrip(race: RaceState, units: Units) -> Element {
                     if race.finished {
                         match race.ahead {
                             Some(a) if a > 0.0 => format!("{} faster than before", versus(a).1.trim_end_matches(" ahead")),
-                            _ => units.distance_named(race.done),
+                            Some(_) => format!("Against your best time, {}", units.distance_named(race.done)),
+                            None => units.distance_named(race.done),
                         }
-                    } else if first { "No time to beat yet" } else { "{units.distance_named(race.left)} left" }
+                    } else if first { "No time to beat yet" } else if race.other { "Your last time, {units.distance_named(race.left)} left" } else { "{units.distance_named(race.left)} left" }
                 }
             }
         }
@@ -554,6 +593,17 @@ pub fn RaceStrip(race: RaceState, units: Units) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shows_where_a_way_leaves_a_segment() {
+        let here = Pos::new(52.0, 4.0);
+        let line: Vec<Pos> = (0..=50).map(|i| here.moved(90.0, f64::from(i) * 10.0)).collect();
+        let s = Segment { line: line.clone(), meters: 500.0, ..Segment::default() };
+        let far = here.moved(0.0, 5000.0);
+        let m = miss(&s, &[line[3], far], NoMatch::Left { after: 250.0, by: 70.0 }, Units::Metric);
+        assert_eq!((m.at, m.way.len()), (Some(line[25]), 1));
+        assert_eq!(miss(&s, &line, NoMatch::End, Units::Metric).at, Some(line[50]));
+    }
 
     #[test]
     fn a_list_can_be_made_shorter() {

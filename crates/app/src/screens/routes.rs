@@ -118,28 +118,8 @@ pub fn read_files(app: App, atlas: Atlas, files: Vec<(String, Vec<u8>)>) {
 /// The row that brings in a file.
 #[component]
 fn Bring() -> Element {
-    let app = use_context::<App>();
     let data = use_context::<super::data::Data>();
-    let atlas = use_context::<Atlas>();
-    if system::IS_ANDROID {
-        return rsx! { Row { icon: Icon::Download, title: "Bring in a file", text: "GPX, TCX or FIT", onclick: move |()| data.pick_routes() } };
-    }
-    rsx! {
-        label { class: "row file-row",
-            span { class: "badge", Glyph { icon: Icon::Download, size: 22 } }
-            span { class: "row-text", b { "Bring in a file" } span { "GPX, TCX or FIT" } }
-            input { r#type: "file", accept: ".gpx,.tcx,.fit", multiple: true, title: "", "aria-label": "Bring in a file",
-                onchange: move |e| async move {
-                    let mut all = Vec::new();
-                    for file in e.files() {
-                        if let Ok(bytes) = file.read_bytes().await { all.push((file.name(), bytes.to_vec())); }
-                    }
-                    if !all.is_empty() { read_files(app, atlas, all); }
-                }
-            }
-            Glyph { icon: Icon::Next, size: 18 }
-        }
-    }
+    rsx! { Row { icon: Icon::Download, title: "Bring in a file", text: "GPX, TCX or FIT", onclick: move |()| data.pick_routes() } }
 }
 
 /// Heights at even steps, for a small picture.
@@ -777,7 +757,7 @@ pub fn ChosenRoute() -> Element {
         }
         if *asks.read() {
             Sheet { title: "Follow a route", onclose: move |()| asks.set(false),
-                div { class: "rows flat sheet-list",
+                div { class: "rows flat",
                     for r in atlas.book.routes.read().iter() {
                         {
                             let id = r.id.clone();

@@ -13,9 +13,16 @@ use crate::{
 };
 use chrono::NaiveDate;
 use dioxus::prelude::*;
-use paceborne_core::{sport::Rate, units::clock};
-use paceborne_train::{courses, insight, zones::Zones};
+use paceborne_core::{sport::Rate, units::clock, Point, Sport};
+use paceborne_train::{
+    best::power_by_second,
+    courses,
+    effort::{weighted_power, work_kj},
+    facts, insight, ride,
+    zones::Zones,
+};
 use std::fmt::Write as _;
+
 
 /// One time on a course: the day, the moving seconds and whether it is the activity on the page.
 #[derive(Clone, Debug, PartialEq)]
@@ -113,6 +120,69 @@ fn CourseTimes(times: Vec<Time>) -> Element {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/// The outing in a few sentences, and the best three things about it.
+#[component]
+pub fn InShort(id: String, points: Memo<Vec<Point>>) -> Element {
+    let app = use_context::<App>();
+    let training = use_context::<Training>();
+    let words = use_memo(move || {
+        let units = app.profile.read().units;
+        let all = training.all.read();
+        let this = all.iter().find(|i| i.id == id)?;
+        Some((facts::summary(this, &all, &points.read(), units), facts::top(this, &all)))
+    });
+    let Some((text, top)) = words.read().clone() else { return rsx! {} };
+    if text.is_empty() && top.is_empty() {
+        return rsx! {};
+    }
+    rsx! {
+        section { class: "card",
+            h2 { "In short" }
+            p { class: "prose", {text.join(" ")} }
+            if !top.is_empty() {
+                ul { class: "facts", for fact in top { li { key: "{fact}", "{fact}" } } }
+            }
+        }
+    }
+}
+
+/// Power from a meter, or a rough estimate for a ride without one.
+#[component]
+pub fn PowerCard(sport: Sport, points: Memo<Vec<Point>>) -> Element {
+    let training = use_context::<Training>();
+    let numbers = use_memo(move || {
+        let points = points.read();
+        let who = training.who.read();
+        if points.iter().all(|p| p.power.is_none()) {
+            let mean = ride::estimate(sport, who.weight_kg, &points)?;
+            return Some((mean, None, None, None));
+        }
+        let watts = power_by_second(&points);
+        let mean = watts.iter().sum::<f64>() / watts.len().max(1) as f64;
+        let weighted = weighted_power(&points);
+        let share = weighted.zip(who.threshold_power.filter(|_| sport.is_ride())).map(|(w, t)| w / t);
+        Some((mean, weighted, share, Some(work_kj(&points))))
+    });
+    let Some((mean, weighted, share, work)) = *numbers.read() else { return rsx! {} };
+    rsx! {
+        section { class: "card",
+            h2 { "Power" }
+            dl { class: "stats",
+                Stat { name: if work.is_some() { "Average" } else { "Average, estimate" }, value: "{mean.round()}", unit: "W" }
+                if let Some(w) = weighted { Stat { name: "Weighted", value: "{w.round()}", unit: "W" } }
+                if let Some(s) = share { Stat { name: "Of your threshold", value: "{(s * 100.0).round()}", unit: "%" } }
+                if let Some(k) = work { Stat { name: "Work", value: "{k.round()}", unit: "kJ" } }
+            }
+            if work.is_some() {
+                p { class: "fine", "In the weighted power hard parts count more, as they do for the body: the mean over 30 seconds, to the fourth power, averaged." }
+            } else {
+                p { class: "fine", "From your weight, your speed and the slopes, as if there were no wind." }
+                Why { topic: "ride-power" }
             }
         }
     }

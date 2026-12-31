@@ -11,6 +11,7 @@ use dioxus::prelude::*;
 use paceborne_core::Units;
 use paceborne_session::Every;
 use paceborne_store::profile::{OtherSound, Sex, Theme};
+use paceborne_story::chase::HowMany;
 
 /// Birth year, height, weight and sex. Every one can stay empty.
 #[component]
@@ -126,6 +127,18 @@ pub fn SettingsPage() -> Element {
                             chosen: match p.other_sound { OtherSound::Lower => 0, OtherSound::Pause => 1, OtherSound::Mix => 2 },
                             onchange: move |i| app.set(|p| p.other_sound = [OtherSound::Lower, OtherSound::Pause, OtherSound::Mix][i]) }
                     }
+                    Loudness { name: "Voices of the story", value: cues.loud.story, onchange: move |v| app.set(|p| p.cues.loud.story = v) }
+                    Loudness { name: "The coach", value: cues.loud.cues, onchange: move |v| app.set(|p| p.cues.loud.cues = v) }
+                    Loudness { name: "Effects and music of the story", value: cues.loud.effects, onchange: move |v| app.set(|p| p.cues.loud.effects = v) }
+                    p { class: "fine", "For the next recording. The buttons of the phone change everything together." }
+                    div { class: "field", span { "Chases" }
+                        Segments { label: "Chases", options: vec!["Off".into(), "Few".into(), "Normal".into(), "Many".into()],
+                            chosen: match (p.chase.on, p.chase.many) { (false, _) => 0, (_, HowMany::Few) => 1, (_, HowMany::Normal) => 2, (_, HowMany::Many) => 3 },
+                            onchange: move |i: usize| app.set(|p| {
+                                p.chase.on = i > 0;
+                                p.chase.many = [p.chase.many, HowMany::Few, HowMany::Normal, HowMany::Many][i];
+                            }) }
+                    }
                     div { class: "field", span { "In a chase, faster than before by" }
                         Segments { label: "Chase", options: vec!["5 %".into(), "10 %".into(), "15 %".into(), "25 %".into()],
                             chosen: [0.05, 0.10, 0.15, 0.25].iter().position(|t| (t - p.chase.threshold).abs() < 0.01).unwrap_or(2),
@@ -136,7 +149,6 @@ pub fn SettingsPage() -> Element {
                     Row { icon: Icon::Voice, title: "Voices", text: "Load the voices of more missions", onclick: move |()| app.open(Screen::Voices) }
                 }
                 div { class: "rows",
-                    Switch { title: "Chases", on: p.chase.on, onchange: move |on| app.set(|p| p.chase.on = on) }
                     Switch { title: "A higher pulse counts too", text: "In a chase, with a heart-rate sensor", on: p.chase.heart, onchange: move |on| app.set(|p| p.chase.heart = on) }
                     Switch { title: "Words on the screen", text: "Read along with what is said", on: p.captions, onchange: move |on| app.set(|p| p.captions = on) }
                 }
@@ -148,6 +160,17 @@ pub fn SettingsPage() -> Element {
                     Row { icon: Icon::Info, title: "About Paceborne", value: crate::version(), onclick: move |()| app.open(Screen::About) }
                 }
             }
+        }
+    }
+}
+
+#[component]
+fn Loudness(name: String, value: u8, onchange: EventHandler<u8>) -> Element {
+    rsx! {
+        label { class: "field",
+            span { "{name} " b { "{value} %" } }
+            input { r#type: "range", min: "0", max: "100", step: "10", value: "{value}", "aria-label": "{name}", "aria-valuetext": "{value} %", style: "--part:{value}%",
+                oninput: move |e| if let Ok(v) = e.value().parse() { onchange.call(v) } }
         }
     }
 }

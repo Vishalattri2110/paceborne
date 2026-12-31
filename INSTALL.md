@@ -18,6 +18,16 @@ Some phones, above all from Xiaomi, Redmi, POCO, Huawei, Honor, Oppo, Vivo and S
 
 In Paceborne open **Settings**, then **Trackers and Health Connect**. The page shows the steps and opens the app of the maker. The app of the maker stays installed, because only it can fetch the data from the tracker. [docs/DEVICES.md](docs/DEVICES.md) says what each device can send.
 
+### A watch with Wear OS 3 or newer
+
+The small watch app sends the heart rate of the watch to the phone during a recording. It shows the time, the distance and the pace, has the buttons to start, pause and finish, and vibrates in a chase. It works with the Android app and needs no account.
+
+1. A watch cannot open a downloaded file, so a computer has to help. Install the [platform tools](https://developer.android.com/tools/releases/platform-tools) of Android on it.
+2. On the watch open **Settings**, **About watch**, **Versions**, and touch **Build number** seven times. Then under **Developer options** switch on **ADB debugging** and **Wireless debugging**, and choose **Pair new device**. The watch shows an address and a code. The names differ a little from watch to watch.
+3. On the computer: `adb pair ADDRESS CODE`, then `adb connect ADDRESS` with the address on the page **Wireless debugging**, then `adb install paceborne-VERSION-wear-os.apk`.
+4. Open Paceborne on the watch and allow what it asks for. In Paceborne on the phone touch the start button in the middle, then **Add a heart-rate sensor**, and choose the watch. Phone and watch ask once whether they may pair. Say yes on both.
+5. Switch the debugging on the watch off again.
+
 ## macOS 12 or newer, Apple silicon
 
 1. Open the `.dmg` file and drag Paceborne to **Applications**.

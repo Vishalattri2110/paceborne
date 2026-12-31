@@ -10,7 +10,7 @@ use paceborne_core::Activity;
 
 const KEY: &str = "tags";
 const READY: [&str; 6] = ["Long run", "Workout", "Recovery", "With a dog", "With a child", "For a good cause"];
-const RACE: &str = "Race";
+pub const RACE: &str = "Race";
 const COMMUTE: &str = "Commute";
 const FIELD: &str = "new-tag";
 

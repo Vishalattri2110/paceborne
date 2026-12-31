@@ -8,7 +8,7 @@ use crate::{
     system,
     ui::{
         icons::{Glyph, Icon},
-        parts::{Head, Row, Sheet},
+        parts::{Head, Row, Sheet, Switch},
     },
 };
 use dioxus::core::spawn_forever;
@@ -268,12 +268,12 @@ impl Data {
         self.doing.set(Doing::Nothing);
     }
 
-    fn give_all(self) {
+    fn give_all(self, cycle: bool) {
         self.run("Writing", move |store, tell| {
             let name = format!("paceborne-{}.zip", chrono::Local::now().format("%Y-%m-%d"));
             let to = system::share_dir().join(&name);
             let file = BufWriter::new(File::create(&to)?);
-            let written = give::everything(store, file, &mut |i, of| {
+            let written = give::everything(store, file, if cycle { &[] } else { &["cycle"] }, &mut |i, of| {
                 tell(Doing::Busy(format!("Writing activity {} of {of}", i + 1), Some(i as f64 / of.max(1) as f64)))
             });
             if written.is_err() {
@@ -358,10 +358,16 @@ pub fn YourData() -> Element {
     let mut backing = use_signal(|| false);
     let busy = data.is_busy();
     // A recording writes to the same data, and a restore would pull it away.
-    let running = app.live.read().is_some();
+    let running = crate::run::is_on(&app.live.read()) || crate::run::is_waiting(app);
     let last = {
         data.doing.read();
         app.store().borrow().get::<Option<i64>>("backed-up").ok().flatten()
+    };
+    let mut with_cycle = use_signal(|| true);
+    let (cycle, hides) = {
+        let daily = use_context::<Daily>();
+        let entries = &daily.diary.read().entries;
+        (entries.iter().any(|e| e.item.kind() == "cycle"), crate::lock::hides_cycle(app, entries))
     };
     let choose = move |_| {
         data.takes_routes();
@@ -382,7 +388,12 @@ pub fn YourData() -> Element {
                 section { class: "card data",
                     h2 { "Take everything out" }
                     p { "An archive with your activities as FIT files, and tables of your measured values, your nights and your diary." }
-                    button { class: "button second", disabled: busy, onclick: move |_| data.give_all(), Glyph { icon: Icon::Share, size: 20 } "Make an archive" }
+                    if hides {
+                        p { class: "fine", "What you noted about your cycle stays out while that page is locked." }
+                    } else if cycle {
+                        Switch { title: "With the cycle", text: "Off leaves out what you noted there", on: *with_cycle.read(), onchange: move |on| with_cycle.set(on) }
+                    }
+                    button { class: "button second", disabled: busy, onclick: move |_| data.give_all(!hides && *with_cycle.peek()), Glyph { icon: Icon::Share, size: 20 } "Make an archive" }
                 }
             }
             div {
@@ -461,6 +472,13 @@ fn Forget(off: bool, running: bool, onbackup: EventHandler<()>) -> Element {
 #[component]
 fn Progress() -> Element {
     let data = use_context::<Data>();
+    // The buttons are further down on a small screen, and whoever pressed one must see the answer.
+    let kind = use_memo(move || std::mem::discriminant(&*data.doing.read()));
+    use_effect(move || {
+        if kind() != std::mem::discriminant(&Doing::Nothing) {
+            document::eval("document.querySelector('.card.data[role]')?.scrollIntoView({ block: 'center' })");
+        }
+    });
     let doing = data.doing.read().clone();
     let close = rsx! { button { class: "button second", onclick: move |_| data.close(), "Close" } };
     match doing {
@@ -506,7 +524,7 @@ fn Taken(report: Report) -> Element {
         lines.push(format!("{} got more details", count(report.fuller, "activity", "activities")));
     }
     if report.known > 0 {
-        lines.push(format!("{} were here already", count(report.known, "activity", "activities")));
+        lines.push(count(report.known, "activity was here already", "activities were here already"));
     }
     if report.readings > 0 {
         lines.push(count(report.readings, "measured value", "measured values"));
@@ -525,7 +543,7 @@ fn Taken(report: Report) -> Element {
                 p { "There was nothing in it that Paceborne can use." }
             }
             ul { class: "data-list", for line in lines { li { key: "{line}", "{line}" } } }
-            if let Some((from, to)) = span { p { class: "fine", if from == to { "From {from}." } else { "From {from} to {to}." } } }
+            if let Some((from, to)) = span { p { class: "fine", if from == to { "{from}." } else { "From {from} to {to}." } } }
             if !report.left_out.is_empty() {
                 details {
                     summary { "Left out" }

@@ -86,6 +86,7 @@ pub fn ReportPage() -> Element {
         return rsx! { Head { title: "Report" } Wait {} };
     };
     let empty = parts.read().is_empty();
+    let hides = crate::lock::hides_cycle(app, &daily.diary.read().entries);
     rsx! {
         Head { title: "Report" }
         p { class: "muted", "On paper or as a PDF, for you or for a doctor. It is made on this device and goes only where you send it." }
@@ -97,10 +98,11 @@ pub fn ReportPage() -> Element {
                         Choice { label: "Time", options: TIMES.map(|t| t.0.to_string()).to_vec(), chosen: Some(*time.read()), onchange: move |i| time.set(i) } }
                 }
                 div { class: "rows",
-                    for s in Section::ALL {
+                    for s in Section::ALL.into_iter().filter(|s| !hides || *s != Section::Cycle) {
                         Switch { key: "{s:?}", title: s.name(), on: parts.read().contains(&s), onchange: move |yes| { if yes { parts.write().insert(s); } else { parts.write().remove(&s); } } }
                     }
                 }
+                if hides { p { class: "fine", "Your cycle stays out while that page is locked." } }
                 div { class: "actions",
                     button { class: "button second", disabled: empty, onclick: save, Glyph { icon: Icon::Share, size: 20 } if system::IS_PHONE { "Share" } else { "Save" } }
                     button { class: "button lamp", disabled: empty, onclick: print, "Print" }

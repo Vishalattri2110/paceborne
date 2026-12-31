@@ -11,11 +11,13 @@ mod machine;
 mod measure;
 mod run;
 mod trainer;
+pub mod wrist;
 
 pub use measure::{Measure, Measured, Results, Row};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 pub use trainer::{Load, CONTROL};
+pub use wrist::Wish;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -38,6 +40,8 @@ pub enum Reading {
     Battery(u8),
     /// The machine agrees to be steered, or not.
     Steered(bool),
+    /// Somebody touched a button of our app on the watch.
+    Wish(Wish),
     /// A result for the diary and not for a run.
     Measured(Measured),
 }
@@ -61,6 +65,7 @@ pub fn drivers() -> Vec<Box<dyn Driver>> {
         Box::new(measure::Glucose),
         Box::new(measure::Oximeter),
         Box::new(measure::Thermometer),
+        Box::new(wrist::Wrist),
         Box::new(Battery),
     ]
 }
@@ -178,7 +183,7 @@ mod tests {
         let mut sensors = Sensors::default();
         for characteristic in [
             0x2A37, 0x2A53, 0x2A5B, 0x2A63, 0x2ACD, 0x2AD2, 0x2AD1, 0x2A19, 0x1234, 0x2A9D, 0x2A9C, 0x2A35, 0x2A18,
-            0x2A52, 0x2A5E, 0x2A5F, 0x2A1C,
+            0x2A52, 0x2A5E, 0x2A5F, 0x2A1C, 0xFA52,
         ] {
             for length in 0..24 {
                 for fill in [0x00, 0xff, 0x5a] {

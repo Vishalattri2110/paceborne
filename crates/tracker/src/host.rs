@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 use paceborne_audio::{Pack, Player, Voices};
 use paceborne_core::{geo::Pos, track::way_live, Command, Input, Phase};
-use paceborne_device::{Load, Reading, Sensors};
+use paceborne_device::{wrist, Load, Reading, Sensors, Wish};
 use paceborne_formats::course::Course;
 use paceborne_session::{Buzz, Effect, Journal, Plan, Session, SessionInput, State};
 use paceborne_store::{
@@ -129,13 +129,62 @@ struct Inner {
     /// The address of the machine that agreed to be steered.
     machine: Option<String>,
     load: Option<Load>,
+    wrists: Vec<Wrist>,
+}
+
+/// A watch with our app on it, and what it was told last.
+struct Wrist {
+    address: String,
+    phase: Phase,
+    text: Vec<u8>,
+    ms: i64,
 }
 
 impl Inner {
+    fn tell(&mut self, bytes: &[u8]) {
+        for wrist in &self.wrists {
+            let (address, bytes) = (wrist.address.clone(), bytes.to_vec());
+            self.orders.push(Order::Write { address, number: wrist::TELL, bytes });
+        }
+    }
+
+    /// Changes every two seconds, and a sign of life when nothing changes.
+    fn tell_wrists(&mut self, ms: i64) {
+        if self.wrists.is_empty() {
+            return;
+        }
+        let state = self.session.state();
+        let (phase, text) = (state.live.phase, crate::wrist::words(&state, &self.session.title()));
+        for wrist in &mut self.wrists {
+            let since = ms - wrist.ms;
+            if wrist.phase != phase || since >= 5000 || since >= 2000 && wrist.text != text {
+                (wrist.phase, wrist.ms, wrist.text) = (phase, ms, text.clone());
+                let address = wrist.address.clone();
+                self.orders.push(Order::Write { address, number: wrist::TELL, bytes: text.clone() });
+            }
+        }
+    }
+
+    fn wish(&mut self, address: &str, wish: Wish) -> Option<Command> {
+        Some(match wish {
+            Wish::Hello => {
+                self.wrists.retain(|w| w.address != address);
+                let (address, phase) = (address.into(), Phase::Ready);
+                self.wrists.push(Wrist { address, phase, text: Vec::new(), ms: 0 });
+                return None;
+            }
+            Wish::Start => Command::Start,
+            Wish::Pause => Command::Pause,
+            Wish::Resume => Command::Resume,
+            Wish::Lap => Command::Lap,
+            Wish::Finish => Command::Finish,
+        })
+    }
+
     fn steer(&mut self) {
         let (Some(address), Some(load)) = (self.machine.clone(), self.load) else { return };
         // Only the last word counts.
-        self.orders.retain(|o| !matches!(o, Order::Write { .. }));
+        self.orders.retain(|o| !matches!(o, Order::Write { number: paceborne_device::CONTROL, .. }));
         self.orders.push(Order::Write { address, number: paceborne_device::CONTROL, bytes: load.bytes() });
     }
 }
@@ -231,9 +280,14 @@ impl Host {
     }
 
     fn with(dir: &Path, session: Session, journal: Option<Journal>) -> Host {
+        let mut player = Player::new(voices(dir));
+        let loud = session.plan().cues.loud;
+        let part = |percent: u8| f32::from(percent.min(100)) / 100.0;
+        (player.story_gain, player.cue_gain) = (part(loud.story), part(loud.cues));
+        (player.effect_gain, player.music_gain) = (part(loud.effects), part(loud.effects));
         Host {
             dir: dir.into(),
-            player: Mutex::new(Player::new(voices(dir))),
+            player: Mutex::new(player),
             sensors: Mutex::default(),
             inner: Mutex::new(Inner {
                 session,
@@ -246,6 +300,7 @@ impl Host {
                 devices: Vec::new(),
                 machine: None,
                 load: None,
+                wrists: Vec::new(),
             }),
         }
     }
@@ -283,6 +338,12 @@ impl Host {
                 Reading::Watts(w) => self.sensor(ms, Input::Power(w.max(0) as u16)),
                 Reading::Battery(b) => self.battery(address, b),
                 Reading::Steered(yes) => self.steered(address, yes),
+                Reading::Wish(wish) => {
+                    let command = lock(&self.inner).wish(address, wish);
+                    if let Some(command) = command {
+                        self.command(ms, command);
+                    }
+                }
                 Reading::Beat(_) | Reading::Distance(_) | Reading::Incline(_) | Reading::Measured(_) => {}
             }
         }
@@ -327,6 +388,7 @@ impl Host {
             for effect in &effects {
                 if let Effect::Buzz(buzz) = effect {
                     inner.orders.push(Order::Buzz(*buzz));
+                    inner.tell(crate::wrist::alert(*buzz));
                 }
             }
             effects
@@ -366,7 +428,9 @@ impl Host {
                 lock(&self.inner).orders.push(Order::Close);
             }
         }
-        std::mem::take(&mut lock(&self.inner).orders)
+        let mut inner = lock(&self.inner);
+        inner.tell_wrists(ms);
+        std::mem::take(&mut inner.orders)
     }
 
     /// Saves the activity alone; the story follows when its last scene was heard.
@@ -420,6 +484,10 @@ impl Host {
         let mut inner = lock(&self.inner);
         if device.state != DeviceState::Connected && inner.machine.as_ref() == Some(&device.address) {
             inner.machine = None;
+        }
+        if device.state != DeviceState::Connected {
+            inner.wrists.retain(|w| w.address != device.address);
+            inner.orders.retain(|o| !matches!(o, Order::Write { address, .. } if *address == device.address));
         }
         match inner.devices.iter_mut().find(|d| d.address == device.address) {
             Some(old) => {
@@ -581,6 +649,43 @@ mod tests {
         host.bytes(2, "bike", paceborne_device::CONTROL, &[0x80, 0, 1]);
         assert_eq!(written(&host), [Load::Watts(170).bytes()]);
         assert_eq!(host.status().load, Some(Load::Watts(170)));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_watch_shows_the_run_and_steers_it() {
+        let dir = folder("wrist");
+        let mut ms = 1_760_000_000_000;
+        let host = Host::begin(&dir, Plan::default(), ms).unwrap();
+        let mut told = |host: &Host, seconds: i64| {
+            let mut all = Vec::new();
+            for _ in 0..seconds {
+                ms += 1000;
+                host.sensor(ms, Input::Steps(3));
+                all.extend(host.tick(ms).into_iter().filter_map(|o| match o {
+                    Order::Write { number: wrist::TELL, bytes, .. } => String::from_utf8(bytes).ok(),
+                    _ => None,
+                }));
+            }
+            all
+        };
+        assert!(told(&host, 3).is_empty(), "there is no watch");
+        let device = |state| Device { address: "watch".into(), state, ..Device::default() };
+        host.device(device(DeviceState::Connected));
+        host.bytes(1, "watch", wrist::WISH, &[0]);
+        assert!(told(&host, 1)[0].starts_with("ready\n0\n"));
+        host.bytes(2, "watch", wrist::WISH, &[1]);
+        assert!(told(&host, 1).iter().any(|t| t.starts_with("running\n")));
+        let run = told(&host, 20);
+        assert!((9..=11).contains(&run.iter().filter(|t| !t.starts_with('!')).count()), "{run:?}");
+        host.bytes(3, "watch", wrist::WISH, &[2]);
+        assert!(told(&host, 1).iter().any(|t| t.starts_with("paused\n")));
+        assert_eq!(told(&host, 10).len(), 2, "signs of life");
+        host.bytes(4, "watch", wrist::WISH, &[3]);
+        assert_eq!(host.status().state.live.phase, Phase::Running);
+        host.device(device(DeviceState::Lost));
+        assert!(told(&host, 10).is_empty());
+        host.discard();
         std::fs::remove_dir_all(dir).unwrap();
     }
 

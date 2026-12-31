@@ -56,7 +56,8 @@ impl Store {
 
     /// Settings, diary and lists as JSON, for people who want to take them elsewhere: the name of
     /// each file and its text.
-    pub fn written_by_hand(&self) -> Result<Vec<(&'static str, String)>> {
+    /// Entries of the kinds in `without` stay out, and so do the codes that open the app.
+    pub fn written_by_hand(&self, without: &[&str]) -> Result<Vec<(&'static str, String)>> {
         let list = |sql: &str| -> Result<Vec<serde_json::Value>> {
             let mut query = self.db.prepare(sql)?;
             let rows = query.query_map(params![], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
@@ -68,13 +69,16 @@ impl Store {
             }
             Ok(out)
         };
-        let settings: serde_json::Map<String, serde_json::Value> = list("SELECT key, json FROM kv ORDER BY key")?
-            .into_iter()
-            .filter_map(|mut v| Some((v["kind"].as_str()?.to_string(), v["value"].take())))
-            .collect();
+        let mut diary = list("SELECT kind, json FROM entry WHERE deleted = 0 ORDER BY at_ms")?;
+        diary.retain(|e| !e["kind"].as_str().is_some_and(|k| without.contains(&k)));
+        let settings: serde_json::Map<String, serde_json::Value> =
+            list("SELECT key, json FROM kv WHERE key NOT IN ('lock-code', 'cycle-code') ORDER BY key")?
+                .into_iter()
+                .filter_map(|mut v| Some((v["kind"].as_str()?.to_string(), v["value"].take())))
+                .collect();
         let pretty = |v: &serde_json::Value| serde_json::to_string_pretty(v);
         Ok(vec![
-            ("diary", pretty(&list("SELECT kind, json FROM entry WHERE deleted = 0 ORDER BY at_ms")?.into())?),
+            ("diary", pretty(&diary.into())?),
             ("lists", pretty(&list("SELECT kind, json FROM item WHERE deleted = 0 ORDER BY kind, id")?.into())?),
             ("settings", pretty(&settings.into())?),
         ])
@@ -86,6 +90,7 @@ mod tests {
     use super::*;
     use crate::FILE;
     use paceborne_core::{Activity, Point};
+    use paceborne_diary::{cycle::Signs, water::Drink, Entry, Item};
 
     #[test]
     fn a_copy_replaces_or_adds() {
@@ -113,7 +118,16 @@ mod tests {
         std::fs::write(dir.join("none"), b"no database, but long enough to look at").unwrap();
         assert!(new.take_from(&dir.join("none"), Take::Replace).is_err());
         new.take_from(&dir.join(FILE), Take::Add).unwrap();
-        assert_eq!(new.written_by_hand().unwrap()[2].1, "{\n  \"x\": 1\n}");
+        // The archive knows no code, and leaves out what it is told to.
+        new.put("cycle-code", &[1, 2]).unwrap();
+        for item in [Item::Cycle(Signs::default()), Item::Water(Drink::new(200.0))] {
+            new.save_entry(&Entry { id: item.kind().into(), at_ms: 1, offset_min: 0, item, note: String::new() })
+                .unwrap();
+        }
+        let out = new.written_by_hand(&["cycle"]).unwrap();
+        assert_eq!(out[2].1, "{\n  \"x\": 1\n}");
+        assert!(out[0].1.contains("water") && !out[0].1.contains("cycle"));
+        assert!(new.written_by_hand(&[]).unwrap()[0].1.contains("cycle"));
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

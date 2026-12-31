@@ -124,6 +124,7 @@ fn Main(app: App) -> Element {
     let tour = options.tour && options.sample;
     use_future(move || circle::join(friends, options.clone()));
     let atlas = atlas::use_atlas(app);
+    crate::ui::pictures::use_pictures();
     screens::daily::provide(app);
     let data = screens::data::provide(app, atlas);
     crate::voices::provide();
@@ -133,6 +134,8 @@ fn Main(app: App) -> Element {
     let lock = Lock::provide(app);
     use_future(move || listen(app, atlas, data, watch, lock));
     use_future(move || run::follow(app));
+    #[cfg(debug_assertions)]
+    use_future(crate::steps::follow);
     use_future(move || async move {
         if tour {
             tour::play(app, training).await;
@@ -258,8 +261,13 @@ async fn listen(mut app: App, atlas: crate::atlas::Atlas, data: screens::data::D
                 }
             }
         }
+        if event.picked.as_ref().is_some_and(Vec::is_empty) {
+            data.takes_routes();
+        }
         let picked = event
             .picked
+            .and_then(crate::ui::pictures::take)
+            .filter(|files| !files.is_empty())
             .map(|files| screens::builder::take(app, files))
             .map(|files| screens::daily::diary::clinic::take(app, files))
             .filter(|files| !files.is_empty());
@@ -296,6 +304,7 @@ async fn listen(mut app: App, atlas: crate::atlas::Atlas, data: screens::data::D
         }
         if let Some(sent) = event.sent {
             screens::meters::take(app, &sent);
+            screens::wrist::take(app, &sent);
         }
         if let Some(good) = event.unlocked {
             lock.answered(good);

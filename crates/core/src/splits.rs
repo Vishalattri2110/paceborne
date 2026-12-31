@@ -84,8 +84,11 @@ pub fn calories(sport: Sport, moving_s: f64, speed: Option<f64>, heart: Option<f
     }
     if let (true, Some(speed)) = (sport.is_run() || sport.is_walk(), speed) {
         let per_minute = speed * 60.0;
-        // Oxygen in ml per kg and minute; 5 kcal for each litre.
-        let oxygen = if speed > 2.0 { 0.2 * per_minute } else { 0.1 * per_minute } + 3.5;
+        // Oxygen in ml per kg and minute on level ground (American College of Sports Medicine);
+        // 5 kcal for each litre. Running costs more than walking at the same speed, from about
+        // 80 m a minute on.
+        let runs = speed > 2.0 || (sport.is_run() && per_minute > 80.0);
+        let oxygen = if runs { 0.2 * per_minute } else { 0.1 * per_minute } + 3.5;
         return oxygen * body.weight_kg / 1000.0 * 5.0 * minutes;
     }
     f64::from(sport.met()) * body.weight_kg * minutes / 60.0
@@ -122,6 +125,8 @@ mod tests {
         // About 1 kcal for each kilogram and kilometre.
         let run = calories(Sport::Run, 3600.0, Some(10_000.0 / 3600.0), None, body);
         assert!((650.0..850.0).contains(&run), "{run}");
+        let slow = calories(Sport::Run, 2530.0, Some(5000.0 / 2530.0), None, body);
+        assert!((330.0..420.0).contains(&slow), "{slow}");
         let by_heart = calories(Sport::Run, 3600.0, None, Some(150.0), body);
         assert!((600.0..1000.0).contains(&by_heart), "{by_heart}");
         let walk = calories(Sport::Walk, 3600.0, Some(1.4), None, body);

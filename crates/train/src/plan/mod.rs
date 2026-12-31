@@ -14,7 +14,7 @@ use crate::totals::Entry;
 use chrono::{Datelike, Days, NaiveDate, Weekday};
 use paceborne_core::{
     sport::Sport,
-    workout::{StepKind, Workout},
+    workout::{Part, StepKind, Workout},
 };
 use serde::{Deserialize, Serialize};
 
@@ -305,7 +305,25 @@ impl Session {
         let mut s = self.clone();
         s.workout = sessions::scale(&self.workout, share);
         s.minutes = sessions::minutes_of(&s.workout, |_| true);
+        s.workout.name = self.renamed(&s);
         s
+    }
+
+    /// The name of the workout with the new number of repeats or minutes in front.
+    fn renamed(&self, new: &Session) -> String {
+        let name = &self.workout.name;
+        let times = |w: &Workout| {
+            w.parts.iter().find_map(|p| if let Part::Repeat { times, .. } = p { Some(*times) } else { None })
+        };
+        let Some((number, rest)) = name.split_once(' ') else { return name.clone() };
+        let numbers = [
+            times(&self.workout).zip(times(&new.workout)).filter(|_| rest.starts_with("x ")),
+            rest.starts_with("min ").then_some((self.minutes.round() as u32, new.minutes.round() as u32)),
+        ];
+        match numbers.into_iter().flatten().find(|(old, _)| old.to_string() == number) {
+            Some((_, new)) => format!("{new} {rest}"),
+            None => name.clone(),
+        }
     }
 
     /// The same time, all of it easy.
@@ -371,4 +389,38 @@ impl Plan {
 
 pub(crate) fn monday(day: NaiveDate) -> NaiveDate {
     day - Days::new(u64::from(day.weekday().num_days_from_monday()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_session_made_longer_says_so_in_its_name() {
+        let targets = Targets::default();
+        let (workout, purpose) = sessions::steady(Kind::Easy, Sport::Run, 46.0, &targets);
+        let easy = Session {
+            id: 1,
+            week: 1,
+            day: crate::tests::day("2026-05-05"),
+            kind: Kind::Easy,
+            sport: Sport::Run,
+            minutes: 46.0,
+            workout,
+            purpose,
+            reason: String::new(),
+            state: State::Planned,
+            changed: None,
+            activity: None,
+        };
+        assert_eq!(easy.workout.name, "46 min easy");
+        let long = easy.scaled(1.2);
+        assert_eq!((long.minutes, long.workout.name.as_str()), (55.0, "55 min easy"));
+        let name = |name: &str, part| {
+            let workout = Workout { name: name.into(), parts: vec![part], ..Workout::default() };
+            Session { workout, ..easy.clone() }.scaled(0.8).workout.name
+        };
+        assert_eq!(name("10 x 1 min uphill", Part::Repeat { times: 10, steps: Vec::new() }), "8 x 1 min uphill");
+        assert_eq!(name("Race", Part::Repeat { times: 10, steps: Vec::new() }), "Race");
+    }
 }

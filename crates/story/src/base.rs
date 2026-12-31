@@ -187,6 +187,26 @@ impl Base {
         Ok(*level)
     }
 
+    /// Everything that the work so far has cost.
+    pub fn spent(&self) -> BTreeMap<String, u32> {
+        let mut out = BTreeMap::new();
+        for b in &BUILDINGS {
+            // Level n costs n times the first level.
+            let level = u32::from(self.level(b.id));
+            for (item, n) in b.cost.iter().filter(|_| level > 0) {
+                *out.entry(item.to_string()).or_default() += n * level * (level + 1) / 2;
+            }
+        }
+        out
+    }
+
+    /// Takes every building down and puts all it cost back into the store.
+    pub fn restart(&mut self) {
+        let back = self.spent();
+        self.add(&back);
+        self.built.clear();
+    }
+
     /// People who live at the base.
     pub fn people(&self) -> u32 {
         14 + BUILDINGS.iter().map(|b| b.people * u32::from(self.level(b.id))).sum::<u32>()
@@ -219,6 +239,19 @@ mod tests {
         }
         assert_eq!(base.build("lamp"), Err(Cannot::Finished));
         assert!(base.people() > 100);
+    }
+
+    #[test]
+    fn a_new_start_gives_everything_back() {
+        let mut base = Base::default();
+        let all: BTreeMap<String, u32> = ITEMS.iter().map(|i| (i.id.to_string(), 60)).collect();
+        base.add(&all);
+        for id in ["lamp", "kitchen", "kitchen", "radio", "kitchen", "garden"] {
+            base.build(id).unwrap();
+        }
+        assert_ne!(base.items, all);
+        base.restart();
+        assert_eq!((base.items, base.built.len()), (all, 0));
     }
 
     #[test]

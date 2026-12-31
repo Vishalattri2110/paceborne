@@ -13,7 +13,7 @@ use paceborne_core::{
     workout::{Goal, Length, Part, Step, Workout},
     Sport, Units,
 };
-use paceborne_train::plan::State;
+use paceborne_train::plan::{Session, State};
 
 pub fn length_text(length: Length, units: Units) -> String {
     match length {
@@ -86,6 +86,19 @@ pub fn SessionPage(id: u32) -> Element {
     let day = session.day;
     let easy = session.easier(&setup.targets);
     let can_ease = session.kind.is_hard();
+    // A fifth more or less, where that changes anything.
+    let (longer, shorter) = (session.scaled(1.2), session.scaled(0.8));
+    let longer = (longer.minutes > session.minutes + 1.0 && longer.minutes <= 300.0).then_some(longer);
+    let shorter = (shorter.minutes < session.minutes - 1.0).then_some(shorter);
+    let scaled = move |new: Session, word: &str| {
+        let note = format!("Made {word} by you.");
+        training.change(move |c| {
+            if let Some(s) = c.plan.as_mut().and_then(|p| p.sessions.iter_mut().find(|s| s.id == id)) {
+                *s = new;
+                s.changed = Some(note);
+            }
+        });
+    };
     let ready = (session.sport, session.workout.clone());
     let start = move |_| {
         let mut next = training.next;
@@ -121,6 +134,12 @@ pub fn SessionPage(id: u32) -> Element {
                                 });
                             }
                         }
+                    }
+                    if let Some(new) = shorter {
+                        Row { icon: Icon::Minus, title: "Make it shorter", text: "About {duration(new.minutes * 60.0)}", onclick: move |()| scaled(new.clone(), "shorter") }
+                    }
+                    if let Some(new) = longer {
+                        Row { icon: Icon::Plus, title: "Make it longer", text: "About {duration(new.minutes * 60.0)}", onclick: move |()| scaled(new.clone(), "longer") }
                     }
                     if day >= today() {
                         Row { icon: Icon::Close, title: "I cannot train on this day", text: "The plan looks for another one, or leaves it out",

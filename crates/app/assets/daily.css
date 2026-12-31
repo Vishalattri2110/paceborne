@@ -61,6 +61,8 @@
 .trend-table th, table.plain th { text-align: left; font-weight: 560; font-size: .8125rem; color: var(--soft); padding: .375rem 0; }
 .trend-table td, table.plain td { padding: .4375rem 0; border-top: 1px solid var(--line); }
 .trend-table :is(td, th):not(:first-child), table.plain :is(td, th):not(:first-child) { text-align: right; }
+table.plain :is(td, th):not(:first-child) { padding-left: .75rem; }
+table.plain td:not(:first-child) { white-space: nowrap; }
 
 .score-parts { list-style: none; padding: 0; margin: .25rem 0 0; display: grid; gap: 1rem; }
 .score-parts li > div:first-child { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .3125rem; }
@@ -112,8 +114,6 @@ textarea { resize: vertical; line-height: 1.45; }
 .nutrition small { display: block; color: var(--soft); font-size: .8125rem; }
 .search { position: sticky; top: 0; z-index: 3; background: var(--page); padding: .25rem 0 .5rem; }
 .sheet .search { background: inherit; }
-label.pick { display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.sr:focus-visible + .pick, .pick:has(+ .sr:focus-visible) { outline: 2px solid var(--lamp); outline-offset: 2px; }
 .grams { display: flex; align-items: center; gap: .375rem; color: var(--soft); }
 .grams input { width: 4.5rem; min-height: 2.75rem; padding: .25rem .625rem; text-align: right; color: var(--ink); border: 1.5px solid var(--line); border-radius: 11px; background: var(--card); }
 .with-button { display: flex; align-items: flex-end; gap: .5rem; }

@@ -1,7 +1,7 @@
 
 /* SPDX-License-Identifier: Apache-2.0 */
 /* Maps. The ground has the colour of the land on the tiles, so nothing flashes. */
-.map { position: relative; overflow: hidden; width: 100%; height: 100%; background: #f5f3ee; isolation: isolate; }
+.map { position: relative; overflow: hidden; overflow: clip; width: 100%; height: 100%; background: #f5f3ee; isolation: isolate; }
 .map.dark { background: #10151b; }
 .map-stack { position: absolute; inset: 0; pointer-events: none; }
 .map-sheet { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
@@ -102,9 +102,6 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5
 .map-panel .actions .button { flex: 1; min-width: 0; }
 .route-thumb { flex: none; width: 3.25rem; height: 3.25rem; border-radius: 14px; background: var(--sunk); overflow: hidden; display: grid; place-items: center; }
 .route-thumb svg { width: 100%; height: 100%; }
-.file-row { position: relative; cursor: pointer; }
-.file-row input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
-.file-row:focus-within { outline: 2px solid var(--ink); outline-offset: -2px; }
 .hills-text { display: flex; justify-content: space-between; font-size: .75rem; color: var(--soft); }
 .turns { list-style: none; padding: 0; display: flex; flex-direction: column; }
 .turns li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .625rem 0; border-top: 1px solid var(--line); }
@@ -185,4 +182,14 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5
 
 .reasons { list-style: none; padding: 0; display: flex; flex-direction: column; }
 .reasons li { display: flex; flex-direction: column; padding: .75rem 0; border-top: 1px solid var(--line); }
+.beside { width: 100%; max-height: 12rem; margin-top: .5rem; border-radius: 14px; background: var(--sunk); overflow: hidden; }
+.beside path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.beside-segment { stroke: var(--lamp); stroke-width: 9; opacity: .55; }
+.beside-way { stroke: var(--ink); stroke-width: 2.5; }
+.beside-start { fill: var(--lamp); stroke: var(--card); stroke-width: 2; }
+.beside-at { fill: none; stroke: var(--bad); stroke-width: 3; }
 .reasons span { color: var(--soft); font-size: .9375rem; }
+
+.paper.tall { height: max(34rem, 78vh); }
+/* A switch in a card lines up with the text above it. */
+.in-card > .row { padding-inline: 0; }

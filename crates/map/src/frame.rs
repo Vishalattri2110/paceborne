@@ -538,10 +538,13 @@ impl Maps {
             c.width, c.height, css(frame.look.theme.palette().land),
         );
         let mut missing = frame.missing.clone();
-        for (t, drawn) in frame.tiles.iter().chain(&frame.heat).zip(drawn.into_iter().chain(heat)) {
+        for (i, (t, drawn)) in frame.tiles.iter().chain(&frame.heat).zip(drawn.into_iter().chain(heat)).enumerate() {
             let Some(drawn) = drawn else { continue };
             missing = missing.or(drawn.missing);
             let [left, top, wide, high] = whole(&t.placed);
+            // The ground overlaps a little, or a picture that is made larger shows seams.
+            let more = if i < frame.tiles.len() { 0.5 } else { 0.0 };
+            let (wide, high) = (wide as f64 + more, high as f64 + more);
             let _ = write!(
                 out,
                 "<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\" href=\"data:image/png;base64,{}\"/>",

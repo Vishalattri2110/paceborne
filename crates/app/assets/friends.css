@@ -48,9 +48,6 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .count { color: var(--page); } }
 .one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .profile-head { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 1rem; }
-.file-button { position: relative; overflow: hidden; cursor: pointer; }
-.file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.file-button:focus-within { outline: 3px solid var(--lamp); outline-offset: 2px; }
 .map-card.pick { height: 15rem; }
 .map-card.tall { height: clamp(18rem, 58vh, 38rem); }
 blockquote { margin: 0; padding-left: .875rem; border-left: 3px solid var(--line); color: var(--soft); overflow-wrap: anywhere; }

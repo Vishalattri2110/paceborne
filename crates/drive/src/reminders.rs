@@ -12,6 +12,7 @@ pub enum Kind {
     Medicine,
     Cycle,
     Range,
+    Pulse,
     Bed,
     Train,
     Streak,
@@ -23,7 +24,7 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 11] = [
+    pub const ALL: [Kind; 12] = [
         Kind::Medicine,
         Kind::Bed,
         Kind::Train,
@@ -34,6 +35,7 @@ impl Kind {
         Kind::Journal,
         Kind::Calm,
         Kind::Range,
+        Kind::Pulse,
         Kind::Cycle,
     ];
 
@@ -50,6 +52,7 @@ impl Kind {
             Kind::Calm => "A quiet minute",
             Kind::Cycle => "Before a period",
             Kind::Range => "Values outside your range",
+            Kind::Pulse => "Heart rate beyond your limits",
         }
     }
 
@@ -57,7 +60,7 @@ impl Kind {
     pub fn title(self) -> &'static str {
         match self {
             Kind::Cycle => "Your diary",
-            Kind::Range => "Your values",
+            Kind::Range | Kind::Pulse => "Your values",
             kind => kind.name(),
         }
     }
@@ -96,6 +99,11 @@ pub struct Settings {
     pub neutral: bool,
     /// Minutes between two drinks.
     pub water_every: u32,
+    /// Beats a minute at rest, below and above which there is a notice.
+    pub low: u32,
+    pub high: u32,
+    /// The last such time that was planned, and when it is told.
+    pub pulse_told: Option<(i64, i64)>,
 }
 
 impl Default for Settings {
@@ -110,6 +118,9 @@ impl Default for Settings {
             calm: 12 * 60 + 30,
             neutral: false,
             water_every: 150,
+            low: 40,
+            high: 120,
+            pulse_told: None,
         }
     }
 }
@@ -137,6 +148,8 @@ pub struct Day {
     pub period: Option<NaiveDate>,
     /// Values of the night that left the own range today and yesterday.
     pub outside: Vec<String>,
+    /// When a heart rate beyond the limits is told, whether it was high, and for how many minutes.
+    pub pulse: Option<(u32, bool, i64)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -205,6 +218,15 @@ pub fn plan(settings: &Settings, day: &Day, date: NaiveDate) -> Vec<Reminder> {
         let text = format!("{what}: outside your usual range for two days or more. Often that means little.");
         add(RANGE_AT, Kind::Range, text);
     }
+    if let Some((at, high, minutes)) = day.pulse {
+        let (side, limit) = if high { ("above", settings.high) } else { ("below", settings.low) };
+        let text = if settings.neutral {
+            "A value went over a limit that you set.".into()
+        } else {
+            format!("At rest your heart rate was {side} {limit} for {minutes} minutes. If you feel unwell, get medical help.")
+        };
+        add(at, Kind::Pulse, text);
+    }
     keep(&mut out, settings.most);
     out
 }
@@ -271,12 +293,13 @@ mod tests {
             streak: Some(("20 calm minutes".into(), 4)),
             period: Some(date("2026-03-04")),
             outside: vec!["Resting heart rate".into()],
+            pulse: Some((900, true, 15)),
             ..Day::default()
         };
         let settings = Settings { neutral: true, ..all_on() };
         let list = plan(&settings, &day, date("2026-03-02"));
         let text: String = list.iter().map(|r| format!("{} {} ", r.kind.title(), r.text)).collect();
-        for kind in [Kind::Cycle, Kind::Medicine, Kind::Range] {
+        for kind in [Kind::Cycle, Kind::Medicine, Kind::Range, Kind::Pulse] {
             assert!(list.iter().any(|r| r.kind == kind), "{kind:?}");
         }
         assert!(!["Examplin", "eriod", "ycle", "calm minutes", "heart"].iter().any(|w| text.contains(w)), "{text}");

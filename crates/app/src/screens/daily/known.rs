@@ -7,11 +7,12 @@ use crate::model::midnight;
 use chrono::{Days, NaiveDate, Timelike as _};
 use paceborne_core::Activity;
 use paceborne_diary::{food::Food, food::Recipe, medicine::Medicine, record::Record, Entry};
-use paceborne_drive::{Facts, What};
+use paceborne_drive::{reminders::Kind as Reminders, Facts, What};
 use paceborne_gym::{log::Log, programme::Taken, workout::Workout};
 use paceborne_health::{
     active::{self, Active, Exercise},
     energy,
+    limits::{self, Beyond},
     readiness::{readiness, together, Inputs, Together},
     sleep::{
         self,
@@ -88,6 +89,8 @@ pub struct Known {
     pub loads: Loads,
     pub facts: Facts,
     pub trainings: Vec<(NaiveDate, u32)>,
+    /// The last time today with a heart rate beyond the own limits.
+    pub beyond: Option<Beyond>,
 }
 
 pub fn body(p: &Profile, today: NaiveDate) -> energy::Body {
@@ -95,6 +98,7 @@ pub fn body(p: &Profile, today: NaiveDate) -> energy::Body {
     energy::Body {
         weight_kg: p.weight_kg.map(f64::from),
         height_cm: p.height_cm.map(f64::from),
+        step_cm: p.step_cm.map(f64::from),
         age: p.birth_year.map(|y| f64::from(today.year() - y)).filter(|a| (5.0..115.0).contains(a)),
         male: match p.sex {
             Sex::Man => Some(1.0),
@@ -295,6 +299,12 @@ impl Known {
         let ends: Vec<(i64, i64)> =
             heart_spans[..heart_spans.len() - 1].iter().rev().take(28).map(|s| (s.from_ms, s.to_ms)).collect();
         let base = stress::base(&rest, &sleeps, &busy, &ends);
+        let set = &settings.reminders;
+        let beyond = set.on.contains(&Reminders::Pulse).then(|| {
+            let now = &rest[rest.partition_point(|r| r.start_ms < midnight(today) - 3 * 3_600_000)..];
+            limits::beyond(now, &sleeps, &busy, Some(f64::from(set.low)), Some(f64::from(set.high))).pop()
+        });
+        let beyond = beyond.flatten().filter(|b| b.to_ms >= midnight(today));
         let mut tension = BTreeMap::new();
         for span in heart_spans.iter().rev().take(28) {
             let hrv = paceborne_health::usual::Usual::of(Kind::Hrv, &hrv, span.day)
@@ -325,7 +335,7 @@ impl Known {
         let walked = numbers(Kind::Distance)
             .get(&today)
             .copied()
-            .or_else(|| steps_by_day.get(&today).map(|s| energy::meters_of_steps(*s, body.height_cm)))
+            .or_else(|| steps_by_day.get(&today).map(|s| energy::meters_of_steps(*s, &body)))
             .map(|m| (m - on_foot).max(0.0));
         let burnt: f64 = sport.iter().filter_map(|a| a.summary.kcal).sum();
         let energy = energy::day(&body, f64::from(minute) / 1440.0, walked, burnt);
@@ -354,6 +364,7 @@ impl Known {
             loads,
             facts,
             trainings,
+            beyond,
         }
     }
 

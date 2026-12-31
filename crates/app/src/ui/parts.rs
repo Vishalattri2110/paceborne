@@ -158,7 +158,7 @@ pub fn Ring(
     let all = LENGTH * 0.78;
     let done = all * part.clamp(0.0, 1.0);
     rsx! {
-        div { class: "ring {tone}", style: "width:{size}px;height:{size}px",
+        div { class: "ring {tone}", style: "width:{f64::from(size) / 16.0}rem",
             svg { view_box: "0 0 100 100", "aria-hidden": "true",
                 circle { class: "ring-track", cx: "50", cy: "50", r: "44", stroke_dasharray: "{all:.1} {LENGTH:.1}" }
                 if done > 0.5 {

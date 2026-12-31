@@ -185,14 +185,16 @@ fn work_area() -> Result<String> {
     Ok(format!("crop={}", area.trim()))
 }
 
-/// Fails if another window covers the app.
-fn on_top(app: &Running) -> Result {
+/// Puts away what covers the app. Fails if something still covers it after so many seconds.
+fn on_top(app: &Running, seconds: u64) -> Result {
     let script = crate::root().join("crates/xtask/src/on-top.ps1");
     crate::run(
-        Command::new("powershell")
-            .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
-            .arg(script)
-            .args(["-Id", &app.0.id().to_string()]),
+        Command::new("powershell").args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]).arg(script).args([
+            "-Id",
+            &app.0.id().to_string(),
+            "-Seconds",
+            &seconds.to_string(),
+        ]),
     )
 }
 
@@ -202,14 +204,14 @@ fn windows(video: &Path) -> Result {
     let mut app = start(Command::new(program).args(TOUR).args(["--size", "full"]))?;
     let raw = dist().join("demo-raw.mkv");
     let recorded = grab(&["-f", "gdigrab", "-framerate", "30", "-draw_mouse", "0", "-i", "desktop"], &raw)?;
-    let covered = on_top(&app);
+    let covered = on_top(&app, RECORDED - 5);
     let recorded = finish(recorded);
     // Shows what covered the app, should the recording be refused.
     write(&dist().join("demo-processes.txt"), output(Command::new("tasklist").arg("/v"))?.as_bytes())?;
     recorded?;
     app.still_there()?;
     covered?;
-    on_top(&app)?;
+    on_top(&app, 0)?;
     encode(&raw, video, &format!("{area},scale=trunc(iw/2)*2:trunc(ih/2)*2"))
 }
 

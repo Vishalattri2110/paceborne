@@ -259,12 +259,14 @@ fn place_for(text: &str, share: u32) -> usize {
 }
 
 /// Puts whole lines after the line of the cursor, or at a place counted in UTF-16 units.
+/// Nothing goes above the first part: only the title and the like can stand there.
 fn insert(lines: String, at: Option<usize>) {
     let lines = serde_json::json!(lines);
     let field = serde_json::json!(FIELD);
     let at = serde_json::json!(at);
     document::eval(&format!(
-        "const e = document.getElementById({field}); const next = e.value.indexOf('\\n', e.selectionEnd); \
+        "const e = document.getElementById({field}); const first = e.value.search(/^scene /m); \
+         const next = e.value.indexOf('\\n', Math.max(e.selectionEnd, first)); \
          const to = {at} ?? (next < 0 ? e.value.length : next); e.setRangeText('\\n' + {lines}, to, to, 'end'); \
          e.dispatchEvent(new Event('input', {{ bubbles: true }})); e.focus();"
     ));

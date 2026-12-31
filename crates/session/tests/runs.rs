@@ -2,7 +2,7 @@
 //! Whole runs, second by second, on a made-up route.
 
 use paceborne_core::{filter::Fix, geo::Pos, recorder::Command, workout, Point, Sport};
-use paceborne_route::Segment;
+use paceborne_route::{segment::Effort, Segment};
 use paceborne_session::*;
 use paceborne_story::director::{Plan as Length, Sound};
 
@@ -186,6 +186,29 @@ fn intervals_are_announced() {
     };
     assert_eq!((count("hard-now"), count("easy-now"), count("last-one"), count("cool-down")), (3, 3, 1, 1));
     assert!(host.session.state().workout_done);
+    host.command(Command::Finish);
+    let laps = host.session.recording().activity.laps;
+    let names: Vec<&str> = laps.iter().map(|l| l.label.as_str()).collect();
+    assert_eq!(names[..3], ["Warm up", "Work 1 of 3", "Recover 1 of 3"]);
+    assert!((58.0..63.0).contains(&laps[1].moving_s), "{:?}", laps[1]);
+    // No lap is cut by the kilometre, and what comes after the workout has no name.
+    assert_eq!(names.iter().filter(|n| n.is_empty()).count(), 1, "{names:?}");
+}
+
+#[test]
+fn steps_ended_by_hand_are_named_once() {
+    let once = |kind, s| workout::Part::Once(workout::Step { kind, length: workout::Length::Seconds(s), goal: None });
+    let parts = vec![once(workout::StepKind::WarmUp, 600.0), once(workout::StepKind::Work, 600.0)];
+    let workout = workout::Workout { name: "Two".into(), parts, ..workout::Workout::default() };
+    let mut host = Host::new(Plan { workout: Some(workout), ..Plan::default() });
+    host.command(Command::Start);
+    host.go(60, 3.0);
+    host.command(Command::Lap);
+    host.go(60, 3.0);
+    host.command(Command::Finish);
+    let laps = host.session.recording().activity.laps;
+    let of: Vec<(&str, bool)> = laps.iter().map(|l| (l.label.as_str(), l.by_hand)).collect();
+    assert_eq!(of, [("Warm up", true), ("Work", false)]);
 }
 
 #[test]
@@ -231,8 +254,9 @@ fn a_segment_is_raced_against_the_best_time() {
         .collect();
     let segment = Segment::cut("a", "Long lane", Sport::Run, &points, 300.0, 900.0).unwrap();
     let best = segment.efforts(&points).pop();
-    let race = |best| {
-        let mut host = Host::new(Plan { races: vec![Race { segment: segment.clone(), best }], ..Plan::default() });
+    let race = |best, rival| {
+        let races = vec![Race { segment: segment.clone(), best, rival }];
+        let mut host = Host::new(Plan { races, ..Plan::default() });
         host.command(Command::Start);
         host.go(60, 3.3);
         assert_eq!(host.session.state().race, None, "not there yet");
@@ -242,7 +266,7 @@ fn a_segment_is_raced_against_the_best_time() {
         host.go(120, 3.3);
         (host.session.state().race.unwrap(), on, host)
     };
-    let (end, on, mut host) = race(best);
+    let (end, on, mut host) = race(best.clone(), None);
     assert!((3.0..12.0).contains(&on.ahead.unwrap()), "{on:?}");
     assert!(end.finished && (end.seconds - 181.8).abs() < 4.0 && (end.ahead.unwrap() - 18.2).abs() < 4.0, "{end:?}");
     let said: Vec<String> =
@@ -251,8 +275,14 @@ fn a_segment_is_raced_against_the_best_time() {
     host.go(60, 3.3);
     assert_eq!(host.session.state().race, None, "the result goes away");
     // The first time there is nothing to compare with.
-    let (end, ..) = race(None);
+    let (end, ..) = race(None, None);
     assert!(end.finished && end.ahead.is_none());
+    // The last time was slower than the best. It is raced, but only the best makes a record.
+    let slower =
+        best.clone().map(|b| Effort { seconds: b.seconds * 1.5, at: b.at.iter().map(|s| s * 1.5).collect(), ..b });
+    let (end, against_last, _) = race(best, slower);
+    assert!(against_last.other && against_last.ahead.unwrap() > on.ahead.unwrap() + 20.0, "{against_last:?}");
+    assert!(!end.other && (end.ahead.unwrap() - 18.2).abs() < 4.0, "{end:?}");
 }
 
 #[test]

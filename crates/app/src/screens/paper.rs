@@ -25,9 +25,9 @@ use std::fmt::Write as _;
 const WIDE: f64 = 680.0;
 const HIGH: f64 = 560.0;
 
-const STYLE: &str = "@page{margin:14mm}body{margin:0;padding:1rem;font:15px/1.45 system-ui,sans-serif;color:#171c23;background:#fff}\
+const STYLE: &str = "@page{margin:14mm}body{margin:0 auto;max-width:45rem;padding:1rem;font:15px/1.45 system-ui,sans-serif;color:#171c23;background:#fff}\
 @media print{body{padding:0}}h1{font-size:1.6rem;line-height:1.2;margin:0 0 .25rem}p{margin:0 0 1rem}svg{display:block;width:100%;height:auto}\
-ol{list-style:none;margin:1rem 0 0;padding:0;columns:2;column-gap:2rem}li{display:flex;justify-content:space-between;gap:1rem;padding:.25rem 0;\
+ol{list-style:none;margin:1rem 0 0;padding:0;columns:2 15rem;column-gap:2rem}li{display:flex;justify-content:space-between;gap:1rem;padding:.25rem 0;\
 border-bottom:1px solid #d8d5ce;break-inside:avoid}b{font-variant-numeric:tabular-nums;white-space:nowrap}";
 
 fn escape(text: &str) -> String {
@@ -114,7 +114,7 @@ pub fn PaperPage(id: String) -> Element {
             Some(Some((text, gaps))) => rsx! {
                 if *gaps { p { class: "muted", "Parts of the map are not on this device, so they are empty here." } }
                 button { class: "button full", onclick: print, "Print or save as PDF" }
-                iframe { class: "paper", title: "The page", srcdoc: "{text}", "sandbox": "allow-same-origin allow-modals" }
+                iframe { class: "paper tall", title: "The page", srcdoc: "{text}", "sandbox": "allow-same-origin allow-modals" }
             },
         }
     }

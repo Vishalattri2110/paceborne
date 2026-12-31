@@ -11,6 +11,7 @@ use crate::{
         Page,
     },
     ui::{
+        counted,
         icons::{Glyph, Icon},
         parts::{Head, Ring, Row, Stepper},
     },
@@ -45,7 +46,7 @@ pub fn plan(k: &Known, profile: &Profile, daily: Daily, activities: &[paceborne_
     let on_foot =
         recent.iter().filter(|a| a.sport.is_run() || a.sport.is_walk()).map(|a| a.summary.meters).sum::<f64>();
     let walked = mean(k.numbers(Kind::Distance))
-        .or_else(|| mean(k.numbers(Kind::Steps)).map(|s| energy::meters_of_steps(s, who.height_cm)))
+        .or_else(|| mean(k.numbers(Kind::Steps)).map(|s| energy::meters_of_steps(s, &who)))
         .map(|m| (m - on_foot / SPAN as f64).max(0.0));
     let burnt = recent.iter().filter_map(|a| a.summary.kcal).sum::<f64>() / SPAN as f64;
     let use_of_day = energy::day(&who, 1.0, walked, burnt);
@@ -155,7 +156,7 @@ pub fn FoodPage() -> Element {
                     p { class: "fine", "The page does not go under 1,200 kcal. If food is on your mind all the time, talk to somebody you trust or to a doctor." }
                 }
                 div { class: "rows",
-                    Row { icon: Icon::Food, title: "Own foods and recipes", text: "{diary.foods.len()} foods, {diary.recipes.len()} recipes", onclick: move |()| open(app, Page::OwnFoods) }
+                    Row { icon: Icon::Food, title: "Own foods and recipes", text: format!("{}, {}", counted(diary.foods.len(), "food", "foods"), counted(diary.recipes.len(), "recipe", "recipes")), onclick: move |()| open(app, Page::OwnFoods) }
                 }
             }
         }

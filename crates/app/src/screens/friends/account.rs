@@ -8,6 +8,7 @@ use crate::{
     ui::{
         icons::{Glyph, Icon},
         parts::{Head, Row, Segments, Sheet, Switch},
+        pictures,
     },
 };
 use dioxus::prelude::*;
@@ -18,50 +19,44 @@ use paceborne_social::*;
 #[component]
 pub fn PictureInput(label: String, #[props(default)] large: bool, onpicture: EventHandler<Option<String>>) -> Element {
     let app = use_context::<App>();
-    let id = use_hook(|| format!("picture-{}", dioxus::core::current_scope_id().0));
-    let to = id.clone();
     let read = move |_| {
         let side = if large { 1280 } else { 320 };
-        let script = document::eval(&format!(
-            "try {{
-                const input = document.getElementById('{to}'), file = input.files[0];
-                if (!file) return '';
-                const url = URL.createObjectURL(file), img = new Image();
-                img.src = url;
-                await img.decode();
-                URL.revokeObjectURL(url);
-                input.value = '';
-                const square = {}, w = img.naturalWidth, h = img.naturalHeight, s = Math.min(w, h);
-                const canvas = document.createElement('canvas'), draw = canvas.getContext('2d');
-                let side = {side}, quality = 0.85;
-                for (;;) {{
-                    const by = Math.min(1, side / (square ? s : Math.max(w, h)));
-                    canvas.width = Math.max(1, Math.round((square ? s : w) * by));
-                    canvas.height = Math.max(1, Math.round((square ? s : h) * by));
-                    draw.fillStyle = '#fff';
-                    draw.fillRect(0, 0, canvas.width, canvas.height);
-                    if (square) draw.drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, canvas.width, canvas.height);
-                    else draw.drawImage(img, 0, 0, canvas.width, canvas.height);
-                    const data = canvas.toDataURL('image/jpeg', quality).split(',')[1];
-                    if (data.length < 380000 || side < 200) return data;
-                    if (quality > 0.6) quality -= 0.1; else side *= 0.8;
-                }}
-            }} catch (_) {{ return ''; }}",
-            !large
-        ));
         spawn(async move {
-            match script.join::<String>().await {
-                Ok(data) if !data.is_empty() => onpicture.call(Some(data)),
-                _ => app.warn("This picture could not be read."),
+            // Only one is needed.
+            let Some(picture) = pictures::choose(false).await.into_iter().next() else { return };
+            let script =
+                DRAW.replace("SQUARE", if large { "false" } else { "true" }).replace("SIDE", &side.to_string());
+            let drawn = match picture {
+                Some(p) => pictures::draw::<String>(&p.bytes, &script).await,
+                None => None,
+            };
+            match drawn {
+                Some(data) => onpicture.call(Some(data)),
+                None => app.warn("This picture could not be read."),
             }
         });
     };
     rsx! {
-        label { class: "button second file-button", Glyph { icon: Icon::Plus, size: 20 } "{label}"
-            input { id: "{id}", r#type: "file", accept: "image/*", "aria-label": "{label}", onchange: read }
-        }
+        button { class: "button second", onclick: read, Glyph { icon: Icon::Plus, size: 20 } "{label}" }
     }
 }
+
+const DRAW: &str = "
+const w = img.naturalWidth, h = img.naturalHeight, s = Math.min(w, h);
+const canvas = document.createElement('canvas'), draw = canvas.getContext('2d');
+let side = SIDE, quality = 0.85;
+for (;;) {
+    const by = Math.min(1, side / (SQUARE ? s : Math.max(w, h)));
+    canvas.width = Math.max(1, Math.round((SQUARE ? s : w) * by));
+    canvas.height = Math.max(1, Math.round((SQUARE ? s : h) * by));
+    draw.fillStyle = '#fff';
+    draw.fillRect(0, 0, canvas.width, canvas.height);
+    if (SQUARE) draw.drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, canvas.width, canvas.height);
+    else draw.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const data = canvas.toDataURL('image/jpeg', quality).split(',')[1];
+    if (data.length < 380000 || side < 200) return data;
+    if (quality > 0.6) quality -= 0.1; else side *= 0.8;
+}";
 
 #[component]
 pub fn Account() -> Element {

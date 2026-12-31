@@ -216,11 +216,23 @@ The climbs of an activity and how demanding they are, from level 1 to 5.
 
 **Limits.** Heights from satellites are rough, those from an air-pressure sensor are better.
 
+### Power without a meter
+
+About how many watts a ride took on average.
+
+**How.** Every 100 m of the way the forces are added up: weight on the slope, rolling, air and the loss in the chain. Rolling downhill counts as 0.
+
+**Formula.** `W = ((kg + 10) x 9.81 x (slope + 0.005) + 0.5 x 1.225 x 0.35 x v^2) x v / 0.975`
+
+**Source.** Martin and others 1998, J Appl Biomech 14:276-291.
+
+**Limits.** Wind, other riders in front, the road, the position and the bike are not known. It can easily be a quarter off, so it counts for no record, zone or effort.
+
 ### Energy used
 
 About how many kilocalories an activity took.
 
-**How.** With heart rate and age by a formula from laboratory tests, on foot by speed and weight, otherwise by a table for the kind of sport.
+**How.** With heart rate and age by a formula from laboratory tests, on foot by speed and weight (running costs more than walking from about 80 m a minute on), otherwise by a table for the kind of sport.
 
 **Formula.** `men: kJ per minute = -55.0969 + 0.6309 x heart rate + 0.1988 x kg + 0.2017 x age; women: -20.4022 + 0.4472 x heart rate - 0.1263 x kg + 0.074 x age`
 

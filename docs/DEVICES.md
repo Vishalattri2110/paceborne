@@ -27,7 +27,7 @@ The simulator for Bluetooth is a second program that acts as the sensor, with th
 | Health Connect | All-day values that other apps put into the health store of the phone | Android |
 | Apple Health | All-day values that other apps put into the health store of the phone | iPhone |
 | File | Activities and account exports: FIT, TCX, GPX and the archives of some makers | all |
-| Watch app | Our own small app: live heart rate, start, stop and chase alerts | Wear OS, Apple Watch |
+| Watch app | Our own small app: live heart rate, start, pause, lap, finish and chase alerts | Wear OS 3 or newer. For the Apple Watch it is only planned |
 
 There is also an optional online connection, for a maker who offers one. It is described below.
 
@@ -39,10 +39,10 @@ There is also an optional online connection, for a maker who offers one. It is d
 | Wrist tracker with heart-rate broadcast, started in the maker's app or during a workout | tested with a simulator | should work by the standard | should work by the standard | should work by the standard | - | |
 | Wrist tracker without broadcast, whose app shares with Health Connect | - | should work by the standard | should work by the standard | should work by the standard | - | It does not send live heart rate |
 | Trackers for children | - | - | - | - | - | No open route known |
-| Wear OS watch with heart-rate broadcast | should work by the standard | should work by the standard | - | should work by the standard | planned | Live heart rate is started on the watch |
-| Wear OS watch without broadcast | - | should work by the standard | - | should work by the standard | planned | |
-| Samsung Galaxy Watch with Wear OS | - | should work by the standard | - | should work by the standard | planned | All-day values come through the maker's app |
-| Other Wear OS 3 watches | - | should work by the standard | - | should work by the standard | planned | |
+| Wear OS watch with heart-rate broadcast | should work by the standard | should work by the standard | - | should work by the standard | should work by the standard | Live heart rate is started on the watch |
+| Wear OS watch without broadcast | - | should work by the standard | - | should work by the standard | should work by the standard | |
+| Samsung Galaxy Watch with Wear OS | - | should work by the standard | - | should work by the standard | should work by the standard | All-day values come through the maker's app |
+| Other Wear OS 3 watches | - | should work by the standard | - | should work by the standard | should work by the standard | |
 | Apple Watch | - | - | should work by the standard | should work by the standard | planned | Our watch app cannot be installed without own signing |
 | Garmin watches | should work by the standard | should work by the standard | should work by the standard | should work by the standard | - | Live only on models that can broadcast heart rate over Bluetooth |
 | Polar watches | should work by the standard | should work by the standard | should work by the standard | should work by the standard | - | Live only on models with a heart-rate sensor mode |

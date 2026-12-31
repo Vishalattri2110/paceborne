@@ -105,12 +105,21 @@
 .course-times .trend-point.at { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--tone); }
 .course-times.dense .trend-point:not(.at) { width: 6px; height: 6px; margin: -3px 0 0 -3px; }
 
+.facts { margin: .75rem 0 0; padding-left: 1.125rem; display: grid; gap: .375rem; }
 table.plain { width: 100%; border-collapse: collapse; font-size: .9375rem; font-variant-numeric: tabular-nums; }
 table.plain th { text-align: left; font-weight: 560; font-size: .8125rem; color: var(--soft); padding: .375rem 0; }
 table.plain td { padding: .4375rem 0; border-top: 1px solid var(--line); }
-table.plain :is(td, th):not(:first-child) { text-align: right; }
+table.plain :is(td, th):not(:first-child) { text-align: right; padding-left: .625rem; }
 
 .wait { display: grid; gap: .75rem; }
 .wait i { height: 1rem; border-radius: .5rem; background: var(--sunk); }
 .wait i:nth-child(2) { width: 80%; }
 .wait i:nth-child(3) { width: 55%; }
+
+/* A chart that a finger or the arrow keys can be moved along. */
+.scrub { position: relative; border-radius: .5rem; }
+.scrub > i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); }
+.scrub input[type="range"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; touch-action: pan-y; }
+.scrub:focus-within:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.split.worked { grid-template-columns: 9rem 1fr 4rem; }
+.split.worked > span:first-child::first-letter { text-transform: uppercase; }
