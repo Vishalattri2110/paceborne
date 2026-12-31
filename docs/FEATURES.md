@@ -15,9 +15,9 @@ This page lists what Paceborne does or will do, part by part, and how far each p
 
 | State | Features |
 |---|---|
-| done | 232 |
-| partial | 61 |
-| planned | 217 |
+| done | 235 |
+| partial | 66 |
+| planned | 209 |
 | needs a sensor | 4 |
 | needs other people | 10 |
 | not possible | 26 |
@@ -296,8 +296,8 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Mute an activity or a person | Both | done |  |
 | Block and report | Both, with review by the server owner | done |  |
 | Find friends from contacts | Invite by link only | done | Contacts are never uploaded |
-| Share a picture of an activity | Cards with map and values | planned |  |
-| Clear sticker for picture stories | Picture with clear background | planned |  |
+| Share a picture of an activity | Cards with map and values | partial | Shape of the way with chosen values, dark or light. No map under it yet |
+| Clear sticker for picture stories | Picture with clear background | partial | Can be chosen; the clear file itself is not yet tried in another app |
 | Embed an activity in a web page | Web page of a public activity on the server | planned |  |
 | Follow professional athletes | None | needs other people |  |
 | Verified accounts | None | not possible | Needs a company that checks identity |
@@ -625,8 +625,8 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Import FIT, TCX and GPX | One or many files | planned |  |
-| Export FIT, TCX and GPX | Per activity and in bulk | planned |  |
+| Import FIT, TCX and GPX | One or many files | done |  |
+| Export FIT, TCX and GPX | Per activity and in bulk | done |  |
 | Import the account export of a tracker or health app | Knows several forms by their structure, tested with made-up files | planned |  |
 | Import the account export of an activity service | Activities, photos, gear and routes | planned |  |
 | Import run logs of story running apps | Files the user can get | planned | No documented full export found |
@@ -640,8 +640,8 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Encrypted backup | To a file or folder you choose | done |  |
 | Sync between own devices | Over a folder or your own server | planned |  |
 | Web page with your data | Desktop app and own server page | planned |  |
-| Delete by type and time | In settings | planned |  |
-| Units for distance, weight, temperature and glucose | Per value | planned |  |
+| Delete by type and time | In settings | partial | By type. Not by time yet |
+| Units for distance, weight, temperature and glucose | Per value | partial | Kilometres and miles seen working, the others not yet tried |
 
 ## Privacy
 
@@ -652,9 +652,9 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | No advertisements | None in any part | planned |  |
 | See and withdraw permissions | One page with reasons | planned |  |
 | Choice about use of data for research and maps | Nothing is collected | planned |  |
-| App lock | Fingerprint, face or code | planned |  |
+| App lock | Fingerprint, face or code | partial | The code works. Fingerprint and face are not yet tried on a phone |
 | Hidden notifications | Neutral text option | partial | Neutral wording is there; not yet tried on a phone |
-| Hidden places around home | Zones applied to every share and export | planned |  |
+| Hidden places around home | Zones applied to every share and export | done |  |
 | Start time and other details hidden | Per share | done |  |
 | Delete all | One button with backup offer | done |  |
 | Rules for young people | Social parts off for child profiles | planned |  |
