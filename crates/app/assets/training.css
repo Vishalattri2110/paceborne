@@ -100,6 +100,11 @@
 .reached span:last-child { text-align: right; color: var(--soft); font-size: .875rem; }
 .reached.here { font-weight: 640; }
 
+.trend.course-times { margin-bottom: .75rem; }
+.course-times .course-hint { color: var(--soft); font-size: .8125rem; }
+.course-times .trend-point.at { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--tone); }
+.course-times.dense .trend-point:not(.at) { width: 6px; height: 6px; margin: -3px 0 0 -3px; }
+
 table.plain { width: 100%; border-collapse: collapse; font-size: .9375rem; font-variant-numeric: tabular-nums; }
 table.plain th { text-align: left; font-weight: 560; font-size: .8125rem; color: var(--soft); padding: .375rem 0; }
 table.plain td { padding: .4375rem 0; border-top: 1px solid var(--line); }

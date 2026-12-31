@@ -11,9 +11,112 @@ use crate::{
     model::{day_name, App, Screen},
     ui::parts::Stat,
 };
+use chrono::NaiveDate;
 use dioxus::prelude::*;
 use paceborne_core::{sport::Rate, units::clock};
 use paceborne_train::{courses, insight, zones::Zones};
+use std::fmt::Write as _;
+
+/// One time on a course: the day, the moving seconds and whether it is the activity on the page.
+#[derive(Clone, Debug, PartialEq)]
+struct Time {
+    day: NaiveDate,
+    seconds: f64,
+    here: bool,
+}
+
+/// Where the points lie on a small chart: left to right from the oldest time to the newest,
+/// and from the quickest at the top to the slowest at the bottom. Nothing for fewer than two.
+fn places(seconds: &[f64]) -> Option<Vec<(f64, f64)>> {
+    if seconds.len() < 2 {
+        return None;
+    }
+    let (quick, slow) = seconds.iter().fold((f64::MAX, f64::MIN), |(a, b), v| (a.min(*v), b.max(*v)));
+    let n = seconds.len() as f64;
+    Some(
+        seconds
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                let x = (i as f64 + 0.5) / n * 100.0;
+                let y = if slow > quick { 8.0 + (s - quick) / (slow - quick) * 84.0 } else { 50.0 };
+                (x, y)
+            })
+            .collect(),
+    )
+}
+
+/// The times on one course at a glance, with one point for each time and the quickest at the top.
+#[component]
+fn CourseTimes(times: Vec<Time>) -> Element {
+    let seconds: Vec<f64> = times.iter().map(|t| t.seconds).collect();
+    let Some(at) = places(&seconds) else { return rsx! {} };
+    let count = times.len();
+    let (first, last) = (&times[0], &times[count - 1]);
+    let quick = seconds.iter().copied().fold(f64::MAX, f64::min);
+    let mut path = String::new();
+    for (i, (x, y)) in at.iter().enumerate() {
+        let _ = write!(path, "{}{:.1} {:.1}", if i == 0 { 'M' } else { 'L' }, x * 6.0, y);
+    }
+    let quickest = match times.iter().position(|t| t.seconds <= quick) {
+        Some(i) => format!(" The quickest is {} on {}.", clock(quick), day_name(times[i].day)),
+        None => String::new(),
+    };
+    let latest = if last.seconds < first.seconds {
+        format!(" The latest is {} quicker than the first.", clock(first.seconds - last.seconds))
+    } else if last.seconds > first.seconds {
+        format!(" The latest is {} slower than the first.", clock(last.seconds - first.seconds))
+    } else {
+        " The latest is the same time as the first.".to_string()
+    };
+    let here = times.iter().position(|t| t.here).map(|i| {
+        let place = times.iter().filter(|t| t.seconds < times[i].seconds).count() + 1;
+        format!(
+            " This activity is {} on {}, number {place} of {count}.",
+            clock(times[i].seconds),
+            day_name(times[i].day)
+        )
+    });
+    let summary = format!(
+        "{count} times on this course, from {} on {} to {} on {}.{quickest}{latest}{}",
+        clock(first.seconds),
+        day_name(first.day),
+        clock(last.seconds),
+        day_name(last.day),
+        here.unwrap_or_default()
+    );
+    rsx! {
+        figure { class: if count > 30 { "trend course-times dense" } else { "trend course-times" },
+            figcaption { "aria-hidden": "true", span { class: "course-hint", "Quicker is higher ↑" } }
+            div { class: "trend-plot", style: "height:120px", role: "img", "aria-label": "{summary}",
+                svg { view_box: "0 0 600 100", preserve_aspect_ratio: "none", "aria-hidden": "true", path { d: "{path}" } }
+                for (i, t) in times.iter().enumerate() {
+                    i { key: "{i}", class: if t.here { "trend-point at" } else { "trend-point" }, style: "left:{at[i].0:.2}%;top:{at[i].1:.1}%" }
+                }
+            }
+            div { class: "chart-names", "aria-hidden": "true",
+                span { "{first.day.format(\"%-d %b\")}" }
+                span { "{times[count / 2].day.format(\"%-d %b\")}" }
+                span { "{day_name(last.day)}" }
+            }
+            details { class: "trend-table",
+                summary { "All {count} times as a list" }
+                table {
+                    thead { tr { th { scope: "col", "Day" } th { scope: "col", "Time" } th { scope: "col", "" } } }
+                    tbody {
+                        for (i, t) in times.iter().enumerate().rev() {
+                            tr { key: "{i}",
+                                td { "{t.day.format(\"%a %-d %b\")}" }
+                                td { "{clock(t.seconds)}" }
+                                td { if t.here { "This activity" } else { "" } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 #[component]
 pub fn Extra(id: String) -> Element {
@@ -71,9 +174,16 @@ pub fn Extra(id: String) -> Element {
             }
         }
         if same.len() > 1 {
-            section { class: "card",
-                h2 { "The same course, {same.len()} times" }
-                for other in same.iter().rev().take(6) {
+            {
+                let times: Vec<Time> = same
+                    .iter()
+                    .map(|other| Time { day: other.entry.day, seconds: other.entry.moving_s, here: other.id == id })
+                    .collect();
+                rsx! {
+                    section { class: "card",
+                        h2 { "The same course, {same.len()} times" }
+                        CourseTimes { times }
+                        for other in same.iter().rev().take(6) {
                     {
                         let (key, here) = (other.id.clone(), other.id == id);
                         rsx! {
@@ -91,5 +201,28 @@ pub fn Extra(id: String) -> Element {
                 Why { topic: "same-course" }
             }
         }
+    }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chart_puts_the_quickest_at_the_top() {
+        let two = places(&[3000.0, 2400.0]).unwrap();
+        assert_eq!(two.len(), 2);
+        assert!(two[0].0 < two[1].0, "the oldest on the left");
+        assert!(two[1].1 < two[0].1, "the quicker higher");
+        assert_eq!((two[0].1, two[1].1), (92.0, 8.0));
+        let level = places(&[3000.0, 3000.0]).unwrap();
+        assert!(level.iter().all(|(_, y)| *y == 50.0));
+        let many: Vec<f64> = (0..50).map(|i| 1800.0 + f64::from(i) * 3.0).collect();
+        let points = places(&many).unwrap();
+        assert_eq!(points.len(), 50);
+        assert!(points.iter().all(|(x, y)| (0.0..100.0).contains(x) && (8.0..=92.0).contains(y)));
+        assert_eq!(places(&[3000.0]), None);
     }
 }
