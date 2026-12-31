@@ -15,9 +15,9 @@ This page lists what Paceborne does or will do, part by part, and how far each p
 
 | State | Features |
 |---|---|
-| done | 187 |
-| partial | 58 |
-| planned | 265 |
+| done | 222 |
+| partial | 59 |
+| planned | 229 |
 | needs a sensor | 4 |
 | needs other people | 10 |
 | not possible | 26 |
@@ -266,36 +266,36 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Profile with picture, text and totals | On our own server, off by default | planned |  |
-| Follow people with approval | Requests and followers | planned |  |
-| Friends list | Mutual following | planned |  |
-| Activity feed | In order of time | planned |  |
-| Cheers | One tap | planned |  |
-| Comments and mentions | With delete and block | planned |  |
-| Posts with text and pictures | Short posts | planned |  |
-| Direct and group messages | Text and shared routes | planned |  |
-| Weekly leaderboard of friends for steps and load | Steps, distance and effort by choice | planned |  |
-| Clubs with roles, posts and leaderboard | Clubs on the server | planned |  |
-| Club events with place, route, pace groups and answers | Events with calendar file | planned |  |
-| Repeating events and places left | Part of events | planned |  |
+| Profile with picture, text and totals | On our own server, off by default | done |  |
+| Follow people with approval | Requests and followers | done |  |
+| Friends list | Mutual following | done |  |
+| Activity feed | In order of time | done |  |
+| Cheers | One tap | done |  |
+| Comments and mentions | With delete and block | done |  |
+| Posts with text and pictures | Short posts | done |  |
+| Direct and group messages | Text and shared routes | partial | Text to one or several people. A route cannot be sent yet |
+| Weekly leaderboard of friends for steps and load | Steps, distance and effort by choice | done |  |
+| Clubs with roles, posts and leaderboard | Clubs on the server | done |  |
+| Club events with place, route, pace groups and answers | Events with calendar file | done |  |
+| Repeating events and places left | Part of events | done |  |
 | Printed or shared event sheet | Picture made on the device | planned |  |
 | Who came to an event | Match by time and place, with consent | planned |  |
 | Club waivers | None | not possible | Legal texts must come from the club |
 | Events near you | Public events of the server | needs other people |  |
 | Race calendar with registration | Own races by hand, public ones from a server | needs other people | There is no open list of all races |
 | Public monthly challenges | Built-in challenges that work alone | planned |  |
-| Group challenge: most, fastest, longest or shared goal | Made by any user of the server | planned |  |
+| Group challenge: most, fastest, longest or shared goal | Made by any user of the server | done |  |
 | Outings of several people put together | Grouped by time and path, can be left | planned |  |
-| Playback of several people on one map | For people who allow it | planned |  |
+| Playback of several people on one map | For people who allow it | done |  |
 | Invite somebody who does not record | Copy of the activity for a friend | planned |  |
 | Live location for chosen contacts | Link that ends with the activity | planned | Needs a server and mobile data |
 | Live location from a watch | From our own watch app | planned | After the watch app |
-| Privacy per activity: all, followers, only me | Only me is the default | planned |  |
+| Privacy per activity: all, followers, only me | Only me is the default | done |  |
 | Hidden start and end and private places | Cut before anything is sent | done |  |
-| Hide single values such as heart rate or start time | Per activity and as default | planned |  |
-| Mute an activity or a person | Both | planned |  |
-| Block and report | Both, with review by the server owner | planned |  |
-| Find friends from contacts | Invite by link only | planned | Contacts are never uploaded |
+| Hide single values such as heart rate or start time | Per activity and as default | done |  |
+| Mute an activity or a person | Both | done |  |
+| Block and report | Both, with review by the server owner | done |  |
+| Find friends from contacts | Invite by link only | done | Contacts are never uploaded |
 | Share a picture of an activity | Cards with map and values | planned |  |
 | Clear sticker for picture stories | Picture with clear background | planned |  |
 | Embed an activity in a web page | Web page of a public activity on the server | planned |  |
@@ -558,15 +558,15 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Hundreds of missions in seasons | 40 first, at least 200 later | planned |  |
 | All missions open | Everything is free | planned |  |
 | Story parts between your own music | Lowers other audio, then gives it back | planned |  |
-| Mission by time or by distance | Any length, parts are spread over it | planned |  |
+| Mission by time or by distance | Any length, parts are spread over it | done |  |
 | Any pace, also walking and wheelchair | Uses your own usual pace | planned |  |
-| Chases that need a faster pace for a short time | Own rise in per cent, works at walking pace | planned |  |
+| Chases that need a faster pace for a short time | Own rise in per cent, works at walking pace | done |  |
 | Choose how many chases and how hard | Off, few, normal, many, and the rise | planned |  |
 | Chase by heart rate | Rise in heart rate as an option | planned | Needs a heart-rate source |
 | Chase by steps indoors | Rise in step rate | planned |  |
 | Items lost when caught, story goes on | You drop some supplies and carry on | planned |  |
-| Supplies found on the way | Spoken finds by time or distance | planned |  |
-| Base that grows with supplies | Own settlement to build | planned |  |
+| Supplies found on the way | Spoken finds by time or distance | done |  |
+| Base that grows with supplies | Own settlement to build | done |  |
 | Buildings, upgrades and add-ons | With clear effects | planned |  |
 | Food, housing, morale and defence | Balanced values | planned |  |
 | More land for the base | Unlocked by supplies | planned |  |
@@ -585,20 +585,20 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Radio show on its own | From the story page | planned |  |
 | Radio that fits time of day and story progress | Clip rules | planned |  |
 | Several missions in a row | Queue | planned |  |
-| Repeat a mission | At any time | planned |  |
-| Codex of finds, people and places | Fills as you go | planned |  |
+| Repeat a mission | At any time | done |  |
+| Codex of finds, people and places | Fills as you go | done |  |
 | Letters and messages from people in the story | Opened after missions | planned |  |
 | Listen again to found recordings | In the codex | planned |  |
 | Side missions and holiday specials | Side stories | planned |  |
 | Other story worlds such as space, history and fantasy | Own short series after the main story | planned |  |
 | Choices that change the story | By voice, headset button or pace | planned |  |
 | Story summary before the next mission | Short recap | planned |  |
-| Mission list with a short description | With length, and warnings for hard themes | planned |  |
+| Mission list with a short description | With length, and warnings for hard themes | done |  |
 | Mission download for offline use | Packs, checked after download | partial | Settings, Voices. Season 1 so far. Without a pack, the phone's own voice or the text on the screen takes over |
-| Text of all episodes | Reading view and captions | planned |  |
+| Text of all episodes | Reading view and captions | done |  |
 | Epilogue, scripts and other extras | Notes in the codex | planned |  |
 | Story puzzles and small games | A few in the codex | planned |  |
-| Mission values such as chases escaped | In the summary | planned |  |
+| Mission values such as chases escaped | In the summary | done |  |
 | Mission builder with shareable text files | Editor with checks | planned |  |
 | Talk with the writers | None | not possible | An event with people |
 | Safety note about traffic | Once at the start, and no chases near crossings you mark | planned |  |
@@ -633,11 +633,11 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Health Connect read and write | All types that make sense | planned | Android only |
 | Apple Health read and write | All types that make sense | planned | iPhone only |
 | Online connection to the service of a tracker maker | Optional, you enter the address, the scopes and your own client | planned | With a client in test mode a sign-in can be as short as a week |
-| Watch a folder for new files | On computers | planned |  |
-| Bulk import with check for doubles | By time and path | planned |  |
+| Watch a folder for new files | On computers | done |  |
+| Bulk import with check for doubles | By time and path | done |  |
 | Copy to other services by their own interface | Files and health stores instead | planned | Direct links need contracts with each service |
-| Full export in open formats | One archive with readable files | planned |  |
-| Encrypted backup | To a file or folder you choose | planned |  |
+| Full export in open formats | One archive with readable files | done |  |
+| Encrypted backup | To a file or folder you choose | done |  |
 | Sync between own devices | Over a folder or your own server | planned |  |
 | Web page with your data | Desktop app and own server page | planned |  |
 | Delete by type and time | In settings | planned |  |
@@ -647,7 +647,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Use without an account | Always | planned |  |
+| Use without an account | Always | done |  |
 | Everything on the device | Nothing leaves without your choice | planned |  |
 | No advertisements | None in any part | planned |  |
 | See and withdraw permissions | One page with reasons | planned |  |
@@ -655,10 +655,10 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | App lock | Fingerprint, face or code | planned |  |
 | Hidden notifications | Neutral text option | partial | Neutral wording is there; not yet tried on a phone |
 | Hidden places around home | Zones applied to every share and export | planned |  |
-| Start time and other details hidden | Per share | planned |  |
-| Delete all | One button with backup offer | planned |  |
+| Start time and other details hidden | Per share | done |  |
+| Delete all | One button with backup offer | done |  |
 | Rules for young people | Social parts off for child profiles | planned |  |
-| Signed-in devices and log-in codes | For the own server | planned |  |
+| Signed-in devices and log-in codes | For the own server | done |  |
 
 ## Widgets and watches
 
