@@ -35,3 +35,4 @@ pub mod voices;
 pub mod weather;
 pub mod welcome;
 pub mod workouts;
+pub mod wrist;

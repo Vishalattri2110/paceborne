@@ -191,6 +191,7 @@ pub struct App {
     pub found: Signal<Vec<system::Found>>,
     /// Which scales, cuffs and meters are connected.
     pub linked: Signal<Vec<String>>,
+    pub early: crate::screens::wrist::Early,
     pub measured: Signal<paceborne_device::Results>,
     /// Health Connect is being read.
     pub reading: Signal<bool>,
@@ -300,6 +301,7 @@ impl App {
             asked: Signal::new(system::Asked::default()),
             found: Signal::new(Vec::new()),
             linked: Signal::new(Vec::new()),
+            early: crate::screens::wrist::Early::new(),
             measured: Signal::new(paceborne_device::Results::default()),
             reading: Signal::new(false),
             store: Signal::new(Rc::new(RefCell::new(store))),

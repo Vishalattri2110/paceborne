@@ -304,6 +304,7 @@ async fn listen(mut app: App, atlas: crate::atlas::Atlas, data: screens::data::D
         }
         if let Some(sent) = event.sent {
             screens::meters::take(app, &sent);
+            screens::wrist::take(app, &sent);
         }
         if let Some(good) = event.unlocked {
             lock.answered(good);

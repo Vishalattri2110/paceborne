@@ -1,6 +1,7 @@
 | System | File |
 | --- | --- |
 | Android 9 or newer, 64-bit ARM | `android-aarch64.apk` |
+| Watch with Wear OS 3 or newer, next to the phone app | `wear-os.apk` |
 | macOS 12 or newer, Apple silicon | `macos-aarch64.dmg` |
 | Windows 10 or 11 | `windows-x86_64-setup.exe`, or `windows-aarch64-setup.exe` for ARM |
 | Linux | `.AppImage` or `.deb`, for `x86_64` (`amd64`) and `aarch64` (`arm64`) |

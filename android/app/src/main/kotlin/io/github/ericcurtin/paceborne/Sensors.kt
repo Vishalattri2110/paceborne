@@ -48,6 +48,7 @@ class Sensors(private val context: Context, private val handler: Handler, privat
         private var closed = false
         private val waiting = ArrayDeque<(BluetoothGatt) -> Unit>()
         private var busy = false
+        private var asked = false
         val address: String get() = device.address
 
         fun open(patient: Boolean) {
@@ -85,6 +86,11 @@ class Sensors(private val context: Context, private val handler: Handler, privat
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
             out.state(device.address, name, 1)
             synchronized(waiting) { waiting.clear() }
+            // What our app on a watch shows is longer than the smallest packet.
+            if (gatt.services.any { number(it.uuid) == WRIST }) waiting += {
+                asked = true
+                if (!it.requestMtu(200)) onMtuChanged(it, 0, 0)
+            }
             for (service in gatt.services) {
                 for (characteristic in service.characteristics) {
                     val number = number(characteristic.uuid)
@@ -143,6 +149,14 @@ class Sensors(private val context: Context, private val handler: Handler, privat
             }
         }
 
+        override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
+            // The other side can change it without being asked.
+            if (asked) {
+                asked = false
+                next(gatt)
+            }
+        }
+
         override fun onCharacteristicWrite(gatt: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) = next(gatt)
 
         override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
@@ -189,8 +203,11 @@ class Sensors(private val context: Context, private val handler: Handler, privat
         /** What is sent again and again. */
         private val MEASURES = setOf(
             0x2A37, 0x2A53, 0x2A5B, 0x2A63, 0x2ACD, 0x2AD2, 0x2AD1, 0x2AD9, 0x2A19,
-            0x2A9D, 0x2A9C, 0x2A35, 0x2A18, 0x2A52, 0x2A5E, 0x2A5F, 0x2A1C,
+            0x2A9D, 0x2A9C, 0x2A35, 0x2A18, 0x2A52, 0x2A5E, 0x2A5F, 0x2A1C, 0xFA52,
         )
+
+        /** The service of our app on a watch. */
+        private const val WRIST = 0xFA50
 
         /** What is read once. */
         private val VALUES = setOf(0x2A19)

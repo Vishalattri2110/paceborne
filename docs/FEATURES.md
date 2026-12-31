@@ -54,7 +54,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Keep the screen on | Setting | planned |  |
 | Lock the live screen against touches | Hold to unlock | done |  |
 | Live values on the lock screen | Ongoing notification on Android, Live Activity on iPhone | planned | iPhone part needs a small Swift extension |
-| Phone as a second display for a watch workout | Live values from our own watch app | planned | After the watch app |
+| Phone as a second display for a watch workout | Heart rate live from our own watch app | partial | The recording runs on the phone; the watch shows its time, distance and pace |
 | Reminder to end a workout after a long stop | Asks after some minutes without movement | planned |  |
 | Detect walks, runs and rides without starting a recording | Suggestion from phone movement and from imported exercises | planned | Coarser than a wrist tracker |
 | Confirm, change or refuse a detected activity | Review card with one tap | planned |  |
@@ -190,7 +190,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Custom workout builder | Editor for run, ride and strength | done |  |
 | Repeat blocks and circuits | Groups with a repeat count | done |  |
 | Save favourite workouts | Saved list | done |  |
-| Follow a workout step by step on phone and watch | Phone first, watch with our own app | partial | On the phone; our own watch app does not show it yet |
+| Follow a workout step by step on phone and watch | Phone first, watch with our own app | partial | On the phone; the watch shows no steps yet |
 | Plan sessions combined with story missions | Any plan session can carry a mission | planned |  |
 | Leave or restart a plan | At any time, history kept | done |  |
 | Send workouts to other devices | Workout files for export | planned | Direct sending needs contracts with makers |
@@ -667,10 +667,10 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Home-screen widgets | Today, next session, week goal and mission | planned | Android first |
 | Shortcut from a widget to log water or weight | One-tap log buttons | planned |  |
 | Quick settings tile and shortcuts | Start last sport | planned |  |
-| Wear OS app | Small app: start, stop, heart rate, chase alerts | planned | Tested on a simulator only until somebody has one |
+| Wear OS app | Small app: start, pause, lap and finish, heart rate, chase alerts | done | Tested on an emulator only until somebody has one |
 | Apple Watch app | Same small app | planned | Cannot be signed for real watches without a paid account |
 | Watch tile and small values on the watch face | After the watch app | planned |  |
-| Wrist vibrations for pace and chases | Through our watch app | planned | Not on closed trackers |
+| Wrist vibrations for pace and chases | Through our watch app | done | On Wear OS. Not on closed trackers |
 | Live segments on the watch | After phone version | planned |  |
 
 ## Platforms

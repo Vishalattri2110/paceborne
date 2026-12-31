@@ -95,7 +95,7 @@ pub fn package(emulator: bool) -> Result<PathBuf> {
     let project = dist().join("android");
     fresh(&project)?;
     copy_all(&root().join("android"), &project)?;
-    let main = project.join("app/src/main");
+    let (main, watch) = (project.join("app/src/main"), project.join("wear/src/main"));
     copy(&library, &main.join("jniLibs").join(abi).join("libpaceborne.so"))?;
     for file in fs::read_dir(&kotlin).map_err(|e| e.to_string())?.flatten().map(|e| e.path()) {
         let to = match file.extension().and_then(|e| e.to_str()) {
@@ -105,7 +105,12 @@ pub fn package(emulator: bool) -> Result<PathBuf> {
         copy(&file, &to.join(file.file_name().unwrap()))?;
     }
     for (density, size) in [("mdpi", 108), ("hdpi", 162), ("xhdpi", 216), ("xxhdpi", 324), ("xxxhdpi", 432)] {
-        write(&main.join(format!("res/mipmap-{density}/art.png")), &images::png(size, Shape::Masked))?;
+        for app in [&main, &watch] {
+            write(&app.join(format!("res/mipmap-{density}/art.png")), &images::png(size, Shape::Masked))?;
+        }
+    }
+    for drawing in ["mipmap-anydpi-v26/icon.xml", "drawable/ic_track.xml"] {
+        copy(&main.join("res").join(drawing), &watch.join("res").join(drawing))?;
     }
     for pack in assets::fetch()? {
         copy(&pack, &main.join("assets").join(pack.file_name().unwrap()))?;
@@ -127,6 +132,9 @@ pub fn package(emulator: bool) -> Result<PathBuf> {
     run(&mut gradle)?;
     let apk = dist().join(format!("paceborne-{version}-{name}.apk"));
     sign(&sdk, &project.join("app/build/outputs/apk/release/app-release-unsigned.apk"), &apk)?;
+    // The same for all watches, for it has no machine code.
+    let for_watch = dist().join(format!("paceborne-{version}-wear-os.apk"));
+    sign(&sdk, &project.join("wear/build/outputs/apk/release/wear-release-unsigned.apk"), &for_watch)?;
     Ok(apk)
 }
 

@@ -80,7 +80,7 @@ fn is_meter(services: &[u16]) -> bool {
     services.iter().any(|s| paceborne_device::METERS.iter().any(|m| m.0 == *s))
 }
 
-fn listen(devices: &[Sensor]) {
+pub fn listen(devices: &[Sensor]) {
     system::ask(json!({ "do": "meters", "devices": devices }));
 }
 
@@ -117,7 +117,8 @@ pub fn MetersPage() -> Element {
             search();
         }
     });
-    use_hook(move || {
+    // After the page before this one is gone, for it may have listened too.
+    use_effect(move || {
         app.linked.set(Vec::new());
         listen(&app.profile.peek().meters);
     });

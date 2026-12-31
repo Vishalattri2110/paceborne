@@ -134,14 +134,22 @@ pub fn Start(mission: Option<String>) -> Element {
             }
         }
     };
-    let go = move |_| {
+    let mut go = move || {
         let choice = choice();
-        if run::missing(app, choice.sport).is_empty() {
+        let may = run::missing(app, choice.sport).is_empty();
+        if may {
             run::begin(app, &choice);
         } else {
             asking.set(Some(choice));
         }
+        may
     };
+    let what = match (*mode.read(), &of_story, &session) {
+        (Mode::Story, Some(m), _) => m.title.clone(),
+        (Mode::Plan, _, Some((_, workout))) => workout.name.clone(),
+        _ => sport.read().name().to_string(),
+    };
+    super::wrist::use_early(app, what, go.clone());
     let phone = app.phone.read();
     let outdoor = sport.read().is_outdoor();
     rsx! {
@@ -242,7 +250,7 @@ pub fn Start(mission: Option<String>) -> Element {
             }
         }
         div { class: "dock",
-            button { class: "button lamp full", style: "min-height:4rem;font-size:1.1875rem", onclick: go, Glyph { icon: Icon::Go } "Start" }
+            button { class: "button lamp full", style: "min-height:4rem;font-size:1.1875rem", onclick: move |_| { go(); }, Glyph { icon: Icon::Go } "Start" }
         }
         if *all.read() {
             Sheet { title: "All sports", onclose: move |()| all.set(false),
@@ -339,11 +347,17 @@ fn SensorsRow() -> Element {
     let app = use_context::<App>();
     let sensors = app.profile.read().sensors.clone();
     let names: Vec<String> = sensors.iter().map(|s| s.name.clone()).collect();
+    let linked = sensors.iter().any(|s| app.linked.read().contains(&s.address));
     rsx! {
         Row {
             icon: Icon::Bluetooth,
             title: if names.is_empty() { "Add a heart-rate sensor".to_string() } else { names.join(", ") },
-            text: if names.is_empty() { "A strap, or a watch or band that broadcasts." } else { "Connects when you start." },
+            text: match *app.early.beat.read() {
+                _ if names.is_empty() => "A strap, or a watch or band that broadcasts.".to_string(),
+                Some(bpm) if linked => format!("Connected. {bpm} bpm"),
+                _ if linked => "Connected".into(),
+                _ => "Not found yet. You can start without it.".into(),
+            },
             onclick: move |()| app.open(Screen::Sensors),
         }
     }

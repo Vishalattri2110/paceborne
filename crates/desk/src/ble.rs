@@ -187,7 +187,7 @@ mod system {
         platform::{Adapter, Manager, Peripheral},
     };
     use futures_util::StreamExt as _;
-    use std::{sync::Arc, time::Duration};
+    use std::{collections::BTreeSet, sync::Arc, time::Duration};
     use tokio::sync::{mpsc::Sender, Mutex, OnceCell};
     use uuid::Uuid;
 
@@ -200,12 +200,21 @@ mod system {
     pub fn short(long: &Uuid) -> Option<u16> {
         let value = long.as_u128();
         let number = (value >> 96) as u16;
-        (self::long(number) == *long).then_some(number)
+        let ours = value == u128::from(number) << 96 | paceborne_device::wrist::TAIL;
+        (ours || self::long(number) == *long).then_some(number)
     }
 
     pub struct Real {
         adapter: Adapter,
         searches: Mutex<usize>,
+        /// The connected ones. The next page or recording waits until the one before has let go.
+        held: Arc<std::sync::Mutex<BTreeSet<String>>>,
+    }
+
+    type Held = Arc<std::sync::Mutex<BTreeSet<String>>>;
+
+    fn lock(held: &Held) -> std::sync::MutexGuard<'_, BTreeSet<String>> {
+        held.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     pub async fn get() -> Result<Arc<Real>, String> {
@@ -214,7 +223,7 @@ mod system {
             let manager = Manager::new().await.map_err(|e| e.to_string())?;
             let adapters = manager.adapters().await.map_err(|e| e.to_string())?;
             let adapter = adapters.into_iter().next().ok_or("no Bluetooth")?;
-            Ok::<_, String>(Arc::new(Real { adapter, searches: Mutex::new(0) }))
+            Ok::<_, String>(Arc::new(Real { adapter, searches: Mutex::new(0), held: Held::default() }))
         };
         RADIO.get_or_try_init(make).await.cloned()
     }
@@ -292,9 +301,15 @@ mod system {
 
         async fn connect(&self, address: &str) -> Result<Values, String> {
             let sensor = self.wait_for(address).await?;
+            for _ in 0..50 {
+                if !lock(&self.held).contains(address) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
             sensor.connect_with_timeout(Duration::from_secs(15)).await.map_err(|e| e.to_string())?;
             let (sender, values) = tokio::sync::mpsc::channel(64);
-            match listen(&sensor, &sender).await {
+            match listen(&sensor, &sender, &self.held, address).await {
                 Ok(()) => Ok(values),
                 Err(e) => {
                     let _ = sensor.disconnect().await;
@@ -311,7 +326,12 @@ mod system {
         }
     }
 
-    async fn listen(sensor: &Peripheral, to: &Sender<(u16, Vec<u8>)>) -> Result<(), String> {
+    async fn listen(
+        sensor: &Peripheral,
+        to: &Sender<(u16, Vec<u8>)>,
+        held: &Held,
+        address: &str,
+    ) -> Result<(), String> {
         sensor.discover_services_with_timeout(Duration::from_secs(15)).await.map_err(|e| e.to_string())?;
         let mut stream = sensor.notifications().await.map_err(|e| e.to_string())?;
         let mut heard = 0;
@@ -337,7 +357,8 @@ mod system {
                 let _ = sensor.write(&c, bytes, WriteType::WithResponse).await;
             }
         }
-        let (sensor, to) = (sensor.clone(), to.clone());
+        let (sensor, to, held, address) = (sensor.clone(), to.clone(), held.clone(), address.to_string());
+        lock(&held).insert(address.clone());
         tokio::spawn(async move {
             // Not every system ends the stream when the sensor is gone.
             let mut check = tokio::time::interval(Duration::from_secs(3));
@@ -350,14 +371,16 @@ mod system {
                             break;
                         }
                     }
+                    _ = to.closed() => break,
                     _ = check.tick() => {
-                        if to.is_closed() || !sensor.is_connected().await.unwrap_or(false) {
+                        if !sensor.is_connected().await.unwrap_or(false) {
                             break;
                         }
                     }
                 }
             }
             let _ = sensor.disconnect().await;
+            lock(&held).remove(&address);
         });
         Ok(())
     }

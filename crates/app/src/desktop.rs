@@ -24,6 +24,12 @@ pub fn ask(what: &Value) -> Value {
             meters(serde_json::from_value(what["devices"].clone()).unwrap_or_default());
             Value::Null
         }
+        Some("tell") => {
+            if let Ok(sent) = serde_json::from_value::<system::Sent>(what.clone()) {
+                ble::write(sent.address, sent.number, sent.bytes);
+            }
+            Value::Null
+        }
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         Some("pick") => {
             dialogs::pick();
