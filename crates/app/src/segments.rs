@@ -32,7 +32,9 @@ pub struct Mine {
     pub segment: Segment,
     /// The fastest first.
     pub tries: Vec<Try>,
-    /// The activity and the start of the best one, with its seconds at each place of the segment.
+    /// Race the last time and not the best one.
+    pub chase_last: bool,
+    /// The activity and the start of the one to race, with its seconds at each place of the segment.
     pace: (String, u32, Vec<f32>),
     seen: BTreeMap<String, Stamp>,
 }
@@ -46,21 +48,35 @@ impl Mine {
         self.tries.first()
     }
 
-    /// The best pass has other places than those that are kept.
+    pub fn last(&self) -> Option<&Try> {
+        self.tries.iter().max_by_key(|t| (t.start_ms, t.from))
+    }
+
+    /// The pass to race.
+    fn target(&self) -> Option<&Try> {
+        if self.chase_last {
+            self.last()
+        } else {
+            self.best()
+        }
+    }
+
+    /// The pass to race has other places than those that are kept.
     fn is_stale(&self) -> bool {
-        self.best().is_some_and(|b| (&b.activity, b.from) != (&self.pace.0, self.pace.1))
+        self.target().is_some_and(|b| (&b.activity, b.from) != (&self.pace.0, self.pace.1))
     }
 
     /// For the comparison while running.
     fn race(&self) -> Race {
-        let best = self.best().filter(|_| !self.is_stale()).map(|b| Effort {
-            from: b.from,
-            to: b.to,
-            seconds: b.seconds,
-            at: self.pace.2.clone(),
-            avg_heart: b.avg_heart,
-        });
-        Race { segment: self.segment.clone(), best }
+        let effort = |t: &Try| Effort {
+            from: t.from,
+            to: t.to,
+            seconds: t.seconds,
+            at: if (&t.activity, t.from) == (&self.pace.0, self.pace.1) { self.pace.2.clone() } else { vec![] },
+            avg_heart: t.avg_heart,
+        };
+        let rival = self.target().filter(|t| Some(*t) != self.best() && !self.is_stale());
+        Race { segment: self.segment.clone(), best: self.best().map(effort), rival: rival.map(effort) }
     }
 
     fn wants(&self, a: &Activity) -> bool {
@@ -147,11 +163,21 @@ impl Shelf {
     pub fn keep(self, segment: Segment) -> bool {
         let fine = self.change(|all| match all.iter_mut().find(|m| m.segment.id == segment.id) {
             Some(m) if m.segment.line == segment.line => m.segment = segment,
-            Some(m) => *m = Mine::new(segment),
+            Some(m) => *m = Mine { chase_last: m.chase_last, ..Mine::new(segment) },
             None => all.insert(0, Mine::new(segment)),
         });
         self.refresh();
         fine
+    }
+
+    /// Whether the last time or the best one is raced on a segment.
+    pub fn chase_last(self, id: &str, on: bool) {
+        self.change(|all| {
+            if let Some(m) = all.iter_mut().find(|m| m.segment.id == id) {
+                m.chase_last = on;
+            }
+        });
+        self.refresh();
     }
 
     /// What to race on in a sport. The last used ones, because each costs a little all the way.
@@ -208,11 +234,11 @@ impl Shelf {
             }
         }
         for m in all.iter_mut().filter(|m| m.is_stale()) {
-            let Some((id, from)) = m.best().map(|b| (b.activity.clone(), b.from)) else { continue };
+            let Some((id, from)) = m.target().map(|b| (b.activity.clone(), b.from)) else { continue };
             let points = self.app.store().borrow().points(&id).unwrap_or_default();
-            let best = m.segment.efforts(&points).into_iter().find(|e| e.from == from);
+            let found = m.segment.efforts(&points).into_iter().find(|e| e.from == from);
             // Kept also when it cannot be found, or this would never end.
-            m.pace = (id, from, best.map(|b| b.at).unwrap_or_default());
+            m.pace = (id, from, found.map(|e| e.at).unwrap_or_default());
             changed = true;
         }
         changed
@@ -258,6 +284,14 @@ mod tests {
         }
         assert_eq!(m.tries.iter().map(|t| t.activity.as_str()).collect::<Vec<_>>(), ["fast", "slow"]);
         assert!((m.best().unwrap().seconds - 150.0).abs() < 3.0, "{:?}", m.best());
+        // The slow one was the last.
+        m.tries[1].start_ms = 5;
+        assert_eq!(m.race().rival, None);
+        m.chase_last = true;
+        assert!(m.is_stale() && m.race().rival.is_none(), "its places are not known yet");
+        m.pace = ("slow".into(), m.tries[1].from, vec![0.0, 9.0]);
+        let race = m.race();
+        assert!(race.rival.unwrap().seconds > race.best.unwrap().seconds);
         let mut edited = fast.0.clone();
         edited.summary.meters -= 50.0;
         assert!(m.wants(&edited));

@@ -33,8 +33,8 @@ use paceborne_route::{
 use paceborne_session::RaceState;
 use std::sync::Arc;
 
-const LONG: [&str; 4] = ["Any length", "Short", "Middle", "Long"];
-const STEEP: [&str; 3] = ["Any ground", "Flat", "Hilly"];
+const LONG: [&str; 4] = ["Any", "Short", "Middle", "Long"];
+const STEEP: [&str; 3] = ["Any", "Flat", "Hilly"];
 
 /// Short is under a kilometre, long is over three. Hilly climbs two metres in a hundred.
 fn fits(s: &Segment, long: usize, steep: usize) -> bool {
@@ -76,9 +76,9 @@ pub fn SegmentList() -> Element {
             button { class: "button full", onclick: move |_| app.open(Screen::Map(Page::CutActivity(id.clone()))), Glyph { icon: Icon::Plus, size: 20 } "Make one from my last activity" }
         }
         if all.len() > 1 {
-            Row { icon: Icon::Map, title: "All on one map", text: "Touch a line to open it", onclick: move |()| app.open(Screen::Map(Page::SegmentMap)) }
-            Segments { label: "Length", options: LONG.map(String::from).to_vec(), chosen: long(), onchange: move |i| long.set(i) }
-            Segments { label: "Ground", options: STEEP.map(String::from).to_vec(), chosen: steep(), onchange: move |i| steep.set(i) }
+            div { class: "rows", Row { icon: Icon::Map, title: "All on one map", text: "Touch a line to open it", onclick: move |()| app.open(Screen::Map(Page::SegmentMap)) } }
+            div { class: "field", span { "Length" } Segments { label: "Length", options: LONG.map(String::from).to_vec(), chosen: long(), onchange: move |i| long.set(i) } }
+            div { class: "field", span { "Ground" } Segments { label: "Ground", options: STEEP.map(String::from).to_vec(), chosen: steep(), onchange: move |i| steep.set(i) } }
         }
         if order.is_empty() && !all.is_empty() {
             p { class: "muted", role: "status", "No segment of yours is like that." }
@@ -287,7 +287,7 @@ pub fn SegmentPage(id: String) -> Element {
     let s = m.segment.clone();
     let shown = if every() { m.tries.len() } else { 5 };
     let best = m.best().map_or(0.0, |t| t.seconds);
-    let latest = m.tries.iter().enumerate().max_by_key(|(_, t)| (t.start_ms, t.from)).map(|(i, t)| (i, t.clone()));
+    let latest = m.last().and_then(|l| m.tries.iter().position(|t| t == l)).map(|i| (i, m.tries[i].clone()));
     let keep = {
         let s = s.clone();
         move |change: &dyn Fn(&mut Segment)| {
@@ -349,6 +349,7 @@ pub fn SegmentPage(id: String) -> Element {
                 div { class: "rows flat",
                     Row { icon: Icon::Edit, title: "Change the name", onclick: move |()| { more.set(false); renames.set(true); } }
                     if !s.dangerous { Row { icon: Icon::Flag, title: "Set a goal", value: s.goal_s.map(clock).unwrap_or_default(), onclick: move |()| { more.set(false); goal.set(Some((start / 5.0).round() * 5.0)); } } }
+                    if !s.dangerous && m.tries.len() > 1 { Switch { title: "Race the last time", text: "And not your best one", on: m.chase_last, onchange: { let id = s.id.clone(); move |on| atlas.segments.chase_last(&id, on) } } }
                     Switch { title: "Dangerous", text: "Hides the times and stops the race there", on: s.dangerous, onchange: move |on| danger(&|s| s.dangerous = on) }
                     Row { icon: Icon::Trash, tone: "heart", title: "Delete", onclick: move |()| {
                         more.set(false);
@@ -517,7 +518,7 @@ fn versus(ahead: f64) -> (&'static str, String) {
     }
 }
 
-/// The race with the best time on a segment, while recording.
+/// The race with the best or the last time on a segment, while recording.
 #[component]
 pub fn RaceStrip(race: RaceState, units: Units) -> Element {
     let part = race.done / (race.done + race.left).max(1.0) * 100.0;
@@ -544,7 +545,7 @@ pub fn RaceStrip(race: RaceState, units: Units) -> Element {
                             Some(a) if a > 0.0 => format!("{} faster than before", versus(a).1.trim_end_matches(" ahead")),
                             _ => units.distance_named(race.done),
                         }
-                    } else if first { "No time to beat yet" } else { "{units.distance_named(race.left)} left" }
+                    } else if first { "No time to beat yet" } else if race.other { "Your last time, {units.distance_named(race.left)} left" } else { "{units.distance_named(race.left)} left" }
                 }
             }
         }

@@ -62,12 +62,13 @@ pub struct Plan {
     pub races: Vec<Race>,
 }
 
-/// A segment and the best time on it so far.
+/// A segment, the best time on it so far, and the one to race when that is another.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Race {
     pub segment: Segment,
     pub best: Option<Effort>,
+    pub rival: Option<Effort>,
 }
 
 impl Default for Plan {
@@ -174,8 +175,11 @@ pub struct RaceState {
     pub done: f64,
     pub left: f64,
     pub seconds: f64,
-    /// Seconds ahead of the best time, below 0 behind it. Nothing without one.
+    /// Seconds ahead of the time that is raced, below 0 behind it. Nothing without one.
+    /// At the end it is always the best time.
     pub ahead: Option<f64>,
+    /// It is not the best time that is raced.
+    pub other: bool,
     pub finished: bool,
 }
 
@@ -188,6 +192,7 @@ const REMIND_S: [f64; 3] = [600.0, 1800.0, 3600.0];
 struct Runner {
     racer: Racer,
     best: Option<f64>,
+    other: bool,
     half_said: bool,
     /// What is shown, and when it came.
     now: Option<(f64, RaceState)>,
@@ -196,8 +201,9 @@ struct Runner {
 impl Runner {
     fn new(race: &Race) -> Runner {
         Runner {
-            racer: Racer::new(race.segment.clone(), race.best.clone()),
+            racer: Racer::new(race.segment.clone(), race.rival.clone().or_else(|| race.best.clone())),
             best: race.best.as_ref().map(|b| b.seconds),
+            other: race.rival.is_some(),
             half_said: false,
             now: None,
         }
@@ -208,7 +214,8 @@ impl Runner {
         let whole = self.racer.segment().meters;
         let state = |done: f64, seconds, ahead, finished| {
             let s = self.racer.segment();
-            RaceState { id: s.id.clone(), name: s.name.clone(), done, left: whole - done, seconds, ahead, finished }
+            let (id, name, other) = (s.id.clone(), s.name.clone(), self.other && !finished);
+            RaceState { id, name, done, left: whole - done, seconds, ahead, other, finished }
         };
         let (started, ended) = (state(0.0, 0.0, None, false), state(whole, 0.0, None, true));
         match self.racer.update(t, pos) {
