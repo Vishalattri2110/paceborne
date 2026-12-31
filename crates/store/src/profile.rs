@@ -43,6 +43,8 @@ pub struct Profile {
     pub birth_year: Option<i32>,
     pub sex: Sex,
     pub height_cm: Option<f32>,
+    /// The length of a walking step, when it was measured.
+    pub step_cm: Option<f32>,
     pub weight_kg: Option<f32>,
     pub max_heart: Option<u8>,
     /// Entered by hand. Without it the measured values of the last weeks count.
@@ -134,6 +136,7 @@ impl Default for Profile {
             birth_year: None,
             sex: Sex::Unsaid,
             height_cm: None,
+            step_cm: None,
             weight_kg: None,
             max_heart: None,
             rest_heart: None,

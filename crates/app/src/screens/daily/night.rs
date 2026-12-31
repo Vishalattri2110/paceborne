@@ -85,12 +85,23 @@ pub fn HeartDay() -> Element {
     }));
     let line = line.read().clone();
     let offset_min = crate::system::offset_min();
+    let beyond = daily.known.read().as_ref().and_then(|k| k.beyond).filter(|_| day == crate::model::today());
+    let beyond = beyond.map(|b| {
+        let since = local(b.from_ms, offset_min).format("%H:%M");
+        let side = if b.high { "above" } else { "below" };
+        format!(
+            "At {since} it was {side} your limit for {} minutes while you were at rest, at about {:.0} bpm.",
+            b.minutes(),
+            b.bpm
+        )
+    });
     rsx! {
         DayPick { day: daily.day }
         section { class: "card",
             if line.lowest.is_some() {
                 HeartLine { line: line.clone(), from_ms, to_ms, offset_min, label: "Heart rate of the day" }
                 p { class: "fine", "From {crate::system::origin_name(&line.origin)}. Each place is the mean of ten minutes, so short peaks are lower than the highest value. It shows what has arrived, not your pulse now." }
+                if let Some(text) = beyond { p { class: "note", "{text}" } }
             } else {
                 p { class: "muted", "No source sent single heart rates for this day." }
             }

@@ -8,7 +8,7 @@ use super::{
     sleep::{minute_of, time_field, WeekdayPick},
 };
 use crate::{
-    model::{day_name, today, App, Screen},
+    model::{day_name, midnight, today, App, Screen},
     system,
     ui::{
         icons::Icon,
@@ -47,6 +47,7 @@ fn screen(kind: Kind) -> &'static str {
         Kind::Calm => "daily:calm",
         Kind::Cycle => "daily:cycle",
         Kind::Range => "health",
+        Kind::Pulse => "kind:heart",
     }
 }
 
@@ -62,7 +63,7 @@ fn icon(kind: Kind) -> Icon {
         Kind::Journal => Icon::Edit,
         Kind::Calm => Icon::Lungs,
         Kind::Cycle => Icon::Moon,
-        Kind::Range => Icon::Pulse,
+        Kind::Range | Kind::Pulse => Icon::Pulse,
     }
 }
 
@@ -82,6 +83,9 @@ fn about(kind: Kind) -> &'static str {
         Kind::Calm => "One minute of slow breathing",
         Kind::Range => {
             "At 10:00, when a value of the night left your usual range for two days or more. This is not an alarm"
+        }
+        Kind::Pulse => {
+            "When values arrive that were beyond your limits at rest for ten minutes or more. That can be hours later: this is not an alarm"
         }
         Kind::Cycle => "Two days ahead, when the calendar has enough cycles. The notice does not say what it is about",
     }
@@ -130,6 +134,11 @@ pub fn on(app: App, daily: Daily, day: NaiveDate) -> Vec<Reminder> {
                 })
                 .map(|kind| kind.name().to_string())
                 .collect();
+            if let (Some(b), Some((from, at))) = (k.beyond, settings.reminders.pulse_told) {
+                if b.from_ms == from && at >= midnight(day) {
+                    d.pulse = Some((((at - midnight(day)) / 60_000) as u32, b.high, b.minutes()));
+                }
+            }
             d.trained = k.trainings.iter().any(|t| t.0 == day);
             d.streak = settings.goals.iter().filter_map(streak).max_by_key(|s| s.1);
             d.drunk = k.facts.on(What::Water, day) >= aim;
@@ -147,6 +156,14 @@ pub fn on(app: App, daily: Daily, day: NaiveDate) -> Vec<Reminder> {
 /// Keeps the plan up to date: the phone wakes itself for it, on a computer the open app shows it.
 pub fn follow(app: App, daily: Daily) {
     let mut last = use_signal(|| None::<String>);
+    // Each time beyond the limits is told once, soon after its values came.
+    use_effect(move || {
+        let new = daily.known.read().as_ref().and_then(|k| k.beyond).map(|b| b.from_ms);
+        let told = daily.settings.peek().reminders.pulse_told.map(|t| t.0);
+        if let Some(from) = new.filter(|n| told != Some(*n)) {
+            daily.set(|s| s.reminders.pulse_told = Some((from, super::data::now().0 + 120_000)));
+        }
+    });
     use_effect(move || {
         if !system::IS_ANDROID || *app.sample.read() || daily.known.read().is_none() {
             return;
@@ -257,6 +274,15 @@ pub fn RemindersPage() -> Element {
                         div { class: "field", span { "Time between two drinks" }
                             Stepper { label: "Time between two drinks", text: "{settings.water_every} min", onstep: move |n: i32| daily.set(|s| s.reminders.water_every = s.reminders.water_every.saturating_add_signed(n * 30).clamp(60, 360)) }
                         }
+                    }
+                    if has(Kind::Pulse) {
+                        div { class: "field", span { "Heart rate at rest below" }
+                            Stepper { label: "Lower limit", text: "{settings.low} bpm", onstep: move |n: i32| daily.set(|s| s.reminders.low = s.reminders.low.saturating_add_signed(n * 5).clamp(30, 60)) }
+                        }
+                        div { class: "field", span { "Heart rate at rest above" }
+                            Stepper { label: "Upper limit", text: "{settings.high} bpm", onstep: move |n: i32| daily.set(|s| s.reminders.high = s.reminders.high.saturating_add_signed(n * 5).clamp(90, 180)) }
+                        }
+                        p { class: "fine", "Athletes often have a low heart rate, and coffee, fever or worry raise it. Ask your doctor which limits suit you. With chest pain, fainting or trouble breathing call for help at once, whatever a tracker says." }
                     }
                     if has(Kind::Journal) || has(Kind::Cycle) { Field { label: "Mood and notes at", kind: "time", value: journal } }
                     if has(Kind::Calm) { Field { label: "A quiet minute at", kind: "time", value: calm } }

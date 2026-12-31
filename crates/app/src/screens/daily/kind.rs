@@ -16,7 +16,8 @@ use crate::{
 };
 use chrono::{Days, Weekday};
 use dioxus::prelude::*;
-use paceborne_health::{change, peers, usual, Kind, Numbers, Span};
+use paceborne_core::units::Units;
+use paceborne_health::{change, energy, peers, usual, Kind, Numbers, Span};
 use paceborne_store::Store;
 use paceborne_train::totals::Period;
 
@@ -168,6 +169,7 @@ pub fn KindPage(kind: Kind) -> Element {
                         Why { topic: "usual-range", text: "What usual means here" }
                     }
                     if kind == Kind::RestingHeart { SameAge {} }
+                    if kind == Kind::Steps { StepLength { mean } }
                     section { class: "card",
                         h2 { "The last {length} days and the {length} before" }
                         match recent {
@@ -201,5 +203,30 @@ pub fn KindPage(kind: Kind) -> Element {
         }
         p { class: "fine", "{about(kind)}" }
         if let Some(topic) = has_topic(kind).filter(|t| *t != "usual-range") { Why { topic } }
+    }
+}
+
+/// How far the steps go: the way is worked out from them on days when nothing measured it.
+#[component]
+fn StepLength(mean: f64) -> Element {
+    let app = use_context::<App>();
+    let p = app.profile.read();
+    let inch = if p.units == Units::Imperial { 2.54 } else { 1.0 };
+    let body = super::known::body(&p, today());
+    let step = energy::meters_of_steps(1.0, &body) * 100.0 / inch;
+    let given = p.step_cm.map_or(String::new(), |c| format!("{:.0}", c / inch as f32));
+    rsx! {
+        section { class: "card form",
+            h2 { "The length of your step" }
+            p { "{shown(Kind::Steps, mean, None, p.units).0} steps are about {p.units.distance_named(energy::meters_of_steps(mean, &body))}." }
+            label { class: "field", span { if inch > 1.0 { "Your step in inches" } else { "Your step in cm" } }
+                input { r#type: "text", inputmode: "decimal", value: "{given}", placeholder: "{step:.0}",
+                    onchange: move |e| {
+                        let cm = e.value().trim().replace(',', ".").parse::<f32>().ok().map(|v| v * inch as f32);
+                        app.set(|p| p.step_cm = cm.filter(|c| (20.0..=150.0).contains(c)));
+                    } }
+            }
+            p { class: "fine", "Walk a way that you know, count the steps and divide. Left empty, it is estimated from your height. It counts for days without a measured way." }
+        }
     }
 }

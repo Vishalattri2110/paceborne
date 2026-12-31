@@ -36,6 +36,7 @@ fn of_body(p: &Profile) -> Profile {
         birth_year: p.birth_year,
         sex: p.sex,
         height_cm: p.height_cm,
+        step_cm: p.step_cm,
         weight_kg: p.weight_kg,
         max_heart: p.max_heart,
         origins: p.origins.clone(),
@@ -61,7 +62,9 @@ pub fn provide(app: App) {
     let body = use_memo(move || of_body(&app.profile.read()));
     let weighs = use_memo(move || {
         let s = daily.settings.read();
-        (s.sleep_hours, s.work.clone(), s.wake)
+        let r = &s.reminders;
+        let limits = r.on.contains(&paceborne_drive::reminders::Kind::Pulse).then_some((r.low, r.high));
+        (s.sleep_hours, s.work.clone(), s.wake, limits)
     });
     use_effect(move || {
         // Every reading of the database sets the sources again.

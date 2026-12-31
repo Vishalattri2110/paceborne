@@ -15,7 +15,7 @@ pub const BLOCK: i64 = 15 * MIN;
 const AFTER: i64 = 20;
 
 /// Quiet minutes: a heart rate, awake, and no steps or exercise in the last minutes.
-fn quiet(readings: &[Reading], sleeps: &[Sleep], busy: &[(i64, i64)]) -> Vec<(i64, f64)> {
+pub(crate) fn quiet(readings: &[Reading], sleeps: &[Sleep], busy: &[(i64, i64)]) -> Vec<(i64, f64)> {
     let mut moved: Vec<(i64, i64)> = readings
         .iter()
         .filter(|r| r.kind == Kind::Steps && r.value > 0.0)
