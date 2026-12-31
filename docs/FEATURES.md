@@ -15,9 +15,9 @@ This page lists what Paceborne does or will do, part by part, and how far each p
 
 | State | Features |
 |---|---|
-| done | 142 |
-| partial | 51 |
-| planned | 317 |
+| done | 183 |
+| partial | 57 |
+| planned | 270 |
 | needs a sensor | 4 |
 | needs other people | 10 |
 | not possible | 26 |
@@ -31,28 +31,28 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Record a run, walk, hike or ride with GPS | Own recorder with filtered GPS that runs with the screen off | planned |  |
-| Record about 60 other sports | Sport list covering foot, cycle, water, winter, gym, racket and team sports | planned | GPS only where it makes sense |
+| Record a run, walk, hike or ride with GPS | Own recorder with filtered GPS that runs with the screen off | done |  |
+| Record about 60 other sports | Sport list covering foot, cycle, water, winter, gym, racket and team sports | done | GPS only where it makes sense |
 | Wheelchair, handcycle and velomobile as full sports | Same recording, analysis and missions as running | planned |  |
-| Start, pause, resume, finish and discard | Large buttons, hold to finish | planned |  |
-| Choose sport from the last one used | Start screen remembers the last sport | planned |  |
+| Start, pause, resume, finish and discard | Large buttons, hold to finish | done |  |
+| Choose sport from the last one used | Start screen remembers the last sport | done |  |
 | Auto-pause for runs and rides | By movement and speed, set per sport | planned |  |
 | Automatic laps by distance or time | Lap every set distance or time | planned |  |
-| Manual lap button | Lap button on the live screen, headset button as an option | planned |  |
-| Splits per km or mile | Split table and chart | planned |  |
-| Structured intervals with run and rest parts | Interval builder used by free runs, plans and missions | planned |  |
-| Move to the next interval by itself or by hand | Setting per workout | planned |  |
-| Goal for one workout by time, distance, energy or zone minutes | Goal with half-way and finished cues | planned |  |
+| Manual lap button | Lap button on the live screen, headset button as an option | partial | On the live screen; the headset button is open |
+| Splits per km or mile | Split table and chart | done |  |
+| Structured intervals with run and rest parts | Interval builder used by free runs, plans and missions | done |  |
+| Move to the next interval by itself or by hand | Setting per workout | done |  |
+| Goal for one workout by time, distance, energy or zone minutes | Goal with half-way and finished cues | partial | Time and distance; not yet energy or zone minutes |
 | Pace target with alerts above, in and below the range | Spoken and vibrating pace guard | planned |  |
 | Heart-rate zone target with alerts | Zone guard from any connected heart-rate source | planned | Needs a heart-rate source |
 | Spoken cues for time, distance, pace and splits | Choice of what is said and how often | planned |  |
 | Half-way notice | Cue at half of the time or distance goal | planned |  |
 | Spoken start, pause and stop | Part of the audio cues | planned |  |
 | Live map while recording | Map page of the live screen | done |  |
-| Choose and order the values on the live screen | Editable live pages with large digits | planned |  |
-| Live elevation and climb while recording | Barometer where present, else map height data | planned |  |
+| Choose and order the values on the live screen | Editable live pages with large digits | done |  |
+| Live elevation and climb while recording | Barometer where present, else map height data | done |  |
 | Keep the screen on | Setting | planned |  |
-| Lock the live screen against touches | Hold to unlock | planned |  |
+| Lock the live screen against touches | Hold to unlock | done |  |
 | Live values on the lock screen | Ongoing notification on Android, Live Activity on iPhone | planned | iPhone part needs a small Swift extension |
 | Phone as a second display for a watch workout | Live values from our own watch app | planned | After the watch app |
 | Reminder to end a workout after a long stop | Asks after some minutes without movement | planned |  |
@@ -64,21 +64,21 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Correct indoor distance after the run | Edit distance, stride length learns from it | planned |  |
 | Pool swim with pool length and lengths | Manual lengths on the phone, automatic from imports | planned | Automatic counting needs a worn sensor |
 | Open-water swim | Import, or phone in a dry bag | planned |  |
-| Manual entry of an activity | Form with sport, time, distance and effort | planned |  |
-| Edit title, notes, private notes and sport | Full edit screen | planned |  |
+| Manual entry of an activity | Form with sport, time, distance and effort | done |  |
+| Edit title, notes, private notes and sport | Full edit screen | done |  |
 | Quick edit right after an upload | Short sheet after saving or import | planned |  |
-| Crop start and end | Slider on map and chart, original kept | planned |  |
+| Crop start and end | Slider on map and chart, original kept | done |  |
 | Split one activity into several | Split at any point | planned |  |
 | Merge several activities | Join parts of one outing | planned |  |
 | Link a watch recording to the planned workout | Match by time, fix by hand | planned |  |
-| Undo an edit or restore a deleted activity | Trash kept for 30 days | planned |  |
+| Undo an edit or restore a deleted activity | Trash kept for 30 days | done |  |
 | Correct distance or height from map data | Recalculate button, original kept | planned |  |
 | Photos and short videos on an activity | Kept on the device, placed on the map | planned |  |
 | Photo and video with values drawn on it | Picture export with chosen values | planned |  |
-| Tags such as race, long run, commute, workout, recovery, with pet, with child, for a cause | Tags with colours, own tags allowed | planned |  |
-| Perceived effort from 1 to 10 | Asked at the end, can be skipped | planned |  |
-| Gear with distance and wear reminder | Shoes and bikes, default per sport, reminder at a set distance | planned |  |
-| Bike parts tracked separately | Chain, tyres and others under a bike | planned |  |
+| Tags such as race, long run, commute, workout, recovery, with pet, with child, for a cause | Tags with colours, own tags allowed | done |  |
+| Perceived effort from 1 to 10 | Asked at the end, can be skipped | done |  |
+| Gear with distance and wear reminder | Shoes and bikes, default per sport, reminder at a set distance | done |  |
+| Bike parts tracked separately | Chain, tyres and others under a bike | done |  |
 | Weather of the activity | Optional lookup, off by default | planned | Sends a rough place and time to the weather service |
 | Record without a network | Always, nothing depends on a network | planned |  |
 | Recover a recording after a crash | Every few seconds on disk, continues after restart | planned |  |
@@ -123,50 +123,50 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
-| Summary with distance, time, pace, energy, climb and heart rate | One clear summary page | planned |  |
-| Moving time and elapsed time | Both shown, races use elapsed time | planned |  |
+| Summary with distance, time, pace, energy, climb and heart rate | One clear summary page | done |  |
+| Moving time and elapsed time | Both shown, races use elapsed time | done |  |
 | Charts of pace, height, heart rate, cadence and power | Linked charts with one cursor | planned |  |
 | Average and best pace or speed | Per activity and lap | planned |  |
 | Grade-adjusted pace | From a published energy-cost curve | planned |  |
-| Pace zones from a recent race | Zones from race time or time trial | planned |  |
-| Heart-rate zones by age, measured maximum or own limits | Several public methods, or own values | planned |  |
+| Pace zones from a recent race | Zones from race time or time trial | done |  |
+| Heart-rate zones by age, measured maximum or own limits | Several public methods, or own values | done |  |
 | Separate heart-rate zones for runs and rides | Zones per sport | planned |  |
-| Time in each zone | Bars per activity, week and month | planned |  |
+| Time in each zone | Bars per activity, week and month | partial | Per activity and for the last four weeks; not by month |
 | Route coloured by pace, heart rate or height | Colour choice on the map | done |  |
 | Lap and workout analysis | Bars per lap with target against actual | planned |  |
 | Race view with split bars and projected finish | Own view when tagged as a race | planned |  |
-| Cadence and stride length | From phone, sensor or import | planned |  |
+| Cadence and stride length | From phone, sensor or import | partial | Cadence is shown, stride length is not |
 | Ground contact time, vertical movement and ratio | Shown when a sensor or file has them | needs a sensor | A phone in a pocket cannot measure this well |
 | Form compared with your own range | Personal range after ten runs | needs a sensor | Same sensors as above |
 | Estimated power for rides without a meter | Physical model with weight, speed and slope | planned | Labelled as an estimate |
-| Power curve and comparison of periods | Best average power for every duration | planned |  |
-| Threshold power entry and estimate | Entry, 20-minute test, estimate | planned |  |
-| Seven power zones | Zones from threshold power | planned |  |
+| Power curve and comparison of periods | Best average power for every duration | done |  |
+| Threshold power entry and estimate | Entry, 20-minute test, estimate | done |  |
+| Seven power zones | Zones from threshold power | done |  |
 | Weighted power, intensity and total work | Public formulas with own names | planned |  |
 | Strengths in sprint, attack and climb power | Profile against published power tables | planned |  |
 | Speed of climbing in metres per hour | Shown on climbs | planned |  |
 | Climb detection and category | Climbs found from height data, open rule | planned |  |
-| Effort score per activity | Training impulse from heart rate, or perceived effort | planned |  |
-| Effort for the week with a suggested range | Week band from the last weeks | planned |  |
+| Effort score per activity | Training impulse from heart rate, or perceived effort | done |  |
+| Effort for the week with a suggested range | Week band from the last weeks | done |  |
 | Weekly load target that follows readiness and plan | Target with reason shown | planned |  |
-| Training state: too little, keeping, improving, too much | From seven days against four weeks | planned | Described as a trend, not as injury risk |
-| Fitness, fatigue and form over time | Public impulse-response model | planned |  |
-| Best efforts by distance for running | From 400 m to 50 km, all time and per year | planned |  |
-| Best efforts for cycling | Longest, highest, fastest and strongest | planned |  |
+| Training state: too little, keeping, improving, too much | From seven days against four weeks | done | Described as a trend, not as injury risk |
+| Fitness, fatigue and form over time | Public impulse-response model | done |  |
+| Best efforts by distance for running | From 400 m to 50 km, all time and per year | partial | The three best of each distance; no list per year |
+| Best efforts for cycling | Longest, highest, fastest and strongest | done |  |
 | Edit or remove a wrong best effort | Correct or exclude | planned |  |
 | Race results entered by hand as records | Official times beside measured ones | planned |  |
-| Predicted times for 5 km, 10 km, half and marathon | Public race-time formula with a range | planned |  |
+| Predicted times for 5 km, 10 km, half and marathon | Public race-time formula with a range | done |  |
 | Predictions over time | Trend chart | planned |  |
-| VO2 max estimate from outdoor runs | From pace and heart rate, with method shown | planned |  |
+| VO2 max estimate from outdoor runs | From pace and heart rate, with method shown | done |  |
 | VO2 max from the tracker | Read from Health Connect or an online connection | planned |  |
-| Fitness level for age and sex | Published reference table | planned |  |
+| Fitness level for age and sex | Published reference table | done |  |
 | Repeated routes grouped and compared | Same route found by shape, trend chart | partial | Times on the same course and the trend in words; no trend chart |
-| Training log by week with filters | Calendar of circles by size and sport | planned |  |
-| Totals by week, month, year and all time | Progress page with comparison of periods | planned |  |
+| Training log by week with filters | Calendar of circles by size and sport | done |  |
+| Totals by week, month, year and all time | Progress page with comparison of periods | done |  |
 | Compare any two periods | Date range against date range | planned |  |
 | Text summary of an activity | Written on the device by clear rules | planned |  |
 | Questions about your own training | Part of the coach | planned |  |
-| Energy used per activity | Published energy tables, heart rate when there | planned | Labelled as an estimate |
+| Energy used per activity | Published energy tables, heart rate when there | done | Labelled as an estimate |
 | Carbon saved on commutes | Public emission factor | planned |  |
 | Top results of an activity | Three best facts of the outing | planned |  |
 | Muscle map of a strength workout | Drawn figure shaded by sets | planned |  |
@@ -178,21 +178,21 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
 | Beginner plan to a first 5 km | Eight-week plan, with or without the story | planned |  |
-| Plans for 5 km, 10 km, half and marathon | Plans by goal, level and days per week | planned |  |
-| Cycling plans by weekly hours | Four-week blocks by type of effort | planned |  |
+| Plans for 5 km, 10 km, half and marathon | Plans by goal, level and days per week | done |  |
+| Cycling plans by weekly hours | Four-week blocks by type of effort | done |  |
 | Weekly plan from goals, time and equipment | Plan made by open rules on the device | planned |  |
-| Plan adapts to missed days, travel and tiredness | Moves or lowers sessions and says why | planned |  |
+| Plan adapts to missed days, travel and tiredness | Moves or lowers sessions and says why | partial | Illness, soreness and missed days; travel is not asked |
 | Change one workout: longer, easier, other equipment | Quick changes on each session | planned |  |
-| Recovery, keep and build weeks | Phase shown in the plan | planned |  |
+| Recovery, keep and build weeks | Phase shown in the plan | done |  |
 | Workout suggestions for the day | Easier, steady, harder or something else | planned |  |
 | Set a focus: fitter, active, event or recovery | Focus steers suggestions | planned |  |
-| Workout with warm-up, main part and cool-down | All plan sessions have the three parts | planned |  |
+| Workout with warm-up, main part and cool-down | All plan sessions have the three parts | done |  |
 | Custom workout builder | Editor for run, ride and strength | planned |  |
 | Repeat blocks and circuits | Groups with a repeat count | planned |  |
 | Save favourite workouts | Saved list | planned |  |
 | Follow a workout step by step on phone and watch | Phone first, watch with our own app | planned |  |
 | Plan sessions combined with story missions | Any plan session can carry a mission | planned |  |
-| Leave or restart a plan | At any time, history kept | planned |  |
+| Leave or restart a plan | At any time, history kept | done |  |
 | Send workouts to other devices | Workout files for export | planned | Direct sending needs contracts with makers |
 | Race day pacing plan | Splits by course profile and goal | planned |  |
 
