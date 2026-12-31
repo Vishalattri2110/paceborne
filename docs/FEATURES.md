@@ -15,9 +15,9 @@ This page lists what Paceborne does or will do, part by part, and how far each p
 
 | State | Features |
 |---|---|
-| done | 238 |
-| partial | 67 |
-| planned | 205 |
+| done | 240 |
+| partial | 71 |
+| planned | 199 |
 | needs a sensor | 4 |
 | needs other people | 10 |
 | not possible | 26 |
@@ -555,8 +555,8 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
 | Missions as audio episodes with you as the hero | Own world, people and tone | planned |  |
-| Hundreds of missions in seasons | 40 first, at least 200 later | planned |  |
-| All missions open | Everything is free | planned |  |
+| Hundreds of missions in seasons | 40 first, at least 200 later | partial | About 240 written, in five seasons and side stories. Voices for season 1 so far |
+| All missions open | Everything is free | partial | Nothing costs anything. Those further on open one after the other |
 | Story parts between your own music | Lowers other audio, then gives it back | planned |  |
 | Mission by time or by distance | Any length, parts are spread over it | done |  |
 | Any pace, also walking and wheelchair | Uses your own usual pace | planned |  |
@@ -567,14 +567,14 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Items lost when caught, story goes on | You drop some supplies and carry on | planned |  |
 | Supplies found on the way | Spoken finds by time or distance | done |  |
 | Base that grows with supplies | Own settlement to build | done |  |
-| Buildings, upgrades and add-ons | With clear effects | planned |  |
+| Buildings, upgrades and add-ons | With clear effects | partial | Raising a building works; a new building and its effect not yet tried |
 | Food, housing, morale and defence | Balanced values | planned |  |
 | More land for the base | Unlocked by supplies | planned |  |
 | Start the base again and get supplies back | Button | planned |  |
 | Buildings open with the story | Tied to missions | planned |  |
 | Supply missions without a fixed end | Calm missions of any length | planned |  |
 | Mission to a chosen place | Needs a route | planned |  |
-| Interval missions | Any interval plan with story | planned |  |
+| Interval missions | Any interval plan with story | done |  |
 | Race missions for 5 km, 10 km and longer | Half and full marathon too | planned |  |
 | Virtual race events with training missions | Always open, with letters and extras | planned |  |
 | Race leaderboard | On a server | needs other people |  |
@@ -591,7 +591,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Listen again to found recordings | In the codex | planned |  |
 | Side missions and holiday specials | Side stories | planned |  |
 | Other story worlds such as space, history and fantasy | Own short series after the main story | planned |  |
-| Choices that change the story | By voice, headset button or pace | planned |  |
+| Choices that change the story | By voice, headset button or pace | partial | With a button on the screen; by pace and headset not yet tried |
 | Story summary before the next mission | Short recap | planned |  |
 | Mission list with a short description | With length, and warnings for hard themes | done |  |
 | Mission download for offline use | Packs, checked after download | partial | Settings, Voices. Season 1 so far. Without a pack, the phone's own voice or the text on the screen takes over |
@@ -599,7 +599,7 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Epilogue, scripts and other extras | Notes in the codex | planned |  |
 | Story puzzles and small games | A few in the codex | planned |  |
 | Mission values such as chases escaped | In the summary | done |  |
-| Mission builder with shareable text files | Editor with checks | planned |  |
+| Mission builder with shareable text files | Editor with checks | done |  |
 | Talk with the writers | None | not possible | An event with people |
 | Safety note about traffic | Once at the start, and no chases near crossings you mark | planned |  |
 | Shared run of a season with others | Club challenge on a server | planned |  |
