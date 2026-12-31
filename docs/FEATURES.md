@@ -15,9 +15,9 @@ This page lists what Paceborne does or will do, part by part, and how far each p
 
 | State | Features |
 |---|---|
-| done | 134 |
-| partial | 50 |
-| planned | 326 |
+| done | 142 |
+| partial | 51 |
+| planned | 317 |
 | needs a sensor | 4 |
 | needs other people | 10 |
 | not possible | 26 |
@@ -242,13 +242,13 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Feature | Paceborne | State | Note |
 |---|---|---|---|
 | Own segments cut from an activity | Cut on the map, private or shared | done |  |
-| Find segments near a place | Own, imported and server segments on the map | partial | Own segments on one map; none from a server |
+| Find segments near a place | Own, imported and server segments on the map | done | Own segments on one map; none from a server |
 | Filter segments by length, climb and surface | Filters in the list | partial | By length and by flat or hilly; not by surface |
 | Star a segment | Starred ones come first when live | done |  |
 | All own times on a segment with best three | History and trend on the device | done |  |
-| Leaderboard with first ten | On our server, or by exchange of files | planned | Others are needed for it to be interesting |
-| Full leaderboard with filters by date, sex, age, weight, club and followed people | Same filters on the server | planned |  |
-| Best of all time on a segment | Course record of one server | planned |  |
+| Leaderboard with first ten | On our server, or by exchange of files | done | On a server |
+| Full leaderboard with filters by date, sex, age, weight, club and followed people | Same filters on the server | partial | Date, sex, age, club and followed people; no weight. Sex and age were not seen with people in the list |
+| Best of all time on a segment | Course record of one server | done |  |
 | Most visits in 90 days | Regular of the segment | planned |  |
 | Live segment with time ahead or behind | Against own best, last time or a chosen person | partial | Against the own best time only |
 | Chime or voice at start, half and end of a segment | Part of the audio cues | planned |  |
@@ -320,14 +320,14 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Weekly goal after public health advice | 150 minutes as start value | done |  |
 | Hours with movement | At least 250 steps in an hour, adjustable | done |  |
 | Reminder to move | Before the hour ends, with quiet hours | partial | The switch and the plan work, the notice itself is not yet tried on a phone |
-| Time spent sitting | From hours without movement | partial | As hours without movement, not as a total |
+| Time spent sitting | From hours without movement | done | Hours without movement, how many in a row; not measured in minutes |
 | Goals for steps, distance, floors, energy and minutes | Any number of goals | done |  |
 | Goals that adapt to you | Suggested from the last weeks | done |  |
 | Today page with own choice and order of tiles | Editable tiles | done | The choice is on the health page |
 | Charts by day, week, month, quarter and year | Same chart for all values | done | Hours of a day only for movement |
 | Personal range for every value | From your own last weeks | done |  |
 | Morning summary | Sleep, readiness, plan and weather | partial | Sleep and readiness with the advice of the day, without the weather |
-| Evening summary | Day against goals | planned |  |
+| Evening summary | Day against goals | done |  |
 | Weekly report to print | Report page, can be printed | done |  |
 | Exercise days per week | Count and goal | done |  |
 | Quick log for all values | One add button | done |  |
@@ -682,12 +682,12 @@ Paceborne is not a medical device. Estimates are labelled as estimates.
 | Tablet layout | Wide layout | planned |  |
 | Windows | Native app on two processor types | planned |  |
 | macOS | Native app | planned |  |
-| Linux | Native app on two processor types | planned |  |
-| Dark and light look | Both | planned |  |
+| Linux | Native app on two processor types | partial | Used in a window on one processor type |
+| Dark and light look | Both | done |  |
 | Screen reader and large text | Labels, 200 % text, contrast | planned |  |
 | Reduced motion | Follows the system | planned |  |
 | Captions for all speech | Text view for missions and workouts | planned |  |
 | Several languages | English first, ready for more | planned |  |
-| Help pages | In the app, offline | planned |  |
-| Choice of notices | Per kind, with quiet hours | planned |  |
-| Test data to try the app | Sample mode with made-up people | planned |  |
+| Help pages | In the app, offline | done |  |
+| Choice of notices | Per kind, with quiet hours | partial | A switch for each kind, quiet hours and at most so many a day; the notices are not yet tried on a phone |
+| Test data to try the app | Sample mode with made-up people | done |  |
